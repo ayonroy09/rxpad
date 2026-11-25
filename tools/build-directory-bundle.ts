@@ -13,6 +13,6 @@ if (pack.kind !== "directory" || !Array.isArray(pack.rows))
   throw new Error("Not a directory pack.");
 writeFileSync(
   "offline/public/directory.json",
-  JSON.stringify({ version: pack.version, rows: pack.rows }),
+  JSON.stringify({ kind: pack.kind, version: pack.version, rows: pack.rows }),
 );
 console.log(`offline/public/directory.json: ${pack.rows.length} rows (v${pack.version})`);
