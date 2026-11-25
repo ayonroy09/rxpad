@@ -18,10 +18,14 @@ dataset on HDX (healthsites.io / OpenStreetMap contributors, open data).
 Pharmacies and unnamed nodes were filtered out; duplicate names per address were
 collapsed. Pharmacies and unnamed nodes were filtered out.
 
-Import it on-device by signing first (the app rejects unsigned packs):
+It ships inside the app: `tools/build-directory-bundle.ts` converts it to
+`offline/public/directory.json` (3,004 rows), which the app loads automatically
+on first run — no signing or import needed. The signed-pack route below is only
+for pushing an update to a device without reinstalling the app:
 
 ```
 LICENSE_SIGNING_SEED=... bun tools/sign-datapack.ts data/directory-pack.json > directory-pack.signed.json
 ```
 
-then in the app: Settings › Data packs › Import data pack.
+then in the app: Settings › Data packs › Import data pack. A signed pack with a
+version higher than the bundled one replaces the bundled rows.

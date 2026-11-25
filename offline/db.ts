@@ -162,6 +162,35 @@ export async function importDirectoryPack(signed: unknown, publicKeyB32: string)
   return rows.length;
 }
 
+// ---- Bundled directory: ships inside the app, loads itself on first run ----
+export async function loadBundledDirectory(): Promise<number> {
+  const res = await fetch("./directory.json");
+  if (!res.ok) throw new Error("Could not load the bundled clinic directory.");
+  const pack = (await res.json()) as {
+    kind?: string;
+    version: number;
+    rows: DirectoryPackRow[];
+  };
+  if (pack.kind !== "directory" || !Array.isArray(pack.rows))
+    throw new Error("The bundled clinic directory is unreadable.");
+  const imported = (await getKv<number>("directory_pack_version")) ?? 0;
+  if (imported > pack.version) return db.directory.count();
+  const seen = (await getKv<number>("bundled_directory_version")) ?? 0;
+  if (seen >= pack.version) return db.directory.count();
+  const now = new Date().toISOString();
+  const rows: DirectoryEntry[] = pack.rows.map((row, i) => ({
+    ...row,
+    id: `bundled-${pack.version}-${i}`,
+    imported_at: now,
+  }));
+  await db.transaction("rw", db.directory, async () => {
+    await db.directory.clear();
+    await db.directory.bulkPut(rows);
+  });
+  await setKv("bundled_directory_version", pack.version);
+  return rows.length;
+}
+
 export async function searchDirectory(term: string, limit = 20): Promise<DirectoryEntry[]> {
   const t = term.trim().toLowerCase();
   if (!t) return [];

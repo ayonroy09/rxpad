@@ -39,7 +39,7 @@ import { ONLINE_URL, printPage, saveTextFile } from "./native";
 import { savePrescriptionPdf } from "@/lib/rx-pdf";
 import { transliterate } from "@/lib/bengali-translit";
 import { encryptBackup, decryptBackup } from "@/lib/backup-crypto";
-import { importDirectoryPack } from "./db";
+import { importDirectoryPack, loadBundledDirectory } from "./db";
 import { LICENSE_PUBLIC_KEY } from "./license-public-key";
 
 type View =
@@ -89,6 +89,10 @@ export function App() {
       delete (window as unknown as { __rxBack?: () => boolean }).__rxBack;
     };
   }, [view, navigate]);
+
+  useEffect(() => {
+    loadBundledDirectory().catch(() => {});
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -824,8 +828,12 @@ function SettingsPage({
 }) {
   const [doc, setDoc] = useState<DoctorProfile | null>(null);
   const [backupPass, setBackupPass] = useState("");
+  const [directoryCount, setDirectoryCount] = useState<number | null>(null);
   useEffect(() => {
     loadDoctor().then(setDoc);
+    loadBundledDirectory()
+      .then((n) => setDirectoryCount(n))
+      .catch(() => setDirectoryCount(0));
   }, []);
   if (!doc) return null;
   const set = (k: keyof DoctorProfile, v: unknown) => {
@@ -1072,6 +1080,11 @@ function SettingsPage({
       </section>
       <section className="space-y-2 rounded-lg border bg-card p-4">
         <h2 className="font-semibold">Data packs</h2>
+        <p className="text-sm text-muted-foreground" data-testid="directory-status">
+          Clinic directory:{" "}
+          {directoryCount === null ? "loading…" : `${directoryCount.toLocaleString()} hospitals & clinics`}{" "}
+          — ships with the app, no import needed.
+        </p>
         <p className="text-sm text-muted-foreground">
           Import a publisher-signed pack to refresh the offline medicine list or doctor directory.
         </p>
