@@ -1,0 +1,214 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+@import "@fontsource/noto-sans-bengali/400.css";
+@import "@fontsource/noto-sans-bengali/600.css";
+@import "@fontsource/noto-sans-bengali/700.css";
+@import "@fontsource/noto-serif-bengali/700.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-pad-band: var(--pad-band);
+  --font-bn: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
+  --font-bn-serif: "Noto Serif Bengali", "Noto Sans Bengali", serif;
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: oklch(0.985 0.005 250);
+  --foreground: oklch(0.18 0.02 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.02 250);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.02 250);
+  --primary: oklch(0.45 0.13 240);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.01 250);
+  --secondary-foreground: oklch(0.2 0.02 250);
+  --muted: oklch(0.96 0.005 250);
+  --muted-foreground: oklch(0.5 0.02 250);
+  --accent: oklch(0.94 0.02 240);
+  --accent-foreground: oklch(0.2 0.02 250);
+  --destructive: oklch(0.6 0.22 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.9 0.01 250);
+  --input: oklch(0.92 0.01 250);
+  --ring: oklch(0.6 0.1 240);
+  --pad-band: oklch(0.88 0.015 240);
+}
+
+.dark {
+  --background: oklch(0.18 0.02 250);
+  --foreground: oklch(0.98 0 0);
+  --card: oklch(0.22 0.02 250);
+  --card-foreground: oklch(0.98 0 0);
+  --popover: oklch(0.22 0.02 250);
+  --popover-foreground: oklch(0.98 0 0);
+  --primary: oklch(0.7 0.15 240);
+  --primary-foreground: oklch(0.18 0.02 250);
+  --secondary: oklch(0.28 0.02 250);
+  --secondary-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.28 0.02 250);
+  --muted-foreground: oklch(0.7 0.02 250);
+  --accent: oklch(0.3 0.03 240);
+  --accent-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.65 0.2 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.6 0.1 240);
+  --pad-band: oklch(0.88 0.015 240);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+  .font-bn {
+    font-family: var(--font-bn);
+  }
+  .font-bn-serif {
+    font-family: var(--font-bn-serif);
+  }
+}
+
+/* Prescription pad — A4 sized for screen preview and print */
+.rx-pad {
+  width: 210mm;
+  min-height: 297mm;
+  background: white;
+  color: #111;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  box-sizing: border-box;
+  padding: 8mm 8mm 6mm 8mm;
+  display: flex;
+  flex-direction: column;
+}
+.rx-pad * {
+  box-sizing: border-box;
+}
+
+.rx-print-portal {
+  display: none;
+}
+.rx-pad--export {
+  box-shadow: none !important;
+  margin: 0 !important;
+  width: 210mm !important;
+  height: auto !important;
+  min-height: 296mm !important;
+  padding: 2mm !important;
+  overflow: visible !important;
+}
+.rx-pad--export .rx-watermark {
+  display: flex !important;
+  opacity: 1 !important;
+}
+.rx-pad--export .rx-watermark-image {
+  opacity: 0.3 !important;
+  visibility: visible !important;
+}
+.rx-pad--export .rx-sidebar {
+  background-color: transparent !important;
+  font-size: 13px !important;
+}
+.rx-pad--export ol {
+  font-size: 14.5px !important;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  html,
+  body {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  body.printing-rx .rx-screen-only {
+    display: none !important;
+  }
+  body.printing-rx .rx-print-portal {
+    display: block !important;
+  }
+  body.printing-rx > *:not(.rx-print-portal) {
+    display: none !important;
+  }
+  [data-sonner-toaster],
+  [data-sonner-toast] {
+    display: none !important;
+  }
+  body.printing-rx .rx-print-portal {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .rx-pad,
+  .rx-pad *,
+  .rx-pad img {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  .rx-watermark {
+    display: flex !important;
+    opacity: 1 !important;
+  }
+  .rx-watermark-image {
+    opacity: 0.3 !important;
+    visibility: visible !important;
+  }
+  /* Make sidebar tint transparent in print so the watermark shows through */
+  .rx-pad .rx-sidebar {
+    background-color: transparent !important;
+  }
+  body.printing-rx .rx-pad {
+    box-shadow: none !important;
+    margin: 0 !important;
+    width: 210mm !important;
+    /* Fill one A4 page, but let very long prescriptions continue onto page 2 instead of being cut off. */
+    height: auto !important;
+    min-height: 296mm !important;
+    padding: 2mm !important;
+    overflow: visible !important;
+  }
+  body.printing-rx .rx-pad ol {
+    font-size: 14.5px !important;
+  }
+  body.printing-rx .rx-pad .rx-sidebar {
+    font-size: 13px !important;
+  }
+}

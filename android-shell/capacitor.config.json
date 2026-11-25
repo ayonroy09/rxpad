@@ -1,0 +1,7 @@
+{
+  "appId": "com.rxpad.offline",
+  "appName": "Rx Pad",
+  "webDir": "www",
+  "server": { "androidScheme": "https", "allowNavigation": ["*.supabase.co"] },
+  "android": { "allowMixedContent": false }
+}

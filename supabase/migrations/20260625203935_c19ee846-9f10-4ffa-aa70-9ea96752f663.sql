@@ -1,0 +1,1 @@
+ALTER TABLE public.prescriptions ADD COLUMN IF NOT EXISTS diagnosis text, ADD COLUMN IF NOT EXISTS drug_history text;

@@ -1,0 +1,77 @@
+# Architecture
+
+Rx Pad (RxBN) is one codebase that ships two apps: an online web app backed by
+Supabase and an offline Android app that runs with no network at all.
+
+```mermaid
+flowchart LR
+    subgraph shared ["Shared code"]
+        PAD[src/components/PrescriptionPad]
+        LIB[src/lib — license, rx-pdf, formatting]
+    end
+    subgraph web ["Online web app (TanStack Start)"]
+        SR[src/routes — SSR + server functions]
+        SB[(Supabase: auth, prescriptions, medicine_catalog, licenses)]
+    end
+    subgraph off ["Offline app"]
+        OFF[offline/ — Vite config, Dexie IndexedDB, bundled catalog]
+        SHELL[android-shell/ — Capacitor 6 wrapper, native print/PDF bridge]
+    end
+    PAD --> SR --> SB
+    PAD --> OFF --> SHELL
+    LIB --> SR
+    LIB --> OFF
+```
+
+## The two modes
+
+**Online web app.** TanStack Start (SSR) with server functions in
+`src/lib/*.server.ts` and `*.functions.ts`. Supabase handles auth and data;
+row-level security is the real access control, so the client only ever holds
+the publishable key. Configuration comes from `VITE_SUPABASE_*` environment
+variables (see `.env.example`).
+
+**Offline Android app.** Built by `vite.offline.config.ts` into
+`dist-offline/`, then copied into `android-shell/www/` and wrapped by
+Capacitor. It reuses the same prescription pad component but:
+
+- stores data locally in IndexedDB via Dexie (`offline/db.ts`);
+- imports a bundled medicine catalog (`offline/public/medicines.json`,
+  gitignored — see `MEDICINE_DATA.md` for licensed sources);
+- never imports server functions or the Supabase client — enforced by
+  convention and review, because the build must produce zero network calls
+  beyond the optional owner sign-in URL (`VITE_ONLINE_URL`).
+
+## Licensing (offline)
+
+Licenses are Ed25519-signed, device-bound keys in Crockford base32
+(`src/lib/license.ts`): an 8-byte payload (device code, plan, expiry, version)
+plus a 64-byte signature, grouped and rendered as a shareable key.
+
+- The signing seed (`LICENSE_SIGNING_SEED`) is hashed to a 32-byte Ed25519
+  seed and used **only inside admin-gated server functions**
+  (`src/lib/license.functions.ts`). Generate/rotate key pairs with
+  `bun tools/keygen.ts`; the derivation there matches the server exactly.
+- The app embeds only the public key (`offline/license-public-key.ts`) and
+  verifies locally, so activation works fully offline.
+- Expiry is measured in days after 2026-01-01; a `FFFFFFFF` device code is the
+  master key that activates any device.
+
+## Android shell details
+
+- Printing: the main WebView cannot print a single element, so the app renders
+  a standalone A4 HTML page and hands it to `RxNative.printHtml`, which loads
+  it in an offscreen WebView served by Capacitor's local server.
+- PDF: Android print can fail silently, so the same prescription is also
+  rendered in-page to PDF (`src/lib/rx-pdf.ts`, html2canvas-pro + jsPDF) and
+  saved through `RxNative.savePdfBase64`.
+- Signing: release builds use the owner's keystore, provided as
+  `RXPAD_KEYSTORE` (absolute path) and `RXPAD_KEYSTORE_PASSWORD`. The same key
+  must sign every release so updates install over prior versions.
+
+## Build configs
+
+`vite.config.ts` (web) wraps `@lovable.dev/vite-tanstack-config`, which
+supplies the TanStack Start/nitro plugin chain, error-logger and
+sandbox-detection plugins. Do not add those plugins manually — they will be
+duplicated. The offline config is standalone and depends on none of that.

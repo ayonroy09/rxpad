@@ -1,0 +1,1 @@
+ALTER TABLE public.doctor_profiles ADD COLUMN IF NOT EXISTS watermark text NOT NULL DEFAULT 'none';

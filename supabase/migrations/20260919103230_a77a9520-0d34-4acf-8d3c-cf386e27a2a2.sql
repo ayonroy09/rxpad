@@ -1,0 +1,1 @@
+alter table public.provider_directory drop constraint if exists provider_directory_doctor_bmdc;

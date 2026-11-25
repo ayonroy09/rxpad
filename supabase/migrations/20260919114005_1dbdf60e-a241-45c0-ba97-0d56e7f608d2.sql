@@ -1,0 +1,1 @@
+ALTER TABLE public.doctor_profiles ADD COLUMN IF NOT EXISTS watermark_url text;

@@ -1,0 +1,52 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+.output
+.vinxi
+.tanstack/**
+.nitro
+*.local
+.env
+.env.*
+!.env.example
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+dist-offline
+
+# Local medicine catalog data (regenerate: see MEDICINE_DATA.md)
+offline/public/medicines.json
+
+# Android / Capacitor build output and signing keys
+android-shell/www/*
+!android-shell/www/.gitkeep
+android-shell/android/.gradle/
+android-shell/android/app/build/
+android-shell/android/build/
+android-shell/android/local.properties
+android-shell/android/.idea/
+android-shell/android/captures/
+*.jks
+*.keystore
+google-services.json

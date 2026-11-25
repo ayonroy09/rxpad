@@ -1,0 +1,1049 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { toast } from "sonner";
+import { format } from "date-fns";
+import {
+  KeyRound,
+  Plus,
+  Printer,
+  Settings,
+  Users,
+  ArrowLeft,
+  Trash2,
+  Save,
+  Globe,
+  Download,
+  Upload,
+  Pencil,
+  Search,
+  FileDown,
+} from "lucide-react";
+import { AdvicePickerCore } from "@/components/AdvicePickerCore";
+import { PrescriptionPad } from "@/components/PrescriptionPad";
+import { WATERMARK_OPTIONS } from "@/components/RxWatermark";
+import { generatePatientId } from "@/lib/patient-id";
+import type { DoctorProfile, Medicine, Prescription } from "@/lib/rx-types";
+import type { LicenseInfo } from "@/lib/license";
+import {
+  db,
+  loadDoctor,
+  setKv,
+  exportBackup,
+  importBackup,
+  loadMedicines,
+  searchMedicineList,
+  type OfflineMedicine,
+} from "./db";
+import { activate, checkStoredLicense, deactivate, deviceLabel, getDeviceHex } from "./licensing";
+import { ONLINE_URL, printPage, saveTextFile } from "./native";
+import { savePrescriptionPdf } from "@/lib/rx-pdf";
+
+type View =
+  | { name: "list" }
+  | { name: "edit"; id?: string; from?: string }
+  | { name: "view"; id: string }
+  | { name: "settings" };
+
+const input =
+  "w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
+const btn =
+  "inline-flex items-center justify-center gap-2 rounded-md border bg-card px-3 py-2 text-sm hover:bg-accent";
+const primary =
+  "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50";
+
+export function App() {
+  const [device, setDevice] = useState("");
+  const [license, setLicense] = useState<LicenseInfo | null | undefined>(undefined);
+  const [licenseError, setLicenseError] = useState<string>();
+  const [view, setView] = useState<View>({ name: "list" });
+
+  const dirtyRef = useRef(false);
+  const setDirty = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty;
+  }, []);
+  const allowLeave = useCallback(
+    () => !dirtyRef.current || confirm("Discard unsaved changes?"),
+    [],
+  );
+  const navigate = useCallback(
+    (next: View) => {
+      if (!allowLeave()) return;
+      setDirty(false);
+      setView(next);
+    },
+    [allowLeave, setDirty],
+  );
+
+  // Android hardware Back: go back to the patient list instead of closing the app.
+  useEffect(() => {
+    (window as unknown as { __rxBack?: () => boolean }).__rxBack = () => {
+      if (view.name === "list") return false;
+      navigate({ name: "list" });
+      return true;
+    };
+    return () => {
+      delete (window as unknown as { __rxBack?: () => boolean }).__rxBack;
+    };
+  }, [view, navigate]);
+
+  useEffect(() => {
+    (async () => {
+      const d = await getDeviceHex();
+      setDevice(d);
+      const r = await checkStoredLicense(d);
+      setLicense(r.info);
+      setLicenseError(r.error);
+    })();
+  }, []);
+
+  if (license === undefined)
+    return (
+      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
+        Loading…
+      </div>
+    );
+  if (!license) return <Activation device={device} error={licenseError} onDone={setLicense} />;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="no-print sticky top-0 z-20 border-b bg-card">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-3 py-2.5">
+          <button
+            type="button"
+            onClick={() => navigate({ name: "list" })}
+            className="flex items-center gap-2 font-semibold"
+          >
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              ℞
+            </span>
+            Rx Pad
+            {license.plan === "admin" ? (
+              <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-medium">ADMIN</span>
+            ) : null}
+          </button>
+          <nav className="flex items-center gap-1 text-sm">
+            {license.plan === "admin" ? (
+              <a
+                href={ONLINE_URL}
+                className={btn}
+                onClick={(event) => {
+                  if (!allowLeave()) event.preventDefault();
+                }}
+              >
+                <Globe className="h-4 w-4" /> Online
+              </a>
+            ) : null}
+            <button type="button" className={btn} onClick={() => navigate({ name: "list" })}>
+              <Users className="h-4 w-4" />
+              <span className="hidden sm:inline">Patients</span>
+            </button>
+            <button type="button" className={btn} onClick={() => navigate({ name: "edit" })}>
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">New</span>
+            </button>
+            <button type="button" className={btn} onClick={() => navigate({ name: "settings" })}>
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">Settings</span>
+            </button>
+          </nav>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-3 py-4">
+        {view.name === "list" ? (
+          <PatientList
+            onOpen={(id) => navigate({ name: "view", id })}
+            onNew={() => navigate({ name: "edit" })}
+          />
+        ) : null}
+        {view.name === "edit" ? (
+          <RxEditor
+            key={`${view.id ?? "new"}:${view.from ?? ""}`}
+            setDirty={setDirty}
+            id={view.id}
+            from={view.from}
+            onSaved={(id) => navigate({ name: "view", id })}
+          />
+        ) : null}
+        {view.name === "view" ? <RxView id={view.id} go={navigate} /> : null}
+        {view.name === "settings" ? (
+          <SettingsPage
+            setDirty={setDirty}
+            license={license}
+            device={device}
+            onLogout={async () => {
+              await deactivate();
+              setLicense(null);
+            }}
+          />
+        ) : null}
+      </main>
+    </div>
+  );
+}
+
+function Activation({
+  device,
+  error,
+  onDone,
+}: {
+  device: string;
+  error?: string;
+  onDone: (l: LicenseInfo) => void;
+}) {
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    setBusy(true);
+    try {
+      const info = await activate(device, key);
+      toast.success(info.plan === "admin" ? "Unlocked with admin access" : "License activated");
+      onDone(info);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Invalid key");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background to-accent/40 px-4">
+      <div className="w-full max-w-md space-y-5 rounded-xl border bg-card p-6 shadow-sm">
+        <div className="text-center">
+          <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-2xl text-primary-foreground">
+            ℞
+          </div>
+          <h1 className="text-xl font-semibold">Activate Rx Pad</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Send this Device Code to your Rx Pad provider to receive a license key.
+          </p>
+        </div>
+        <div className="rounded-lg border bg-muted p-3 text-center">
+          <div className="text-xs text-muted-foreground">Device Code</div>
+          <div className="mt-1 font-mono text-2xl font-semibold tracking-wider">
+            {deviceLabel(device)}
+          </div>
+          <button
+            type="button"
+            className="mt-1 text-xs text-primary"
+            onClick={() =>
+              navigator.clipboard
+                ?.writeText(deviceLabel(device))
+                .then(() => toast.success("Copied"))
+            }
+          >
+            Copy code
+          </button>
+        </div>
+        {error ? (
+          <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">{error}</p>
+        ) : null}
+        <label className="block text-sm font-medium">
+          License key
+          <textarea
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+            rows={4}
+            placeholder="Paste the full key here"
+            className={`${input} mt-1 font-mono`}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={busy || key.trim().length < 20}
+          onClick={submit}
+          className={`${primary} w-full`}
+        >
+          <KeyRound className="h-4 w-4" /> {busy ? "Checking…" : "Activate"}
+        </button>
+        <div className="border-t pt-4 text-center">
+          <a
+            href={ONLINE_URL}
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <Globe className="h-4 w-4" /> Owner: sign in online
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PatientList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () => void }) {
+  const [rows, setRows] = useState<Prescription[]>([]);
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    db.prescriptions.orderBy("created_at").reverse().toArray().then(setRows);
+  }, []);
+  const filtered = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    if (!t) return rows;
+    return rows.filter((r) =>
+      [r.patient_name, r.mobile, r.patient_id].some((v) => (v ?? "").toLowerCase().includes(t)),
+    );
+  }, [rows, q]);
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search patient, mobile or ID"
+            className={`${input} pl-9`}
+          />
+        </div>
+        <button type="button" onClick={onNew} className={primary}>
+          <Plus className="h-4 w-4" /> New prescription
+        </button>
+      </div>
+      <div className="divide-y rounded-lg border bg-card">
+        {filtered.map((r) => (
+          <button
+            type="button"
+            key={r.id}
+            onClick={() => onOpen(r.id)}
+            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-accent"
+          >
+            <div className="min-w-0">
+              <div className="truncate font-medium">{r.patient_name}</div>
+              <div className="text-xs text-muted-foreground">
+                {[r.age, r.sex, r.mobile, r.patient_id].filter(Boolean).join(" · ")}
+              </div>
+            </div>
+            <div className="shrink-0 text-xs text-muted-foreground">{r.visit_date}</div>
+          </button>
+        ))}
+        {!filtered.length ? (
+          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+            No prescriptions yet. Tap “New prescription” to start.
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+type LocalMedicine = Medicine & { _uid: string };
+type LocalPrescription = Omit<Prescription, "medicines"> & { medicines: LocalMedicine[] };
+const localMedicines = (rows: Medicine[]): LocalMedicine[] =>
+  rows.map((m) => ({ ...m, _uid: crypto.randomUUID() }));
+const emptyMed = (): LocalMedicine => ({
+  _uid: crypto.randomUUID(),
+  name: "",
+  generic_name: "",
+  manufacturer: "",
+  dosage_form: "",
+  strength: "",
+  dose: "",
+  duration: "",
+  instruction: "",
+});
+const DOSES = ["১+০+১", "১+১+১", "০+০+১", "১+০+০", "০+১+০", "১+১+১+১"];
+const INSTRUCTIONS = ["খাবারের আগে", "খাবারের পরে", "খালি পেটে"];
+const DURATIONS = ["৩ দিন", "৫ দিন", "৭ দিন", "১৪ দিন", "১ মাস", "চলবে"];
+
+function MedicinePicker({ onPick }: { onPick: (m: OfflineMedicine) => void }) {
+  const [list, setList] = useState<OfflineMedicine[]>([]);
+  const [term, setTerm] = useState("");
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let active = true;
+    loadMedicines()
+      .then((rows) => {
+        if (active) setList(rows);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(term), 120);
+    return () => window.clearTimeout(timer);
+  }, [term]);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (!container.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, []);
+  const hits = useMemo(() => searchMedicineList(list, query), [list, query]);
+  return (
+    <div
+      ref={container}
+      className="relative"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
+      <input
+        onFocus={() => setOpen(true)}
+        value={term}
+        onChange={(e) => {
+          setTerm(e.target.value);
+          setOpen(true);
+        }}
+        placeholder={
+          failed
+            ? "Medicine search unavailable — add medicines by hand below"
+            : list.length
+              ? `Search ${list.length.toLocaleString()} medicines (e.g. napa)`
+              : "Loading medicines…"
+        }
+        className={input}
+      />
+      {open && hits.length ? (
+        <div className="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-md border bg-popover shadow-lg">
+          {hits.map((m, i) => (
+            <button
+              type="button"
+              key={i}
+              onClick={() => {
+                onPick(m);
+                setTerm("");
+                setQuery("");
+                setOpen(false);
+              }}
+              className="block w-full px-3 py-2 text-left text-sm hover:bg-accent"
+            >
+              <span className="font-medium">{m.brand}</span>{" "}
+              <span className="text-muted-foreground">
+                {m.strength} {m.form}
+              </span>
+              <div className="text-xs text-muted-foreground">
+                {m.generic} · {m.maker}
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function RxEditor({
+  id,
+  from,
+  onSaved,
+  setDirty,
+}: {
+  id?: string;
+  from?: string;
+  onSaved: (id: string) => void;
+  setDirty: (dirty: boolean) => void;
+}) {
+  const [doctor, setDoctor] = useState<DoctorProfile | null>(null);
+  const [rx, setRx] = useState<LocalPrescription>(() => ({
+    id: crypto.randomUUID(),
+    user_id: "local",
+    patient_name: "",
+    age: "",
+    sex: "",
+    mobile: "",
+    weight: "",
+    patient_id: generatePatientId(),
+    visit_date: format(new Date(), "yyyy-MM-dd"),
+    cc: "",
+    oe_notes: "",
+    bp: "",
+    pulse: "",
+    temp: "",
+    inv: "",
+    diagnosis: "",
+    drug_history: "",
+    medicines: [],
+    advice: "",
+    followup_days: "",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }));
+  useEffect(() => {
+    loadDoctor().then(setDoctor);
+    const src = id ?? from;
+    if (src)
+      db.prescriptions.get(src).then((r) => {
+        if (!r) return;
+        if (id) setRx({ ...r, medicines: localMedicines(r.medicines) });
+        else
+          setRx((cur) => ({
+            ...cur,
+            patient_name: r.patient_name,
+            age: r.age,
+            sex: r.sex,
+            mobile: r.mobile,
+            weight: r.weight,
+            patient_id: r.patient_id,
+            medicines: localMedicines(r.medicines),
+          }));
+      });
+  }, [id, from]);
+  const set = <K extends keyof LocalPrescription>(k: K, v: LocalPrescription[K]) => {
+    setDirty(true);
+    setRx((r) => ({ ...r, [k]: v }));
+  };
+  const setMed = (i: number, patch: Partial<Medicine>) =>
+    set(
+      "medicines",
+      rx.medicines.map((m, j) => (j === i ? { ...m, ...patch } : m)),
+    );
+  const save = async () => {
+    if (!rx.patient_name.trim()) return toast.error("Enter the patient's name");
+    const row = {
+      ...rx,
+      medicines: rx.medicines.filter((m) => m.name.trim()).map(({ _uid, ...medicine }) => medicine),
+      updated_at: new Date().toISOString(),
+      branding_snapshot: doctor,
+    };
+    await db.prescriptions.put(row);
+    toast.success("Saved");
+    setDirty(false);
+    onSaved(row.id);
+  };
+  const field = (label: string, k: keyof Prescription, area = false) => (
+    <label className="block text-sm">
+      {label}
+      {area ? (
+        <textarea
+          rows={3}
+          value={(rx[k] as string) ?? ""}
+          onChange={(e) => set(k, e.target.value as never)}
+          className={`${input} mt-1`}
+        />
+      ) : (
+        <input
+          value={(rx[k] as string) ?? ""}
+          onChange={(e) => set(k, e.target.value as never)}
+          className={`${input} mt-1`}
+        />
+      )}
+    </label>
+  );
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
+      <div className="space-y-4">
+        <section className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 sm:grid-cols-3">
+          <div className="col-span-2 sm:col-span-3">{field("Patient name", "patient_name")}</div>
+          {field("Age", "age")}
+          <label className="block text-sm">
+            Sex
+            <select
+              value={rx.sex ?? ""}
+              onChange={(e) => set("sex", e.target.value)}
+              className={`${input} mt-1`}
+            >
+              <option value="">—</option>
+              <option>M</option>
+              <option>F</option>
+              <option>Other</option>
+            </select>
+          </label>
+          {field("Mobile", "mobile")}
+          {field("Weight", "weight")}
+          <label className="block text-sm">
+            Date
+            <input
+              type="date"
+              value={rx.visit_date}
+              onChange={(e) => set("visit_date", e.target.value)}
+              className={`${input} mt-1`}
+            />
+          </label>
+        </section>
+        <section className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-3">
+          {field("BP", "bp")}
+          {field("Pulse", "pulse")}
+          {field("Temp", "temp")}
+          <div className="sm:col-span-3 grid gap-3 sm:grid-cols-2">
+            {field("Chief complaints (C/C)", "cc", true)}
+            {field("Diagnosis (Dx)", "diagnosis", true)}
+            {field("Examination notes", "oe_notes", true)}
+            {field("Investigations (Inv)", "inv", true)}
+            {field("Drug history (D/H)", "drug_history", true)}
+            <div>
+              {field("Advice", "advice", true)}
+              <AdvicePickerCore value={rx.advice ?? ""} onChange={(v) => set("advice", v)} />
+            </div>
+          </div>
+        </section>
+        <section className="space-y-3 rounded-lg border bg-card p-4">
+          <div className="font-medium">℞ Medicines</div>
+          <MedicinePicker
+            onPick={(m) =>
+              set("medicines", [
+                ...rx.medicines,
+                {
+                  ...emptyMed(),
+                  name: m.brand,
+                  generic_name: m.generic,
+                  manufacturer: m.maker,
+                  strength: m.strength,
+                  dosage_form: m.form,
+                },
+              ])
+            }
+          />
+          {rx.medicines.map((m, i) => (
+            <div key={m._uid} className="space-y-2 rounded-md border p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <input
+                    value={m.name}
+                    onChange={(e) => setMed(i, { name: e.target.value })}
+                    className="w-full bg-transparent font-medium focus:outline-none"
+                  />
+                  <div className="text-xs text-muted-foreground">
+                    {[m.strength, m.dosage_form, m.generic_name, m.manufacturer]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    set(
+                      "medicines",
+                      rx.medicines.filter((_, j) => j !== i),
+                    )
+                  }
+                  className="text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <input
+                  value={m.dose}
+                  onChange={(e) => setMed(i, { dose: e.target.value })}
+                  placeholder="Dose"
+                  className={`${input} font-bn`}
+                />
+                <input
+                  value={m.instruction}
+                  onChange={(e) => setMed(i, { instruction: e.target.value })}
+                  placeholder="Instruction"
+                  className={`${input} font-bn`}
+                />
+                <input
+                  value={m.duration}
+                  onChange={(e) => setMed(i, { duration: e.target.value })}
+                  placeholder="Duration"
+                  className={`${input} font-bn`}
+                />
+              </div>
+              <div className="flex flex-wrap gap-1 font-bn text-xs">
+                {DOSES.map((d) => (
+                  <Chip key={d} on={m.dose === d} onClick={() => setMed(i, { dose: d })}>
+                    {d}
+                  </Chip>
+                ))}
+                {INSTRUCTIONS.map((d) => (
+                  <Chip
+                    key={d}
+                    on={m.instruction === d}
+                    onClick={() => setMed(i, { instruction: d })}
+                  >
+                    {d}
+                  </Chip>
+                ))}
+                {DURATIONS.map((d) => (
+                  <Chip key={d} on={m.duration === d} onClick={() => setMed(i, { duration: d })}>
+                    {d}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          ))}
+          <button
+            type="button"
+            className={btn}
+            onClick={() => set("medicines", [...rx.medicines, emptyMed()])}
+          >
+            <Plus className="h-4 w-4" /> Add a medicine by hand
+          </button>
+        </section>
+        <section className="rounded-lg border bg-card p-4">
+          {field("Follow-up after (days)", "followup_days")}
+        </section>
+        <button type="button" onClick={save} className={`${primary} w-full`}>
+          <Save className="h-4 w-4" /> Save prescription
+        </button>
+      </div>
+      <div className="hidden overflow-hidden lg:block" style={{ width: "105mm" }}>
+        {doctor ? (
+          <div style={{ transform: "scale(0.5)", transformOrigin: "top left" }}>
+            <PrescriptionPad doctor={doctor} rx={rx} />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function Chip({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full border px-2.5 py-1 ${on ? "border-primary bg-primary text-primary-foreground" : "bg-background"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function RxView({ id, go }: { id: string; go: (v: View) => void }) {
+  const [rx, setRx] = useState<Prescription | null>(null);
+  const [doctor, setDoctor] = useState<DoctorProfile | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setLoaded(false);
+    (async () => {
+      const r = (await db.prescriptions.get(id)) ?? null;
+      const profile = (r?.branding_snapshot as DoctorProfile | null) ?? (await loadDoctor());
+      if (active) {
+        setRx(r);
+        setDoctor(profile);
+      }
+    })()
+      .catch(() => {
+        if (active) {
+          setRx(null);
+          toast.error("Could not load prescription");
+        }
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+  if (!loaded) return <div className="text-muted-foreground">Loading…</div>;
+  if (!rx || !doctor)
+    return (
+      <div className="space-y-3 rounded-lg border bg-card p-4">
+        <p>Prescription not found</p>
+        <button type="button" className={btn} onClick={() => go({ name: "list" })}>
+          <ArrowLeft className="h-4 w-4" /> Back
+        </button>
+      </div>
+    );
+  const pad = <PrescriptionPad doctor={doctor} rx={rx} />;
+  return (
+    <div className="space-y-3">
+      <div className="no-print flex flex-wrap gap-2">
+        <button type="button" className={btn} onClick={() => go({ name: "list" })}>
+          <ArrowLeft className="h-4 w-4" /> Back
+        </button>
+        <button type="button" className={btn} onClick={() => go({ name: "edit", id })}>
+          <Pencil className="h-4 w-4" /> Edit
+        </button>
+        <button type="button" className={btn} onClick={() => go({ name: "edit", from: id })}>
+          <Plus className="h-4 w-4" /> New Rx for patient
+        </button>
+        <button
+          type="button"
+          className={btn}
+          onClick={async () => {
+            if (confirm("Delete this prescription?")) {
+              await db.prescriptions.delete(id);
+              go({ name: "list" });
+            }
+          }}
+        >
+          <Trash2 className="h-4 w-4" /> Delete
+        </button>
+        <button
+          type="button"
+          className={primary}
+          onClick={() =>
+            printPage(`Rx-${rx.patient_name}`).catch((e: unknown) =>
+              toast.error(e instanceof Error ? e.message : "Could not print"),
+            )
+          }
+        >
+          <Printer className="h-4 w-4" /> Print
+        </button>
+        <button
+          type="button"
+          className={primary}
+          disabled={pdfBusy}
+          onClick={async () => {
+            setPdfBusy(true);
+            try {
+              const where = await savePrescriptionPdf(`Rx-${rx.patient_name}`);
+              if (where !== "Cancelled") toast.success(`PDF ready: ${where}`);
+            } catch (e) {
+              toast.error(e instanceof Error ? e.message : "Could not make PDF");
+            } finally {
+              setPdfBusy(false);
+            }
+          }}
+        >
+          <FileDown className="h-4 w-4" /> {pdfBusy ? "Making PDF…" : "Save as PDF"}
+        </button>
+      </div>
+      <div className="overflow-auto rounded-lg border bg-muted p-2">
+        <div style={{ width: "210mm" }}>{pad}</div>
+      </div>
+      {createPortal(<div className="rx-print-portal">{pad}</div>, document.body)}
+    </div>
+  );
+}
+
+function SettingsPage({
+  license,
+  device,
+  onLogout,
+  setDirty,
+}: {
+  license: LicenseInfo;
+  device: string;
+  onLogout: () => void;
+  setDirty: (dirty: boolean) => void;
+}) {
+  const [doc, setDoc] = useState<DoctorProfile | null>(null);
+  useEffect(() => {
+    loadDoctor().then(setDoc);
+  }, []);
+  if (!doc) return null;
+  const set = (k: keyof DoctorProfile, v: unknown) => {
+    setDirty(true);
+    setDoc((d) => (d ? { ...d, [k]: v } : d));
+  };
+  const f = (
+    label: string,
+    k: keyof DoctorProfile,
+    opts: { area?: boolean; bn?: boolean } = {},
+  ) => (
+    <label className="block text-sm">
+      {label}
+      {opts.area ? (
+        <textarea
+          rows={2}
+          value={(doc[k] as string) ?? ""}
+          onChange={(e) => set(k, e.target.value)}
+          className={`${input} mt-1 ${opts.bn ? "font-bn" : ""}`}
+        />
+      ) : (
+        <input
+          value={(doc[k] as string) ?? ""}
+          onChange={(e) => set(k, e.target.value)}
+          className={`${input} mt-1 ${opts.bn ? "font-bn" : ""}`}
+        />
+      )}
+    </label>
+  );
+  const pickImage =
+    (k: "logo_url" | "watermark_url") => (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = ""; // allow picking the same file again
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) return toast.error("Image must be under 2 MB");
+      const reader = new FileReader();
+      reader.onload = () => {
+        setDirty(true);
+        setDoc((d) =>
+          d
+            ? {
+                ...d,
+                [k]: String(reader.result),
+                ...(k === "watermark_url" ? { watermark: "custom" } : {}),
+              }
+            : d,
+        );
+      };
+      reader.readAsDataURL(file);
+    };
+  const save = async () => {
+    await setKv("doctor", doc);
+    setDirty(false);
+    toast.success("Profile saved");
+  };
+  const backup = async () => {
+    try {
+      const where = saveTextFile(
+        `rxpad-backup-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`,
+        await exportBackup(),
+      );
+      if (where.startsWith("Could not save")) toast.error(where);
+      else toast.success(`Backup saved: ${where}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Backup failed");
+    }
+  };
+  const restore = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow picking the same file again
+    if (!file) return;
+    if (!confirm("Restore backup? This may replace saved data and unsaved profile changes."))
+      return;
+    try {
+      const n = await importBackup(await file.text());
+      toast.success(`Restored ${n} prescriptions`);
+      setDoc(await loadDoctor());
+      setDirty(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Restore failed");
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <section className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2">
+        <h2 className="font-semibold sm:col-span-2">Doctor</h2>
+        {f("Name — English", "name_en")}
+        {f("Name — Bangla", "name_bn", { bn: true })}
+        {f("Degrees — English", "degrees_en", { area: true })}
+        {f("Degrees — Bangla", "degrees_bn", { area: true, bn: true })}
+        {f("Specialty — English", "specialty_en")}
+        {f("Specialty — Bangla", "specialty_bn", { bn: true })}
+        {f("Hospital — English", "hospital_en")}
+        {f("Hospital — Bangla", "hospital_bn", { bn: true })}
+        {f("BMDC number", "bmdc_no")}
+        {f("Follow-up text (Bangla)", "followup_text_bn", { bn: true })}
+      </section>
+      <section className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2">
+        <h2 className="font-semibold sm:col-span-2">Clinic & footer</h2>
+        {f("Clinic name — Bangla", "chamber_name_bn", { bn: true })}
+        {f("Clinic name — English", "clinic_name_en")}
+        {f("Tagline — Bangla", "clinic_tagline_bn", { bn: true })}
+        {f("Tagline — English", "clinic_tagline_en")}
+        {f("Address — Bangla", "chamber_address_bn", { area: true, bn: true })}
+        {f("Address — English", "clinic_address_en", { area: true })}
+        {f("Appointment phone", "appointment_phone")}
+        {f("Chamber mobile", "chamber_mobile")}
+        {f("Visiting hours (Bangla)", "visit_time_bn", { bn: true })}
+        {f("Off day (Bangla)", "off_day_bn", { bn: true })}
+        {f("Email", "clinic_email")}
+        {f("Website", "clinic_website")}
+        {f("Second chamber name — Bangla", "chamber2_name_bn", { bn: true })}
+        {f("Second chamber mobile", "chamber2_mobile")}
+        {f("Second chamber address — Bangla", "chamber2_address_bn", { area: true, bn: true })}
+        {f("Second chamber visiting hours — Bangla", "chamber2_visit_time_bn", { bn: true })}
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={doc.show_doctor_in_footer ?? false}
+            onChange={(e) => set("show_doctor_in_footer", e.target.checked)}
+          />{" "}
+          Show doctor’s name in footer
+        </label>
+        {f("Footer note (Bangla)", "footer_note_bn", { bn: true })}
+        <label className="block text-sm">
+          Brand colour
+          <input
+            type="color"
+            value={doc.brand_color ?? "#315E7A"}
+            onChange={(e) => set("brand_color", e.target.value)}
+            className="mt-1 h-10 w-full rounded-md border"
+          />
+        </label>
+        <label className="block text-sm">
+          Clinic logo (PNG/JPG)
+          <input
+            type="file"
+            accept="image/*"
+            onChange={pickImage("logo_url")}
+            className="mt-1 block text-sm"
+          />
+          {doc.logo_url ? (
+            <span className="mt-1 flex items-center gap-2">
+              <img src={doc.logo_url} alt="" className="h-10" />
+              <button
+                type="button"
+                className="text-xs text-destructive"
+                onClick={() => set("logo_url", null)}
+              >
+                Remove
+              </button>
+            </span>
+          ) : null}
+        </label>
+        <label className="block text-sm">
+          Watermark
+          <select
+            value={doc.watermark ?? "none"}
+            onChange={(e) => set("watermark", e.target.value)}
+            className={`${input} mt-1`}
+          >
+            {WATERMARK_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+            {doc.watermark_url ? <option value="custom">My uploaded image</option> : null}
+          </select>
+          <input
+            type="file"
+            accept="image/png"
+            onChange={pickImage("watermark_url")}
+            className="mt-1 block text-sm"
+          />
+        </label>
+        <button type="button" onClick={save} className={`${primary} sm:col-span-2`}>
+          <Save className="h-4 w-4" /> Save profile
+        </button>
+      </section>
+      <section className="space-y-3 rounded-lg border bg-card p-4">
+        <h2 className="font-semibold">Backup</h2>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={backup} className={btn}>
+            <Download className="h-4 w-4" /> Save backup file
+          </button>
+          <label className={`${btn} cursor-pointer`}>
+            <Upload className="h-4 w-4" /> Restore from backup
+            <input
+              type="file"
+              accept="application/json,.json"
+              onChange={restore}
+              className="hidden"
+            />
+          </label>
+        </div>
+      </section>
+      <section className="space-y-2 rounded-lg border bg-card p-4 text-sm">
+        <h2 className="font-semibold">License</h2>
+        <div>
+          Device Code: <span className="font-mono">{deviceLabel(device)}</span>
+        </div>
+        <div>
+          Access: {license.plan === "admin" ? "Admin (master)" : "Clinic"} · Valid until:{" "}
+          {license.expiresOn ?? "Lifetime"}
+        </div>
+        {license.plan === "admin" ? (
+          <a href={ONLINE_URL} className={btn}>
+            <Globe className="h-4 w-4" /> Open online version
+          </a>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => {
+            if (confirm("Remove the license from this device and discard unsaved changes?")) {
+              setDirty(false);
+              onLogout();
+            }
+          }}
+          className="block text-xs text-destructive"
+        >
+          Remove license from this device
+        </button>
+      </section>
+    </div>
+  );
+}
