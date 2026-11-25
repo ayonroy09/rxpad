@@ -35,8 +35,7 @@ dist-ssr
 *.sw?
 dist-offline
 
-# Local medicine catalog data (regenerate: see MEDICINE_DATA.md)
-offline/public/medicines.json
+# Medicine catalog data is committed (owner-approved for personal use; see MEDICINE_DATA.md)
 
 # Android / Capacitor build output and signing keys
 android-shell/www/*

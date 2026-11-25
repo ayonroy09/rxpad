@@ -48,6 +48,17 @@ the local catalog instead.
 - https://medex.com.bd/terms-of-use
 - https://www.arogga.com/page/tos
 
+## What is committed today
+
+The owner requested bundling the data for personal, non-commercial use, so:
+
+- `offline/public/medicines.json` (DGDA registered-drugs catalog, 18,240 rows)
+  is committed and un-gitignored.
+- `data/directory-pack.json` (3,004 hospitals/clinics) comes from the open
+  Bangladesh Healthsites dataset on HDX, not a retail site; see `data/README.md`.
+
+Commercial reuse of either still needs the license checks above.
+
 ## Clinical safeguards for the next release
 
 - require explicit strength and dosage-form confirmation;
