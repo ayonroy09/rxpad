@@ -1,14 +1,46 @@
 import Dexie, { type Table } from "dexie";
 import type { DoctorProfile, Prescription } from "@/lib/rx-types";
+import { verifyDataPack, type DirectoryPackRow } from "@/lib/datapack";
+
+export type Patient = {
+  id: string; // Crockford base32 from generatePatientId
+  name: string;
+  age?: number;
+  sex?: "male" | "female" | "other";
+  mobile?: string;
+  address?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Visit = {
+  id: string;
+  patient_id: string;
+  prescription_id?: string;
+  weight_kg?: number;
+  blood_pressure?: string;
+  notes?: string;
+  visited_at: string;
+};
+
+export type DirectoryEntry = DirectoryPackRow & { id: string; imported_at: string };
 
 class RxDb extends Dexie {
   prescriptions!: Table<Prescription, string>;
+  patients!: Table<Patient, string>;
+  visits!: Table<Visit, string>;
+  directory!: Table<DirectoryEntry, string>;
   kv!: Table<{ key: string; value: unknown }, string>;
   constructor() {
     super("rxpad-offline");
     this.version(1).stores({
       prescriptions: "id, patient_name, patient_id, mobile, created_at",
       kv: "key",
+    });
+    this.version(2).stores({
+      patients: "id, name, mobile, updated_at",
+      visits: "id, patient_id, visited_at, prescription_id",
+      directory: "id, kind, name, specialty",
     });
   }
 }
@@ -64,10 +96,12 @@ export async function loadDoctor() {
 export async function exportBackup() {
   return JSON.stringify({
     app: "rxpad",
-    version: 1,
+    version: 2,
     exported_at: new Date().toISOString(),
     doctor: await getKv("doctor"),
     prescriptions: await db.prescriptions.toArray(),
+    patients: await db.patients.toArray(),
+    visits: await db.visits.toArray(),
   });
 }
 
@@ -77,7 +111,17 @@ export async function importBackup(text: string) {
   if (data.prescriptions !== undefined && !Array.isArray(data.prescriptions))
     throw new Error("Invalid prescription list.");
   const rows = data.prescriptions ?? [];
-  return db.transaction("rw", db.kv, db.prescriptions, async () => {
+  const patients = (data.patients ?? []) as Patient[];
+  const visits = (data.visits ?? []) as Visit[];
+  for (const p of patients) {
+    if (!p || typeof p.id !== "string" || typeof p.name !== "string" || !p.name.trim())
+      throw new Error("Invalid patient record in backup.");
+  }
+  for (const v of visits) {
+    if (!v || typeof v.id !== "string" || typeof v.patient_id !== "string")
+      throw new Error("Invalid visit record in backup.");
+  }
+  return db.transaction("rw", db.kv, db.prescriptions, db.patients, db.visits, async () => {
     for (const row of rows) {
       if (
         !row ||
@@ -92,8 +136,44 @@ export async function importBackup(text: string) {
     }
     if (data.doctor) await setKv("doctor", data.doctor);
     if (rows.length) await db.prescriptions.bulkPut(rows);
+    if (patients.length) await db.patients.bulkPut(patients);
+    if (visits.length) await db.visits.bulkPut(visits);
     return rows.length as number;
   });
+}
+
+// ---- Data packs: publisher-signed medicine/directory updates ----
+export async function importDirectoryPack(signed: unknown, publicKeyB32: string) {
+  const r = verifyDataPack(signed, publicKeyB32);
+  if (!r.ok) throw new Error(r.error);
+  const pack = r.pack;
+  if (pack.kind !== "directory") throw new Error("Expected a directory pack.");
+  const now = new Date().toISOString();
+  const rows: DirectoryEntry[] = (pack.rows as DirectoryPackRow[]).map((row, i) => ({
+    ...row,
+    id: `${pack.version}-${i}`,
+    imported_at: now,
+  }));
+  await db.transaction("rw", db.directory, async () => {
+    await db.directory.clear();
+    await db.directory.bulkPut(rows);
+  });
+  await setKv("directory_pack_version", pack.version);
+  return rows.length;
+}
+
+export async function searchDirectory(term: string, limit = 20): Promise<DirectoryEntry[]> {
+  const t = term.trim().toLowerCase();
+  if (!t) return [];
+  const all = await db.directory.toArray();
+  return all
+    .filter(
+      (d) =>
+        d.name.toLowerCase().includes(t) ||
+        (d.specialty ?? "").toLowerCase().includes(t) ||
+        (d.address ?? "").toLowerCase().includes(t),
+    )
+    .slice(0, limit);
 }
 
 // ---- Medicines: bundled list, searched in memory ----

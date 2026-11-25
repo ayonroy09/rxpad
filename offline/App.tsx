@@ -37,6 +37,10 @@ import {
 import { activate, checkStoredLicense, deactivate, deviceLabel, getDeviceHex } from "./licensing";
 import { ONLINE_URL, printPage, saveTextFile } from "./native";
 import { savePrescriptionPdf } from "@/lib/rx-pdf";
+import { transliterate } from "@/lib/bengali-translit";
+import { encryptBackup, decryptBackup } from "@/lib/backup-crypto";
+import { importDirectoryPack } from "./db";
+import { LICENSE_PUBLIC_KEY } from "./license-public-key";
 
 type View =
   | { name: "list" }
@@ -819,6 +823,7 @@ function SettingsPage({
   setDirty: (dirty: boolean) => void;
 }) {
   const [doc, setDoc] = useState<DoctorProfile | null>(null);
+  const [backupPass, setBackupPass] = useState("");
   useEffect(() => {
     loadDoctor().then(setDoc);
   }, []);
@@ -831,25 +836,43 @@ function SettingsPage({
     label: string,
     k: keyof DoctorProfile,
     opts: { area?: boolean; bn?: boolean } = {},
-  ) => (
-    <label className="block text-sm">
-      {label}
-      {opts.area ? (
-        <textarea
-          rows={2}
-          value={(doc[k] as string) ?? ""}
-          onChange={(e) => set(k, e.target.value)}
-          className={`${input} mt-1 ${opts.bn ? "font-bn" : ""}`}
-        />
-      ) : (
-        <input
-          value={(doc[k] as string) ?? ""}
-          onChange={(e) => set(k, e.target.value)}
-          className={`${input} mt-1 ${opts.bn ? "font-bn" : ""}`}
-        />
-      )}
-    </label>
-  );
+  ) => {
+    const enKey = opts.bn ? (k.toString().replace(/_bn$/, "_en") as keyof DoctorProfile) : null;
+    return (
+      <label className="block text-sm">
+        <span className="flex items-center justify-between gap-2">
+          {label}
+          {opts.bn && enKey ? (
+            <button
+              type="button"
+              className="text-xs text-primary underline decoration-dotted"
+              onClick={() => {
+                const src = String(doc[enKey] ?? "").trim();
+                if (!src) return toast.error(`Fill the English ${label.split("—")[0].trim()} first`);
+                set(k, transliterate(src));
+              }}
+            >
+              Auto-fill from English
+            </button>
+          ) : null}
+        </span>
+        {opts.area ? (
+          <textarea
+            rows={2}
+            value={(doc[k] as string) ?? ""}
+            onChange={(e) => set(k, e.target.value)}
+            className={`mt-1 ${input} ${opts.bn ? "font-bn" : ""}`}
+          />
+        ) : (
+          <input
+            value={(doc[k] as string) ?? ""}
+            onChange={(e) => set(k, e.target.value)}
+            className={`mt-1 ${input} ${opts.bn ? "font-bn" : ""}`}
+          />
+        )}
+      </label>
+    );
+  };
   const pickImage =
     (k: "logo_url" | "watermark_url") => (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -878,9 +901,12 @@ function SettingsPage({
   };
   const backup = async () => {
     try {
+      const plain = await exportBackup();
+      const ext = backupPass.trim() ? "rxbak" : "json";
+      const text = backupPass.trim() ? await encryptBackup(plain, backupPass.trim()) : plain;
       const where = saveTextFile(
-        `rxpad-backup-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`,
-        await exportBackup(),
+        `rxpad-backup-${format(new Date(), "yyyy-MM-dd-HHmm")}.${ext}`,
+        text,
       );
       if (where.startsWith("Could not save")) toast.error(where);
       else toast.success(`Backup saved: ${where}`);
@@ -895,12 +921,25 @@ function SettingsPage({
     if (!confirm("Restore backup? This may replace saved data and unsaved profile changes."))
       return;
     try {
-      const n = await importBackup(await file.text());
+      const text = await file.text();
+      const n = await importBackup(await decryptBackup(text, backupPass.trim()));
       toast.success(`Restored ${n} prescriptions`);
       setDoc(await loadDoctor());
       setDirty(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Restore failed");
+    }
+  };
+  const importPack = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const signed = JSON.parse(await file.text());
+      const n = await importDirectoryPack(signed, LICENSE_PUBLIC_KEY);
+      toast.success(`Directory imported: ${n} entries`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Data pack import failed");
     }
   };
   return (
@@ -1002,6 +1041,20 @@ function SettingsPage({
       </section>
       <section className="space-y-3 rounded-lg border bg-card p-4">
         <h2 className="font-semibold">Backup</h2>
+        <label className="block text-sm">
+          Backup passphrase (optional)
+          <input
+            type="password"
+            value={backupPass}
+            onChange={(e) => setBackupPass(e.target.value)}
+            placeholder="Leave empty for a plain .json backup"
+            className={`${input} mt-1`}
+          />
+          <span className="text-xs text-muted-foreground">
+            With a passphrase the backup is saved encrypted as .rxbak — the same passphrase is
+            needed to restore it.
+          </span>
+        </label>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={backup} className={btn}>
             <Download className="h-4 w-4" /> Save backup file
@@ -1010,12 +1063,22 @@ function SettingsPage({
             <Upload className="h-4 w-4" /> Restore from backup
             <input
               type="file"
-              accept="application/json,.json"
+              accept="application/json,.json,.rxbak"
               onChange={restore}
               className="hidden"
             />
           </label>
         </div>
+      </section>
+      <section className="space-y-2 rounded-lg border bg-card p-4">
+        <h2 className="font-semibold">Data packs</h2>
+        <p className="text-sm text-muted-foreground">
+          Import a publisher-signed pack to refresh the offline medicine list or doctor directory.
+        </p>
+        <label className={`${btn} cursor-pointer`}>
+          <Upload className="h-4 w-4" /> Import data pack
+          <input type="file" accept="application/json,.json" onChange={importPack} className="hidden" />
+        </label>
       </section>
       <section className="space-y-2 rounded-lg border bg-card p-4 text-sm">
         <h2 className="font-semibold">License</h2>
