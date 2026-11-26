@@ -6,5 +6,8 @@
     "dev": "cp index.source.html index.html && vite dev",
     "build": "cp index.source.html index.html && vite build && rm index.html",
     "preview-build": "cp index.source.html index.html && vite build && cp dist/index.html index.html && cp -r dist/assets assets"
+  },
+  "dependencies": {
+    "jsbarcode": "^3.12.3"
   }
 }

@@ -7,7 +7,18 @@ export interface ClinicProfile {
   addressBn?: string;
   phone?: string;
   email?: string;
+  website?: string;
   taglineBn?: string;
+  /** Footer letterhead: appointment / serial phone. */
+  appointmentPhone?: string;
+  /** Footer letterhead: visit hours, e.g. "বিকাল ৫টা - রাত ৯টা". */
+  visitTimeBn?: string;
+  /** Footer letterhead: weekly off day, e.g. "শুক্রবার". */
+  offDayBn?: string;
+  /** Footer letterhead note (e.g. "সিরিয়ালের জন্য যোগাযোগ করুন"). */
+  footerNoteBn?: string;
+  /** Brand colour for the header band and visit-time strip (any CSS colour). */
+  brandColor?: string;
   logoDataUrl?: string;
   logoProcessed?: string;
 }
@@ -22,6 +33,9 @@ export interface DoctorProfile {
   designationBn?: string;
   bmdc?: string;
   specialty?: string;
+  specialtyBn?: string;
+  hospitalEn?: string;
+  hospitalBn?: string;
 }
 
 /** Form state for the add-doctor form; manual-edit flags keep autofill from overwriting. */

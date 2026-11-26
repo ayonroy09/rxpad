@@ -326,21 +326,54 @@ export function Workspace() {
           {t.myClinic}: {clinic.name}
         </h2>
         <div className="clinic-setup">
-          <label className="field">
+          <label className="rx-field">
             <span>{t.clinicNameBn}</span>
             <input value={clinic.nameBn ?? ""} onChange={(e) => updateClinic({ nameBn: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>{t.phone}</span>
             <input value={clinic.phone ?? ""} onChange={(e) => updateClinic({ phone: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>{t.email}</span>
             <input value={clinic.email ?? ""} onChange={(e) => updateClinic({ email: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>{t.taglineBn}</span>
             <input value={clinic.taglineBn ?? ""} onChange={(e) => updateClinic({ taglineBn: e.target.value })} />
+          </label>
+          <label className="rx-field">
+            <span>{t.appointmentPhone}</span>
+            <input
+              value={clinic.appointmentPhone ?? ""}
+              onChange={(e) => updateClinic({ appointmentPhone: e.target.value })}
+            />
+          </label>
+          <label className="rx-field">
+            <span>{t.visitTimeBn}</span>
+            <input
+              value={clinic.visitTimeBn ?? ""}
+              onChange={(e) => updateClinic({ visitTimeBn: e.target.value })}
+            />
+          </label>
+          <label className="rx-field">
+            <span>{t.offDayBn}</span>
+            <input value={clinic.offDayBn ?? ""} onChange={(e) => updateClinic({ offDayBn: e.target.value })} />
+          </label>
+          <label className="rx-field">
+            <span>{t.footerNoteBn}</span>
+            <input
+              value={clinic.footerNoteBn ?? ""}
+              onChange={(e) => updateClinic({ footerNoteBn: e.target.value })}
+            />
+          </label>
+          <label className="rx-field">
+            <span>{t.brandColor}</span>
+            <input
+              type="color"
+              value={clinic.brandColor || "#1d4ed8"}
+              onChange={(e) => updateClinic({ brandColor: e.target.value })}
+            />
           </label>
         </div>
         <div className="logo-row">
@@ -414,7 +447,7 @@ export function Workspace() {
           </button>
         ) : (
           <div className="doctor-form">
-            <label className="field">
+            <label className="rx-field">
               <span>{t.drName}</span>
               <input
                 value={newDoctor.name ?? ""}
@@ -427,7 +460,7 @@ export function Workspace() {
                 }
               />
             </label>
-            <label className="field">
+            <label className="rx-field">
               <span>
                 {t.drNameBn} <small>({t.translitHint})</small>
               </span>
@@ -436,7 +469,7 @@ export function Workspace() {
                 onChange={(e) => setNewDoctor((d) => ({ ...d, nameBn: e.target.value, nameBnManuallySet: true }))}
               />
             </label>
-            <label className="field">
+            <label className="rx-field">
               <span>{t.drDegrees}</span>
               <input
                 value={newDoctor.degrees ?? ""}
@@ -449,18 +482,18 @@ export function Workspace() {
                 }
               />
             </label>
-            <label className="field">
+            <label className="rx-field">
               <span>{t.drDegreesBn}</span>
               <input
                 value={newDoctor.degreesBn ?? ""}
                 onChange={(e) => setNewDoctor((d) => ({ ...d, degreesBn: e.target.value, degreesBnManuallySet: true }))}
               />
             </label>
-            <label className="field">
+            <label className="rx-field">
               <span>{t.drDesignation}</span>
               <input value={newDoctor.designation ?? ""} onChange={(e) => setNewDoctor((d) => ({ ...d, designation: e.target.value }))} />
             </label>
-            <label className="field">
+            <label className="rx-field">
               <span>{t.drBmdc}</span>
               <input value={newDoctor.bmdc ?? ""} onChange={(e) => setNewDoctor((d) => ({ ...d, bmdc: e.target.value }))} />
             </label>
@@ -481,45 +514,45 @@ export function Workspace() {
           {t.writeRx}
         </h2>
         <div className="write-grid">
-          <label className="field">
+          <label className="rx-field">
             <span>{t.pName}</span>
             <input value={patient.name} onChange={(e) => setPatient({ ...patient, name: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>{t.pAge}</span>
             <input value={patient.age} onChange={(e) => setPatient({ ...patient, age: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>{t.pWeight}</span>
             <input value={patient.weight} onChange={(e) => setPatient({ ...patient, weight: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>{t.pMobile}</span>
             <input value={patient.mobile} onChange={(e) => setPatient({ ...patient, mobile: e.target.value })} />
           </label>
         </div>
         <div className="write-grid clinical">
-          <label className="field">
+          <label className="rx-field">
             <span>C/C</span>
             <textarea rows={2} value={clinical.cc} onChange={(e) => setClinical({ ...clinical, cc: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>O/E</span>
             <textarea rows={2} value={clinical.oe} onChange={(e) => setClinical({ ...clinical, oe: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>Dx</span>
             <textarea rows={2} value={clinical.dx} onChange={(e) => setClinical({ ...clinical, dx: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>D/H</span>
             <textarea rows={2} value={clinical.dh} onChange={(e) => setClinical({ ...clinical, dh: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>Inv</span>
             <textarea rows={2} value={clinical.inv} onChange={(e) => setClinical({ ...clinical, inv: e.target.value })} />
           </label>
-          <label className="field">
+          <label className="rx-field">
             <span>{t.adviceLabel}</span>
             <textarea rows={2} value={clinical.adviceBn} onChange={(e) => setClinical({ ...clinical, adviceBn: e.target.value })} />
           </label>
@@ -669,7 +702,7 @@ export function Workspace() {
           {t.backup}
         </h2>
         <p className="panel-hint">{t.backupHint}</p>
-        <label className="field">
+        <label className="rx-field">
           <span>{t.backupPassphrase}</span>
           <input type="password" value={backupPass} onChange={(e) => setBackupPass(e.target.value)} />
         </label>

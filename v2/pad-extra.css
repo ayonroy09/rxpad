@@ -1,0 +1,4 @@
+.rx-field{display:grid;gap:4px;min-width:0}
+.rx-field>span{font-size:13px;color:#55534b}
+.rx-field input,.rx-field select{width:100%;padding:8px 10px;border:1px solid #d8d2c2;border-radius:8px;font:inherit;background:#fff}
+.rx-field input:focus{outline:2px solid #0f766e;outline-offset:1px}

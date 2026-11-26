@@ -53,7 +53,7 @@ function buildCatalog(): Catalog {
       name: row.name,
       address,
       specialty,
-      haystack: normalize([row.name, address ?? "", specialty ?? ""].join(" · ")),
+      haystack: normalize([row.name, kind, address ?? "", specialty ?? ""].join(" · ")),
     };
   });
 
@@ -96,14 +96,18 @@ export function searchFacilities(
 ): Facility[] {
   const tokens = normalize(query).split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [];
-  const out: Facility[] = [];
-  for (const facility of facilities) {
-    if (tokens.every((token) => facility.haystack.includes(token))) {
-      out.push(facility);
-      if (out.length >= limit) break;
-    }
+  let active = tokens;
+  while (active.length > 0) {
+    const matched = facilities.filter((facility) =>
+      active.every((token) => facility.haystack.includes(token)),
+    );
+    if (matched.length > 0 || active.length === 1) return matched.slice(0, limit);
+    active = active.filter((token) =>
+      facilities.some((facility) => facility.haystack.includes(token)),
+    );
+    if (active.length === tokens.length) return matched.slice(0, limit);
   }
-  return out;
+  return [];
 }
 
 export async function loadCatalog(): Promise<Catalog> {
