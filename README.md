@@ -1,6 +1,7 @@
 # Rx Pad (RxBN)
 
-A prescription pad for doctors, in three pieces that share one codebase:
+A private, personal prescription pad for doctors, in three pieces that share
+one codebase:
 
 - **Website** (`src/`) — TanStack Start + Supabase. Sign in, write prescriptions,
   keep history, issue license keys. Live at
@@ -13,6 +14,11 @@ A prescription pad for doctors, in three pieces that share one codebase:
 
 Both apps are meant to be run and hosted by their owner: your own Supabase
 project, your own Cloudflare Worker, your own signed APK.
+
+> **Personal project.** This is the owner's private, non-commercial software,
+> licensed under a personal proprietary license — see
+> [LICENSE](LICENSE). It is not for sale, distribution or commercial use of
+> any kind.
 
 ## Download the Android app
 
@@ -100,6 +106,26 @@ bun run lint                    # ESLint + Prettier
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
+## Credits
+
+Data and services this project builds on:
+
+- **Medicine catalogue** — Bangladesh Directorate General of Drug Administration
+  (DGDA) registered-drugs list (18,240 products bundled offline) and
+  [MedEx](https://medex.com.bd) (live medicine details in the shared catalogue).
+- **Doctor directory** — [Doctor Bangladesh](https://doctorbangladesh.com)
+  (public doctor listings: name, degrees, specialty, hospital, chamber).
+- **Clinic & hospital directory** — the owner's compiled list of 3,004
+  facilities; online clinic lookup uses [OpenStreetMap](https://www.openstreetmap.org)
+  via Nominatim (© OpenStreetMap contributors, ODbL).
+- **Platform** — [Supabase](https://supabase.com) (database + auth),
+  [Cloudflare Workers](https://workers.cloudflare.com) (hosting),
+  [GitHub](https://github.com) (releases).
+- **Open-source libraries** — React, TypeScript, TanStack Start/Router, Vite,
+  Tailwind CSS, shadcn/ui, Capacitor, html2canvas-pro, jsPDF, Drizzle and the
+  packages in `bun.lock` (each under its own license).
+
 ## Licence
 
-MIT — see [LICENSE](LICENSE).
+Proprietary — personal, non-commercial use by the owner only. See
+[LICENSE](LICENSE).

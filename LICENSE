@@ -1,21 +1,39 @@
-MIT License
+RX PAD — PERSONAL PROPRIETARY LICENSE
 
-Copyright (c) 2026 Rx Pad contributors
+Copyright (c) 2026 Ayon Roy. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This software, its source code, design assets, bundled data files and build
+artifacts (collectively, the "Software") are the private work of the copyright
+holder and are made available on the holder's private GitHub repository for
+the holder's own records and collaboration with chosen assistants only.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. PERSONAL USE ONLY. The Software may be used, run and modified solely by the
+   copyright holder, for the holder's own personal, non-commercial purposes
+   (personal clinical record keeping on the holder's own devices).
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. NOT FOR COMMERCIAL USE. Selling, renting, sublicensing, licensing,
+   monetizing or using the Software — or any derivative of it — for any
+   commercial, institutional or revenue-generating purpose is strictly
+   prohibited.
+
+3. NO REDISTRIBUTION. Copying, publishing, sharing or transferring the
+   Software or any part of it to any third party is prohibited. Repository
+   collaborators and AI assistants may read and work on the code only on the
+   copyright holder's behalf and only inside the holder's private repository.
+
+4. NO WARRANTY. The Software is provided "AS IS", without warranty of any
+   kind, express or implied. The copyright holder is not liable for any claim,
+   damages or other liability arising from the use of the Software.
+
+5. BUNDLED THIRD-PARTY DATA. The repository bundles public data from the
+   Directorate General of Drug Administration (Bangladesh), MedEx
+   (medex.com.bd), Doctor Bangladesh (doctorbangladesh.com) and OpenStreetMap
+   contributors. That data remains under the terms and copyright of its
+   respective sources and is included for personal reference use only. See
+   README.md → "Credits" for details.
+
+6. THIRD-PARTY PACKAGES. The open-source packages in package.json and their
+   licenses (see bun.lock) are unaffected by this license.
+
+Any other use requires the prior written permission of the copyright holder.
+Contact: via the GitHub account @ayonroy09.

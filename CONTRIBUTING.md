@@ -1,6 +1,8 @@
 # Contributing to Rx Pad
 
-Thanks for considering a contribution.
+This is the owner's private, proprietary project (see [LICENSE](LICENSE)) —
+it does not accept outside contributions. The rules below are for the owner
+and the owner's AI assistants working in this repository.
 
 ## Ground rules
 

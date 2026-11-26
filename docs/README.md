@@ -7,6 +7,7 @@ was run against the code in this repository; outputs are pasted from real runs.
 
 | If you want to… | Read |
 | --- | --- |
+| take over this project (start here if you are new) | [HANDOFF.md](HANDOFF.md) |
 | understand the parts and how they talk to each other | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | run the website locally and use the admin pages | [WEBSITE.md](WEBSITE.md) |
 | put the website on the internet for free | [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md) |
