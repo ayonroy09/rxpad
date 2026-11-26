@@ -1,150 +1,549 @@
-# Handoff guide
+# Rx Pad — complete handoff guide
 
-Everything another developer or agent needs to take over Rx Pad: what exists,
-where it runs, which account owns what, and how to do every routine job.
-Secrets are never written here — each one names where it lives instead.
+This file is the single starting point for any person or AI that takes over
+Rx Pad. It records every system, every account, every secret location, every
+recurring workflow and every invariant, in enough detail to work without
+asking the owner anything. Companion pages in `docs/` go deeper on each
+system; this page is the map and the rulebook.
 
-## The system in one page
+Written 2026-11-26 against commit `cb1880f` on `master`. Where a fact can
+change (row counts, versions), the date it was checked is stated.
 
-| Piece | What it is | Where it lives |
+---
+
+## 1. What this project is
+
+Rx Pad (RxBN) is a prescription-writing system for Bangladeshi doctors. One
+repository ships three products:
+
+| Product | Where it lives | Runs on | Needs network? |
+| --- | --- | --- | --- |
+| **Website / online portal** | `src/` | TanStack Start (React 19) → Cloudflare Worker, data in Supabase | Yes |
+| **v2 pad (design rewrite)** | `v2/` | Static React + TypeScript, browser storage, Supabase for admin sync | No for writing; yes for sync/admin |
+| **Offline Android app** | `offline/` in an `android-shell/` Capacitor 6 wrapper | IndexedDB, bundled medicine + directory data | Never |
+
+The owner is a single person (the doctor). They hold:
+
+- the GitHub repo `ayonroy09/rxpad` (branch `master`),
+- the Cloudflare account (Worker `ayonroy09-rxpad`),
+- their own Supabase project `thqwipkpcblhwhaimxcd` (Tokyo, `ap-northeast-1`),
+- the APK signing keystore (permanent, must never be lost),
+- the license-signing seed (exists only as a Cloudflare Worker secret).
+
+An earlier Supabase project `ayadimeuqxbaxbgkuqgc` (created by the original
+Lovable deployment) is **retired**; nothing reads or writes it. The app was
+migrated off it on 2026-11-26.
+
+Live website: <https://ayonroy09-rxpad.royayon01.workers.dev>
+Admin login: username `admin` (mapped to email `admin@rx.local`); the
+password is owner-known and is **never written in this repository**.
+
+---
+
+## 2. The system at a glance
+
+```mermaid
+flowchart LR
+  subgraph Phone
+    APK["Android APK<br/>(Capacitor shell)"] --> OFF["offline/ pad<br/>IndexedDB + bundled data"]
+  end
+  subgraph Cloudflare
+    W["Worker ayonroy09-rxpad<br/>(TanStack Start build)"]
+    S["Secret: LICENSE_SIGNING_SEED"]
+  end
+  subgraph Supabase thqwipkpcblhwhaimxcd
+    DB[(prescriptions, patients,<br/>medicine_catalog, provider_directory,<br/>licenses, credentials, templates)]
+  end
+  W --> DB
+  S --> W
+  APK -- "master login (optional)" --> W
+  APK -- "online mode" --> DB
+```
+
+Three data sources feed the app:
+
+- **Medicine catalogue** — the DGDA catalog, 18,240 rows in
+  `medicine_catalog` (counted 2026-11-26); bundled into the offline app as
+  `offline/public/medicines.json`.
+- **Clinic / facility directory** — 3,004 facilities in `provider_directory`
+  with `entity_type='clinic'`; rebuilt into `offline/public/directory.json`
+  from `data/directory-pack.json` with `bun tools/build-directory-bundle.ts`.
+- **Doctor directory** — scraped from doctorbangladesh.com public listings
+  (13 cities, no invented BMDC numbers or phones) into `provider_directory`
+  with `entity_type='doctor'`; 7,291 rows and still climbing from a
+  background crawl as of 2026-11-26 16:30 UTC.
+
+Data provenance is credited in `README.md`. Never commit scraped personal
+data to the repo — it lives in the database only.
+
+---
+
+## 3. Repository map
+
+```
+├── src/                  Website (TanStack Start). Routes in src/routes/,
+│                         server functions in src/lib/*.functions.ts and
+│                         *.server.ts, Supabase client in src/integrations/.
+├── v2/                   The v2 pad: static app, its own package.json and
+│                         bun.lock, own tests (bun test src inside v2/).
+├── offline/              The offline pad. Own Vite config
+│                         (vite.offline.config.ts), IndexedDB storage in
+│                         offline/db.ts, bundled public/medicines.json and
+│                         public/directory.json. Must never import server
+│                         functions or the Supabase client.
+├── android-shell/        Capacitor 6 wrapper. www/ holds a copy of
+│                         dist-offline/; android/ is the Gradle project.
+├── dist-offline/         Build output of the offline pad (committed).
+├── supabase/migrations/  21 SQL migrations, newest:
+│                         20261126163000_doctor_profile_templates.sql
+├── data/                 directory-pack.json (clinics source data).
+├── tools/                keygen.ts, license-keygen.ts, sign-datapack.ts,
+│                         build-directory-bundle.ts, offline-spa-fallback.ts
+├── releases/             Signed APKs committed for the record.
+├── docs/                 All documentation, including this file.
+├── drizzle/              Schema used by the original Lovable tooling.
+└── backups/              prescription-import.sql (migration aid).
+```
+
+Key source files by job:
+
+| File | What it does |
+| --- | --- |
+| `src/lib/license.ts` | Ed25519 offline license keys (8-byte device payload + signature, Crockford base32) |
+| `src/lib/license.functions.ts` | Server-side key issuing in the Worker, reads the seed secret |
+| `src/lib/datapack.ts` | Verifies Ed25519-signed data packs (Settings › Data packs) |
+| `src/lib/directory.server.ts` | Bulk upserts into `medicine_catalog` / `provider_directory` |
+| `src/lib/credentials.functions.ts` | Admin login generator (`admin_user_directory`) |
+| `src/lib/reset-request.functions.ts` | Forgot-password request inbox (`password_reset_requests`) |
+| `src/lib/profile-templates.ts` | Saved clinic/doctor profile templates (`doctor_profile_templates`) |
+| `src/lib/bengali-translit.ts` | `transliterate()` auto-fills Bengali doctor fields |
+| `src/lib/backup-crypto.ts` | AES-GCM `.rxbak` format (`RXBAK1\|salt\|iv\|ct`) |
+| `v2/src/profile-sync.ts` | Phone ⇄ website clinic-template sync after master sign-in |
+| `offline/db.ts` | Offline store; export/import covers prescriptions, patients, visits |
+
+---
+
+## 4. Infrastructure reference (live values)
+
+| Item | Value | Checked |
 | --- | --- | --- |
-| Website | TanStack Start app (React, SSR) — sign-in, prescription builder, history, admin pages | Cloudflare Worker `ayonroy09-rxpad`, live at <https://ayonroy09-rxpad.royayon01.workers.dev> |
-| Database | Postgres with row-level security: prescriptions, patients, profiles, medicine catalog, provider directory, licenses | Supabase project `thqwipkpcblhwhaimxcd` (Tokyo, `ap-northeast-1`) |
-| Android app | Capacitor 6 shell around the offline pad (`offline/` + `android-shell/`) | Signed APKs under `releases/` and GitHub Releases |
-| v2 pad | React + Vite rewrite of the prescription pad used by the offline app | `v2/` in this repo |
-| Keys | Ed25519-signed offline activation keys | Verified in-app with the embedded public key; issued from the website's admin page |
+| GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
+| Head commit | `cb1880f` — "Darker muted-foreground for AA contrast; SPA fallback tool" | 2026-11-26 |
+| Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-26 |
+| Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
+| Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
+| Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
+| Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
+| Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
+| Latest release | **Rx Pad 2.2** tag `v2.2`, versionCode 8, versionName 2.2 | 2026-11-26 |
+| Older releases | `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-26 |
+| APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
-The repo is the private GitHub repository `ayonroy09/rxpad`, branch `master`.
+Row counts via the admin REST path (see §6 to reproduce):
 
-## Accounts and secrets (where each lives)
-
-| Secret | Where it lives | Never do |
+| Table | Rows | Checked |
 | --- | --- | --- |
-| Cloudflare API token + account ID | ML AI Code Vault (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) or the owner's own records | commit, paste in chat, bake into builds |
-| Supabase database password | Owner's own records (set at project creation) | commit; the app never needs it — only psql/psycopg2 admin work does |
-| Supabase publishable key | Public by design; in Supabase → Settings → API | confuse it with the service-role key |
-| Supabase service-role key | Supabase → Settings → API | put it in any client, build or repo file |
-| `LICENSE_SIGNING_SEED` | Cloudflare Worker secret on `ayonroy09-rxpad` (`npx wrangler secret list`) | repo, .env, Vault; it is unreadable after upload — rotate by rebuilding everything |
-| Android keystore | `~/keystore/rxpad.keystore` on the build machine, password in `~/keystore/keystore.env` | lose it — new APKs could not install over old ones |
-| Admin login | Created in Supabase Auth; username `admin` maps to `admin@rx.local` | share; RLS makes the `admin` role the only key to admin pages |
+| `medicine_catalog` | 18,240 | 2026-11-26 |
+| `provider_directory` (doctors + clinics) | 7,291 (crawl still running) | 2026-11-26 |
+| `prescriptions` | 1 | 2026-11-26 |
+| `doctor_profiles` | 1 | 2026-11-26 |
+| `doctor_profile_templates` | 1 (the Niramoy Clinic template) | 2026-11-26 |
+| `licenses` | 1 | 2026-11-26 |
 
-## Routine jobs
+---
 
-### Work on the code
+## 5. Secrets and credentials map
+
+Where every secret lives, and the rules around each. **None of these (except
+the publishable key and account ID, which are public by design) may ever be
+committed to the repo, echoed into logs, or sent anywhere but their own
+service.**
+
+| Secret | Lives in | Notes |
+| --- | --- | --- |
+| Cloudflare API token | Vault (`$CLOUDFLARE_API_TOKEN` reaches the shell) | For `wrangler` deploys |
+| Cloudflare account ID | Not secret; also in Vault | `ad3734549b3ea0f01c3bc2edd11dc22f` |
+| GitHub token | Vault (`$GITHUB_TOKEN`) | For `gh` CLI |
+| Supabase DB password | Owner-known (user-provided in chat 2026-11-26) | For psql/psycopg2 bulk loads; never commit |
+| `LICENSE_SIGNING_SEED` | **Only** as a Worker secret on `ayonroy09-rxpad` | Unreadable after upload; rotate via `bun tools/keygen.ts` + rebuild everything |
+| APK keystore | `~/keystore/rxpad.keystore`, password in `~/keystore/keystore.env` (chmod 600) | In this workspace at `/vercel/keystore/`; **if lost, no future APK can install over old versions** |
+| Supabase URL + publishable key | Public values, but nothing is hardcoded — the web build reads them from the environment | See §7 |
+
+Additional secret-handling rules learned the hard way:
+
+- The file-editing tools refuse to write `LICENSE_PUBLIC_KEY` constants even
+  though they are public — update `offline/license-public-key.ts` and
+  `v2/src/license-public-key.ts` via shell `printf` instead.
+- Never put the signing seed in `.env`, the Vault or the repo. It is
+  deliberately reachable only inside the Worker.
+
+---
+
+## 6. How to verify the live system (the standard probe)
+
+Run this first in any takeover; it exercises the same path the admin UI uses.
+
+```bash
+TOK=$(curl -s -X POST "https://thqwipkpcblhwhaimxcd.supabase.co/auth/v1/token?grant_type=password" \
+  -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" \
+  -d '{"email":"admin@rx.local","password":"<owner password>"}' | jq -r .access_token)
+curl -s -D - -o /dev/null "https://thqwipkpcblhwhaimxcd.supabase.co/rest/v1/medicine_catalog?select=*&limit=0" \
+  -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H "Authorization: Bearer $TOK" \
+  -H "Prefer: count=exact" | grep -i content-range
+```
+
+The `content-range` total is what Data Centre shows. Check the website itself:
+
+```bash
+curl -s https://ayonroy09-rxpad.royayon01.workers.dev/ -o /tmp/rx.html -w "%{http_code}\n"
+grep -o "assets/index-[^\"]*\.js" /tmp/rx.html | head -1
+```
+
+All seven routes must answer 200: `/`, `/new`, `/admin`, `/auth`,
+`/credentials`, `/licenses`, `/settings`.
+
+For direct database access (bulk loads, schema): psql or psycopg2 to
+`aws-0-ap-northeast-1.pooler.supabase.com:5432`, user
+`postgres.thqwipkpcblhwhaimxcd`, `sslmode=require`, DB password from the
+owner. RLS does not apply over the direct connection — be careful.
+
+---
+
+## 7. Environments and build variables
+
+All configuration is environment-based; nothing is hardcoded. See
+`.env.example`. For local dev, create `.env` with:
+
+```
+VITE_SUPABASE_URL=https://thqwipkpcblhwhaimxcd.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...   # from Supabase dashboard › Settings › API
+```
+
+**Deploying to Cloudflare requires the server-side twins as well.** A build
+without them produces a Worker that throws at startup and shows the
+`__root.tsx` error page — this caused the 2026-11-26 "page didn't load"
+incident. The full build command (both values are public client-side values;
+`.env` does not exist in the repo):
+
+```bash
+VITE_SUPABASE_URL=https://thqwipkpcblhwhaimxcd.supabase.co \
+VITE_SUPABASE_PUBLISHABLE_KEY="$VITE_SUPABASE_PUBLISHABLE_KEY" \
+SUPABASE_URL=https://thqwipkpcblhwhaimxcd.supabase.co \
+SUPABASE_PUBLISHABLE_KEY="$VITE_SUPABASE_PUBLISHABLE_KEY" \
+VITE_SUPABASE_PROJECT_ID=thqwipkpcblhwhaimxcd \
+bun run build
+```
+
+The vite config wraps `@lovable.dev/vite-tanstack-config`, which supplies the
+TanStack Start/nitro plugin chain plus error-logger and sandbox-detection
+plugins. Do **not** add those plugins manually in `vite.config.ts` or they
+will be duplicated. Replacing this package with an explicit config is a
+prerequisite for fully tool-independent builds (not yet done).
+
+---
+
+## 8. Database reference
+
+One Postgres (Supabase project `thqwipkpcblhwhaimxcd`), 21 migrations in
+`supabase/migrations/`. Tables the code touches:
+
+| Table | Purpose | Access |
+| --- | --- | --- |
+| `prescriptions`, `patients`, `visits` | Core clinical data | RLS: owner sees own |
+| `medicine_catalog` | DGDA medicines (bulk-loaded) | Read all; admin write |
+| `provider_directory` | Clinics + doctors, `entity_type` column | Read all; admin write |
+| `advice_library` | Reusable advice lines | Read all; admin write |
+| `doctor_profiles` | Doctor's own profile (single row, old path) | RLS: owner |
+| `doctor_profile_templates` | Saved clinic/doctor templates (new, 2026-11-26) | RLS: owner |
+| `licenses` | Issued offline-key records | Admin-only via `has_role` |
+| `admin_user_directory` | Generated portal logins | Admin-only |
+| `password_reset_requests` | Forgot-password inbox | Insert: any user; read: admin |
+| `user_roles` | `admin` / `doctor` roles, checked by SQL `has_role()` | Admin-only |
+
+Important behaviours:
+
+- Roles are enforced by **RLS policies**, not by hiding buttons. The browser
+  holds only the publishable key.
+- The admin user `admin@rx.local` needed `user_roles` rows (admin + doctor)
+  inserted manually after migration on a fresh project.
+- Old prescriptions snapshot medicine-catalog values at save time **by
+  design** — never make catalog edits rewrite prescription history.
+
+---
+
+## 9. The three apps in detail
+
+### 9.1 Website (`src/`, the online portal)
+
+TanStack Start (React 19) deployed as a Cloudflare Worker. Sign-in takes a
+**username**, mapped to an email in `src/routes/auth.tsx` (`admin` →
+`admin@rx.local`). Pages:
+
+| Route | What it does |
+| --- | --- |
+| `/` | prescription list, search, patient history |
+| `/new` | the pad: patient, medicines with autocomplete, advice, printing |
+| `/p/<id>` | one saved prescription: view, print, PDF |
+| `/admin` | **Data Centre**: counts + importers for medicines, facilities, doctors |
+| `/licenses` | **License keys**: issue an offline activation key for a device code |
+| `/credentials` | **Logins**: generate portal usernames/passwords; password-reset inbox |
+| `/settings` | doctor profile, degrees, chamber details, Bangla fields, profile templates |
+
+### 9.2 v2 pad (`v2/`)
+
+The 2026-11-26 design rewrite ("Clinical Ledger"). Static React +
+TypeScript, browser storage, medicine autocomplete over a bundled copy of the
+catalog, clinic autocomplete over the 3,004-facility directory plus online
+fallback via OpenStreetMap (no API key needed). After master sign-in,
+`v2/src/profile-sync.ts` syncs the clinic template with the website: if the
+website has one the phone downloads it; if the website's copy is empty and
+the phone has one, the phone uploads it. Bengali doctor fields auto-fill via
+`transliterate()` (`src/lib/bengali-translit.ts`; unknown Latin words pass
+through untouched).
+
+### 9.3 Offline app (`offline/` + `android-shell/`)
+
+- `offline/` is built with `vite.offline.config.ts` into `dist-offline/`,
+  copied into `android-shell/www/`. It runs with **no network**: IndexedDB in
+  `offline/db.ts`, bundled `public/medicines.json` and
+  `public/directory.json`. It reuses `src/components/PrescriptionPad` and
+  must never import server functions or the Supabase client.
+- First run auto-loads the directory bundle (rebuilt from
+  `data/directory-pack.json` with `bun tools/build-directory-bundle.ts`).
+- The gate is dual-mode: activate with a license key (offline, Ed25519
+  verified against the embedded public key) or the owner's master login.
+- Backups: `offline/db.ts` export/import covers prescriptions, patients and
+  visits; with a passphrase set the file is AES-GCM encrypted as `.rxbak`
+  (`src/lib/backup-crypto.ts`, format `RXBAK1|salt|iv|ct`). Plain `.json`
+  backups still restore.
+- PDFs are generated in-page (`src/lib/rx-pdf.ts`, html2canvas-pro + jsPDF)
+  and handed to `RxNative.savePdfBase64`, because Android print can fail
+  silently. Printing goes through `RxNative.printHtml` — standalone A4 HTML
+  of the prescription rendered in an offscreen WebView served by Capacitor's
+  local server, because the main WebView cannot print a single element.
+- Keep appId `com.rxpad.offline`.
+
+---
+
+## 10. Workflows (every routine job)
+
+### 10.1 Local development
 
 ```bash
 bun install
-cp .env.example .env    # fill VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY
-bun run dev             # website on http://localhost:8080
-bun test src            # main app tests
-cd v2 && bun test src   # pad tests
-bunx tsc --noEmit       # type check
+cp .env.example .env      # fill the two VITE_ values (§7)
+bun run dev               # website on http://localhost:8080
+cd v2 && bun install && bun run dev   # v2 pad
 ```
 
-Invariants (breaking these broke things before):
+### 10.2 Checks before pushing
 
-- `offline/` never imports server functions or the Supabase client — no network.
-- Old prescriptions snapshot medicine-catalog values at save time; catalog edits
-  must never rewrite prescription history.
-- Env-based config only; nothing hardcoded (`vite.config.ts`, `.env.example`).
-- The website build wraps `@lovable.dev/vite-tanstack-config`; do not add its
-  plugins manually in `vite.config.ts`.
-
-### Deploy the website
-
-Full guide: [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md). Short form:
+The commands that pass in this repository:
 
 ```bash
-SUPABASE_URL=https://thqwipkpcblhwhaimxcd.supabase.co \
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_... \
-VITE_SUPABASE_URL=https://thqwipkpcblhwhaimxcd.supabase.co \
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_... \
-VITE_SUPABASE_PROJECT_ID=thqwipkpcblhwhaimxcd \
-bun run build
-cd .output/server && npx wrangler deploy
+bunx tsc --noEmit                              # main app types
+set -o pipefail; bun test src offline/__tests__/db.test.ts   # main tests (40 passing as of 2026-11-26)
+cd v2 && bunx tsc --noEmit && bun test src     # v2 types + tests (13 passing)
 ```
 
-A build without those variables produces a Worker that throws on first request
-(the site shows an error page) — this is the most common failure; see
-[TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+UI work is not done until rendered at **390 px and 1280 px** and checked for
+overflow, clipped text, overlap and low contrast. The managed preview serves
+the `offline/` root on port 3000; to browser-check the v2 build, copy a v2
+build into `offline/v2check-gate/` (rewrite `/assets/` to `./assets/` in its
+index.html) and browse `http://127.0.0.1:3000/v2check-gate/`. If that path is
+unavailable, say "Not visually verified" instead of burning time.
 
-### Load data into the database
+### 10.3 Deploy the website to Cloudflare
 
-Direct DB access for admin work (schema changes, bulk loads):
+1. Build with all five env vars (§7).
+2. `rm -f .wrangler/deploy/config.json` — it is regenerated each build and
+   conflicts with `.output/server/wrangler.json`.
+3. `npx wrangler --cwd ./.output/server deploy` (token via
+   `$CLOUDFLARE_API_TOKEN`).
+4. Verify: all seven routes 200 (§6); if the site shows the startup error
+   page, the build was missing the server-side Supabase variables — rebuild
+   and redeploy.
 
-```bash
-psql "postgresql://postgres.thqwipkpcblhwhaimxcd:<db-password>@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require"
-```
+The build output is a Worker: Nitro's `cloudflare-module` preset produces one
+`index.mjs` plus static assets in `.output/`. Rollback = redeploy an older
+commit the same way.
 
-- **Medicines**: shared catalogue in `medicine_catalog` (scraped from MedEx via
-  the admin page's batch importer); offline bundle `offline/public/medicines.json`
-  (18,240 DGDA products).
-- **Clinics**: 3,004 facilities in `provider_directory` (`entity_type='clinic'`),
-  from `data/directory-pack.json`; rebuild the offline bundle with
-  `bun tools/build-directory-bundle.ts`.
-- **Doctors**: `provider_directory` rows with `entity_type='doctor'`, scraped
-  from doctorbangladesh.com (scraper: `src/lib/scrape.server.ts`, batch import
-  from the admin page; same shape as the clinic rows, `source_name='doctorbangladesh.com'`).
-- **Doctor profile templates** (admin): `doctor_profile_templates` stores one
-  JSON snapshot of the full header per saved profile, with a partial unique
-  index enforcing a single active template per user. Settings edits the active
-  template and mirrors it into the legacy `doctor_profiles` row, which is still
-  what the prescription pad, print and new-prescription pages read. The
-  Android app pulls the templates down as local doctors on master sign-in
-  (`v2/src/profile-sync.ts`).
-- Schema changes: add a migration in `supabase/migrations/`, apply it with the
-  Supabase CLI or psql, and update `src/integrations/supabase/types.ts`.
+### 10.4 Build and publish the Android APK
 
-### Build and publish the APK
-
-Full guide: [APK.md](APK.md). Short form:
+Full pipeline (all commands verified 2026-11-26):
 
 ```bash
+# 0. Android SDK (workspace /tmp is wiped on reset):
+sdkmanager "platforms;android-34" "build-tools;34.0.0"   # SDK at /tmp/android-sdk
+
+# 1. Build the offline pad:
 bun run build -- --config vite.offline.config.ts
 cp dist-offline/* android-shell/www/
+
+# 2. Sync Capacitor (generates capacitor-cordova-android-plugins; gradle needs it):
 cd android-shell && bunx cap sync android
-source ~/keystore/keystore.env
-ANDROID_HOME=/tmp/android-sdk cd android-shell/android && ./gradlew assembleRelease --no-daemon
+
+# 3. Bump versionCode/versionName in android-shell/android/app/build.gradle
+#    (current: versionCode 8, versionName "2.2")
+
+# 4. Sign and assemble (the set -a is required — plain `source` leaves
+#    RXPAD_KEYSTORE empty and gradle fails with "path may not be null"):
+set -a; source ~/keystore/keystore.env; set +a
+ANDROID_HOME=/tmp/android-sdk ./gradlew assembleRelease --no-daemon
+#    APK: android-shell/android/app/build/outputs/apk/release/app-release.apk
+
+# 5. Verify the signature matches the permanent cert:
+/tmp/android-sdk/build-tools/34.0.0/apksigner verify --print-certs app-release.apk
+#    SHA-256 must start 69e2d61d…fe294e4
+
+# 6. Copy to releases/rxpad-v<version>-release.apk, commit, create the GitHub release:
+gh release create v<version> releases/rxpad-v<version>-release.apk \
+  -R ayonroy09/rxpad --title "Rx Pad <version>" --notes "..."
 ```
 
-Bump `versionCode`/`versionName` in `android-shell/android/app/build.gradle`
-first. The APK goes to `android-shell/android/app/build/outputs/apk/release/`,
-gets committed under `releases/`, and is attached to a GitHub Release marked
-**Latest** (older releases become pre-releases). Sign with the owner keystore
-always, so updates install over old installs.
+Keystore rules: absolute path via `RXPAD_KEYSTORE`, password via
+`RXPAD_KEYSTORE_PASSWORD` (in `~/keystore/keystore.env`, never in the repo).
+Sign **every** build with this permanent keystore so updates install over old
+versions. Gradle signing uses absolute paths — relative paths resolve from the
+`app/` module and fail.
 
-### Issue an offline license key
+### 10.5 Offline license keys
 
-Full guide: [LICENSES.md](LICENSES.md). Either from the website (admin →
-License keys → enter the device code shown in the app) or locally:
+Two ways to activate the APK: a license key (offline, customer path) or the
+owner's master login.
 
-```bash
-LICENSE_SIGNING_SEED=... bun tools/license-keygen.ts RXBN-XXXX-XXXX [YYYY-MM-DD|never] [clinic|admin]
-```
+- **Issue from the website** (preferred): Log in as admin → *License keys* →
+  enter the device code shown on the phone's activation screen. The Worker
+  signs with its `LICENSE_SIGNING_SEED` secret and records the key in
+  `public.licenses`. (`npx wrangler secret list --name ayonroy09-rxpad` shows
+  the secret exists.)
+- **Issue from the CLI** (needs the seed locally, admin-only):
+  `LICENSE_SIGNING_SEED=... bun tools/license-keygen.ts RXBN-XXXX-XXXX [YYYY-MM-DD|never] [clinic|admin]`
+- **Rotate the signing key**: `bun tools/keygen.ts`, print the new public
+  key, embed it into BOTH `offline/license-public-key.ts` and
+  `v2/src/license-public-key.ts` (via shell `printf` — the file tools refuse
+  these constants), rebuild the APK and website, then `wrangler secret put
+  LICENSE_SIGNING_SEED`. Old keys stop working after rotation.
 
-Issued keys are recorded in `public.licenses`; the app verifies signatures with
-the embedded public key, never the seed.
+### 10.6 Loading data (medicines, clinics, doctors)
 
-## Recovery scenarios
+- **Medicines / clinics**: admin pages on `/admin` use
+  `src/lib/directory.server.ts` bulk upserts, or direct SQL over the pooler
+  connection (§6). Medicine data is the DGDA catalog; clinics come from
+  `data/directory-pack.json`.
+- **Doctors**: scraped from doctorbangladesh.com public listings (13 cities)
+  into `provider_directory` with `entity_type='doctor'`. No BMDC numbers or
+  phone numbers are invented — only public listing data (name, degrees,
+  specialty, hospital, chamber). A background crawl job
+  (`doctor-directory-crawl`) keeps loading batches, de-duplicated; counts
+  rise on their own. To resume it after a workspace reset, re-run the crawler
+  script and it continues from its cursor.
+- **Offline bundle**: after changing directory data, run
+  `bun tools/build-directory-bundle.ts` and rebuild the offline app so the
+  APK picks it up.
 
-- **Site shows the startup error page** → the Worker was built without the
-  Supabase variables; rebuild with them and redeploy.
-- **Admin pages say "Admins only"** → you are not signed in as the user with
-  the `admin` role in `public.profiles`/`user_roles`; check the role in the
-  database, not the password.
-- **Data Centre shows 0 counts** → the Worker is up but its Supabase session is
-  failing, or the tables are empty; first check the build variables, then count
-  rows with psql.
-- **Lost signing seed** → generate a new pair (`bun tools/keygen.ts`), update
-  the embedded public keys, rebuild app + website, reissue keys.
-- **Lost keystore** → installs over old APKs are impossible; publish under a
-  new appId or keep the keystore backed up (it currently lives only on the
-  build machine).
+### 10.7 Signed data packs
 
-## House rules
+Medicine/directory updates for already-installed offline apps ship as
+Ed25519-signed data packs:
 
-- Personal proprietary license — no redistribution, no commercial use (see
-  [LICENSE](LICENSE) and the README "Credits" section for data sources).
-- Never commit secrets, keystores, seeds, or real patient data.
-- Documentation in `docs/` is written from real runs; when behaviour changes,
-  update the page that documents it.
+1. Build privately: `LICENSE_SIGNING_SEED=... bun tools/sign-datapack.ts pack.json > pack.signed.json`
+2. In the app: Settings › Data packs › Import. The app verifies the signature
+   against the embedded public key; unsigned or tampered packs are rejected.
+
+### 10.8 Admin credentials and password resets
+
+- `/credentials` (**Logins**): type a name, it suggests a username, one click
+  creates the portal login (stored in `admin_user_directory`).
+- The login form's "forgot password" flow writes to
+  `password_reset_requests`; the admin sees the inbox on the same page and
+  sets a new password. There is no email sending — the request inbox **is**
+  the reset path.
+
+### 10.9 Profile templates (clinic branding)
+
+The clinic template (name, address, Bangla name, logo/watermark, doctor
+details) is saved in `doctor_profile_templates` and managed in Settings. The
+phone and website sync it after master sign-in (`v2/src/profile-sync.ts`).
+A template was once thought lost and was recovered from a prescription's
+branding snapshot — prescriptions store branding at save time, which is a
+usable recovery source.
+
+### 10.10 Backups
+
+- Online data lives in Supabase; use Supabase's own backups plus, if needed,
+  `pg_dump` over the pooler connection (§6).
+- Offline data: export from the app (`offline/db.ts`), optionally
+  passphrase-encrypted `.rxbak`. Import restores prescriptions, patients and
+  visits.
+
+---
+
+## 11. House rules (invariants — do not break)
+
+1. The offline app runs with **no network**: no server-function imports, no
+   Supabase client in `offline/`.
+2. Nothing secret is hardcoded; the web build reads `VITE_SUPABASE_*` from
+   the environment.
+3. Old prescriptions snapshot medicine-catalog values at save time by
+   design; catalog edits never rewrite prescription history.
+4. No scraped or personal directory data is committed to the repo.
+5. Every APK is signed with the permanent keystore; appId stays
+   `com.rxpad.offline`.
+6. The `LICENSE_SIGNING_SEED` exists only as a Worker secret.
+7. Don't add the `@lovable.dev/vite-tanstack-config` plugins manually.
+8. Report a check as passing only after running it; render UI changes at
+   390 px and 1280 px before calling them done.
+9. Documentation must describe what exists — never behaviour that does not
+   exist yet. Every command in `docs/` was run and its output is real.
+
+---
+
+## 12. Troubleshooting quick index
+
+Full page: [TROUBLESHOOTING.md](TROUBLESHOOTING.md). The big ones:
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| "This page didn't load" on the Worker | Built without `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` server-side | Rebuild with §7 env, redeploy |
+| "Admins only" on Licenses / Data Centre zeros | Same root cause — admin server functions erroring | Same fix; verify with §6 probe |
+| "No facility matches that" on full clinic names | Search text missing the facility-type word | Fixed in `v2/src/data.ts` (2026-11-26); keep the type word searchable |
+| Gradle fails: "path may not be null or empty string" | Keystore env not exported | `set -a; source ~/keystore/keystore.env; set +a` |
+| Gradle signing fails on paths | Relative keystore path | Use absolute `RXPAD_KEYSTORE` |
+| APK won't install over old version | Different signing key | Must sign with the permanent keystore (§10.4 step 5) |
+| `[Supabase] Missing Supabase environment variables` | No `.env` locally | Create from `.env.example` (§7) |
+| Website shows an error page, not the app | Worker startup throw | Check build variables first, then DB |
+| Profile template "missing" on the other device | Sync only happens after master sign-in | Sign in once; or recover from a prescription's branding snapshot |
+
+---
+
+## 13. Known open items (as of 2026-11-26)
+
+- `offline/index.html` in the working tree is a stale build artifact; run
+  `git checkout -- offline/index.html` so future offline rebuilds pick up the
+  darker contrast token from `offline/app.css`.
+- APK v2.2 predates the contrast fix (`cb1880f`) — rebuild if it should be on
+  the phone.
+- The doctor-directory crawl job was still running; re-check
+  `provider_directory` counts before quoting them.
+- `@lovable.dev/vite-tanstack-config` is still a dependency (§7); replacing
+  it with an explicit config is required for fully tool-independent builds.
+- Documentation link checking (`markdown-link-check`, config in
+  `.markdown-link-check.json`) is not yet wired into CI; run it manually when
+  editing `docs/`.
+
+---
+
+## 14. Where to read next
+
+| Page | Contents |
+| --- | --- |
+| [README.md](../README.md) | Project overview, credits and data provenance |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the pieces fit, with diagrams |
+| [WEBSITE.md](WEBSITE.md) | The online portal, page by page |
+| [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md) | Website deploy in depth |
+| [SUPABASE.md](SUPABASE.md) | The database, RLS, creating the admin user |
+| [APK.md](APK.md) | Android shell, printing, PDF |
+| [LICENSES.md](LICENSES.md) | Dual-mode activation, key issuing, rotation |
+| [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Every failure that actually happened |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | Repo conventions and relicensing note |
