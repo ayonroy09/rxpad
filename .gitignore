@@ -49,3 +49,8 @@ android-shell/android/captures/
 *.jks
 *.keystore
 google-services.json
+
+# v2 local preview build output
+v2/index.html
+v2/assets/
+v2/dist/
