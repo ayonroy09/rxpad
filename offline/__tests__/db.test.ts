@@ -177,6 +177,36 @@ describe("owner sign-in and data pull (offline/online.ts)", () => {
     }
   });
 
+  test("pull matches the stored device_code label (formatted + master), not raw hex", async () => {
+    const { pullOwnerData } = await import("../online");
+    w.window = {};
+    let licensesUrl = "";
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/licenses")) {
+        licensesUrl = url;
+        return new Response(JSON.stringify([{ license_key: "RXBN-MASTER-KEY", plan: "admin" }]), { status: 200 });
+      }
+      if (url.includes("/rest/v1/doctor_profiles")) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    try {
+      await setKv("owner-session", { ...SESSION });
+      const r = await pullOwnerData("A1B2C3D4", async () => {});
+      expect(r.activated).toBe(true);
+      // issueLicense stores the formatted label and the master label; the raw
+      // hex device id matches no row, so the query must ask for both labels.
+      const q = decodeURIComponent(licensesUrl);
+      expect(q).toContain("device_code.eq.RXBN-A1B2-C3D4");
+      expect(q).toContain("device_code.eq.MASTER (any device)");
+    } finally {
+      globalThis.fetch = originalFetch;
+      restore();
+    }
+  });
+
   test("a bad license key does not block the profile pull", async () => {
     const { pullOwnerData } = await import("../online");
     w.window = {};

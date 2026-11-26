@@ -308,6 +308,7 @@ export function OwnerSignIn({
     const parts = [
       r.activated ? "license activated" : null,
       r.profile ? "clinic & doctor details pulled" : null,
+      r.activated ? null : "no license key on the server for this device — issue one on the Licenses page",
     ].filter(Boolean);
     setPulled(parts.length ? parts.join(" · ") : "Nothing new on the server");
     if (r.activated) {

@@ -1,4 +1,5 @@
 import { toEmail } from "@/lib/credentials";
+import { formatDevice } from "@/lib/license";
 import type { DoctorProfile } from "@/lib/rx-types";
 import { getKv, setKv } from "./db";
 
@@ -142,10 +143,12 @@ export async function pullOwnerData(
   const session = await ensureFreshSession();
   if (!session) throw new Error("Not signed in");
 
+  // issueLicense stores device_code as the formatted label (RXBN-XXXX-XXXX) and
+  // a master key as "MASTER (any device)" — match those, not the raw hex.
   const rows = await restGet<{ license_key: string; plan: string }>(
     session,
     "licenses",
-    `select=license_key,plan&device_code=eq.${encodeURIComponent(device)}&order=issued_at.desc`,
+    `select=license_key,plan&order=issued_at.desc&or=(device_code.eq.${encodeURIComponent(formatDevice(device))},device_code.eq.${encodeURIComponent("MASTER (any device)")})`,
   );
   const key = rows.find((r) => r.plan === "admin") ?? rows[0];
   let activated = false;
