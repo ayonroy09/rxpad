@@ -11,5 +11,8 @@
     "@supabase/supabase-js": "^2.119.2",
     "jsbarcode": "^3.12.3",
     "tweetnacl": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5"
   }
 }
