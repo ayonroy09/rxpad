@@ -234,6 +234,11 @@ VITE_SUPABASE_PROJECT_ID=thqwipkpcblhwhaimxcd \
 bun run build
 ```
 
+`bun run build` is guarded: `tools/require-build-env.ts` runs first and fails
+the build (exit 1, with a corrective message) when the Supabase URL or
+publishable key are missing, so a Worker that throws on startup can no longer
+be built by accident.
+
 The vite config wraps `@lovable.dev/vite-tanstack-config`, which supplies the
 TanStack Start/nitro plugin chain plus error-logger and sandbox-detection
 plugins. Do **not** add those plugins manually in `vite.config.ts` or they

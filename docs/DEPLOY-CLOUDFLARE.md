@@ -28,6 +28,11 @@ The build bakes the Supabase project into the Worker. A build without these
 variables produces a Worker that throws on the first request — this is exactly
 the failure described in [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
+**Guard:** `bun run build` runs `tools/require-build-env.ts` first, and it
+fails the build when `VITE_SUPABASE_URL` or `VITE_SUPABASE_PUBLISHABLE_KEY`
+(the `SUPABASE_*` names also satisfy it) are unset, so a broken Worker can no
+longer be produced by accident.
+
 ```bash
 SUPABASE_URL=https://<project-ref>.supabase.co \
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_... \

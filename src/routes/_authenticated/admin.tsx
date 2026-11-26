@@ -103,6 +103,24 @@ function AdminPage() {
     return <div className="p-8 text-sm text-muted-foreground">Loading…</div>;
   }
 
+  if (overview.isError) {
+    return (
+      <div className="mx-auto max-w-lg p-8 text-center space-y-3">
+        <h1 className="text-xl font-semibold">Could not load the Data Centre</h1>
+        <p className="text-sm text-muted-foreground">
+          {overview.error instanceof Error ? overview.error.message : "The server call failed."}{" "}
+          Your session may have expired — sign in again to refresh it.
+        </p>
+        <div className="flex justify-center gap-3">
+          <Button onClick={() => overview.refetch()}>Try again</Button>
+          <Link to="/auth" className="text-primary underline text-sm self-center">
+            Sign in again
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (data && !data.isAdmin) {
     return (
       <div className="mx-auto max-w-lg p-8 text-center space-y-3">
