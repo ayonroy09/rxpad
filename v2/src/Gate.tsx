@@ -1,0 +1,165 @@
+import { useState } from "react";
+import { useI18n } from "./i18n";
+import { useAccess } from "./access";
+
+type Mode = "key" | "master";
+
+/**
+ * Dual-mode gate: unlock with an offline license key (bound to this device's
+ * ID) or sign in with the master account — the same login as the website.
+ */
+export function Gate() {
+  const { t } = useI18n();
+  const { deviceLabel, activate, signIn } = useAccess();
+  const [mode, setMode] = useState<Mode>("key");
+  const [key, setKey] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function submitKey(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await activate(key.trim());
+    if (!result.ok) setError(result.error);
+    setBusy(false);
+  }
+
+  async function submitMaster(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await signIn(username, password);
+    if (!result.ok)
+      setError(result.error === "masterNotConfigured" ? t.masterNotConfigured : result.error);
+    setBusy(false);
+  }
+
+  async function copyDevice() {
+    try {
+      await navigator.clipboard.writeText(deviceLabel);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard unavailable */
+    }
+  }
+
+  return (
+    <section className="gate" aria-labelledby="gate-title">
+      <p className="eyebrow">{t.gateEyebrow}</p>
+      <h1 id="gate-title">{t.gateTitle}</h1>
+      <p className="lede">{t.gateBody}</p>
+
+      <div className="gate-card">
+        <div className="gate-tabs" role="tablist" aria-label={t.gateTablist}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "key"}
+            className={mode === "key" ? "gate-tab active" : "gate-tab"}
+            onClick={() => {
+              setMode("key");
+              setError(null);
+            }}
+          >
+            {t.gateKeyTab}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "master"}
+            className={mode === "master" ? "gate-tab active" : "gate-tab"}
+            onClick={() => {
+              setMode("master");
+              setError(null);
+            }}
+          >
+            {t.gateMasterTab}
+          </button>
+        </div>
+
+        {mode === "key" && (
+          <form onSubmit={submitKey} className="gate-form">
+            <div className="gate-device">
+              <span className="gate-device-label">{t.deviceIdLabel}</span>
+              <button
+                type="button"
+                className="gate-device-code"
+                onClick={copyDevice}
+                title={t.copyDevice}
+                aria-label={`${t.deviceIdLabel} ${deviceLabel} — ${t.copyDevice}`}
+              >
+                {deviceLabel}
+                <span className="gate-copy-hint" aria-hidden="true">
+                  {copied ? t.copied : t.copy}
+                </span>
+              </button>
+              <p className="gate-device-hint">{t.deviceIdHint}</p>
+            </div>
+            <label className="field">
+              <span>{t.licenseKeyLabel}</span>
+              <input
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                placeholder="XXXXXX-XXXXXX-XXXXXX-…"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+              />
+            </label>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="btn-primary" disabled={busy || !key.trim()}>
+              {busy ? t.activating : t.activate}
+            </button>
+          </form>
+        )}
+
+        {mode === "master" && (
+          <form onSubmit={submitMaster} className="gate-form">
+            <label className="field">
+              <span>{t.masterUserLabel}</span>
+              <input
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                required
+              />
+            </label>
+            <label className="field">
+              <span>{t.masterPassLabel}</span>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="btn-primary" disabled={busy}>
+              {busy ? t.signingIn : t.signIn}
+            </button>
+            <p className="gate-master-hint">{t.gateMasterHint}</p>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
