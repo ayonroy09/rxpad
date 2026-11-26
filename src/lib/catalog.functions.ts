@@ -108,7 +108,21 @@ export const searchProviders = createServerFn({ method: "POST" })
       .limit(20);
 
     const localHits = (local.data ?? []) as unknown as ProviderDirectoryItem[];
-    if (localHits.length >= 3 || data.type === "clinic") return localHits;
+    if (localHits.length >= 3 || data.type === "clinic") {
+      if (localHits.length) return localHits;
+      // Full-phrase miss ("Niramoy Clinic Hospital" vs "Niramoy Clinic"):
+      // retry word-by-word so an unmatched extra word does not zero the results.
+      const { buildWordFilter } = await import("@/lib/directory-search");
+      const word = await supabaseAdmin
+        .from("provider_directory")
+        .select(columns)
+        .eq("entity_type", data.type)
+        .eq("is_active", true)
+        .or(buildWordFilter(term, data.type))
+        .limit(20);
+      return (word.data ?? []) as unknown as ProviderDirectoryItem[];
+    }
+    return localHits;
 
     const { searchDoctorsLive } = await import("@/lib/scrape.server");
     const scraped = await searchDoctorsLive(term);

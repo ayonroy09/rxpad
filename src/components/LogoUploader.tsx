@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { removeLogoBackground, dataUrlToFile } from "@/lib/logo-background";
 
 const MIME_EXTENSIONS: Record<string, string> = {
   "image/png": "png",
@@ -32,6 +33,17 @@ export function LogoUploader({
     }
 
     setUploading(true);
+
+    // Flat logo backgrounds become transparent automatically; photo-like
+    // images are uploaded unchanged.
+    let uploadFile = file;
+    try {
+      const cleared = await removeLogoBackground(file);
+      uploadFile = await dataUrlToFile(cleared, `logo-${Date.now()}.png`);
+    } catch {
+      // Keep the original file.
+    }
+
     const { data: auth } = await supabase.auth.getUser();
     const userId = auth.user?.id;
     if (!userId) {
@@ -40,10 +52,10 @@ export function LogoUploader({
       return;
     }
 
-    const path = `${userId}/logo-${Date.now()}.${extension}`;
-    const { error } = await supabase.storage.from("profile-assets").upload(path, file, {
+    const path = `${userId}/logo-${Date.now()}.${uploadFile.type === "image/png" ? "png" : MIME_EXTENSIONS[uploadFile.type] ?? "png"}`;
+    const { error } = await supabase.storage.from("profile-assets").upload(path, uploadFile, {
       cacheControl: "31536000",
-      contentType: file.type,
+      contentType: uploadFile.type || "image/png",
       upsert: false,
     });
     if (error) {
@@ -115,7 +127,7 @@ export function LogoUploader({
           ) : null}
         </div>
         <p className="text-[11px] text-muted-foreground">
-          Transparent PNG works best. Maximum 2 MB.
+          Flat logo backgrounds are removed automatically. Maximum 2 MB.
         </p>
       </div>
     </div>
