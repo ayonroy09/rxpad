@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useI18n } from "./i18n";
 import { useAccess } from "./access";
+import { requestPasswordReset } from "./reset-request";
 
 type Mode = "key" | "master";
 
@@ -18,6 +19,10 @@ export function Gate() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showReset, setShowReset] = useState(false);
+  const [resetMsg, setResetMsg] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
 
   async function submitKey(e: React.FormEvent) {
     e.preventDefault();
@@ -47,6 +52,23 @@ export function Gate() {
       setTimeout(() => setCopied(false), 1600);
     } catch {
       /* clipboard unavailable */
+    }
+  }
+
+  async function submitReset() {
+    if (resetBusy) return;
+    if (!username.trim()) {
+      setError(t.resetNeedUser);
+      return;
+    }
+    setResetBusy(true);
+    setError(null);
+    const result = await requestPasswordReset(username, resetMsg);
+    setResetBusy(false);
+    if (result.ok) {
+      setResetDone(true);
+    } else {
+      setError(result.error === "offline" ? t.resetOffline : result.error);
     }
   }
 
@@ -152,6 +174,34 @@ export function Gate() {
               <p className="form-error" role="alert">
                 {error}
               </p>
+            )}
+            {resetDone ? (
+              <p className="gate-master-hint">{t.resetSent}</p>
+            ) : showReset ? (
+              <>
+                <textarea
+                  value={resetMsg}
+                  onChange={(e) => setResetMsg(e.target.value)}
+                  rows={2}
+                  placeholder={t.resetPlaceholder}
+                />
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={resetBusy}
+                  onClick={submitReset}
+                >
+                  {resetBusy ? t.resetSending : t.resetSend}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="gate-link"
+                onClick={() => setShowReset(true)}
+              >
+                {t.forgotPassword}
+              </button>
             )}
             <button type="submit" className="btn-primary" disabled={busy}>
               {busy ? t.signingIn : t.signIn}

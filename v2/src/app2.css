@@ -351,6 +351,35 @@
   background: var(--accent-deep);
 }
 
+.btn-secondary {
+  align-self: flex-start;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-s);
+  padding: var(--space-3) var(--space-5);
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  transition: background 160ms ease-out;
+}
+
+.btn-secondary:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.gate-link {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: var(--muted-strong, var(--accent));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}
+
 .footer {
   text-align: center;
   color: var(--muted);

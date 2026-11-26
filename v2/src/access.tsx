@@ -14,6 +14,7 @@ import {
 } from "./license";
 import { LICENSE_PUBLIC_KEY } from "./license-public-key";
 import { supabase, masterLoginConfigured } from "./supabase";
+import { syncProfileWithServer } from "./profile-sync";
 
 type AccessStatus = "checking" | "locked" | "licensed" | "master";
 
@@ -84,9 +85,10 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     }
     supabase.auth
       .getSession()
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (cancelled) return;
         setStatus(data.session ? "master" : "locked");
+        if (data.session) await syncProfileWithServer().catch(() => undefined);
       })
       .catch(() => {
         if (!cancelled) setStatus("locked");
@@ -128,6 +130,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     });
     if (error) return { ok: false as const, error: error.message };
     setStatus("master");
+    await syncProfileWithServer().catch(() => undefined);
     return { ok: true as const };
   }, []);
 

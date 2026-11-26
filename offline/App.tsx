@@ -263,12 +263,15 @@ function Activation({
           <KeyRound className="h-4 w-4" /> {busy ? "Checking…" : "Activate"}
         </button>
         <div className="border-t pt-4 text-center">
-          <a
-            href={ONLINE_URL}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <Globe className="h-4 w-4" /> Owner: sign in online
-          </a>
+          {ONLINE_URL ? (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+              onClick={() => window.open(ONLINE_URL, "_blank", "noopener")}
+            >
+              <Globe className="h-4 w-4" /> Owner: sign in online
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

@@ -3,6 +3,8 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Stethoscope } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { submitResetRequest } from "@/lib/reset-request.functions";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -24,6 +26,28 @@ function AuthPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showReset, setShowReset] = useState(false);
+  const [resetMsg, setResetMsg] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+  const resetFn = useServerFn(submitResetRequest);
+
+  const submitReset = async () => {
+    if (!username.trim()) {
+      toast.error("Type your username first");
+      return;
+    }
+    setResetBusy(true);
+    try {
+      await resetFn({ data: { username: toEmail(username), message: resetMsg } });
+      setResetDone(true);
+      toast.success("Request sent — the admin will get back to you");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send request");
+    } finally {
+      setResetBusy(false);
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,6 +108,42 @@ function AuthPage() {
             {busy ? "Please wait…" : "Sign in"}
           </button>
         </form>
+        <div className="mt-4 text-center text-sm">
+          {showReset ? (
+            resetDone ? (
+              <div className="rounded-md border bg-muted px-3 py-2 text-muted-foreground">
+                Request sent. The admin will set a new password and share it with you.
+              </div>
+            ) : (
+              <div className="space-y-2 text-left">
+                <label className="block text-sm font-medium">Forgot your password?</label>
+                <textarea
+                  value={resetMsg}
+                  onChange={(e) => setResetMsg(e.target.value)}
+                  rows={2}
+                  placeholder="Optional: your name, clinic or device code (RXBN-…)"
+                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                />
+                <button
+                  type="button"
+                  disabled={resetBusy}
+                  onClick={submitReset}
+                  className="w-full rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+                >
+                  {resetBusy ? "Sending…" : `Send reset request for “${username || "…"}”`}
+                </button>
+              </div>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowReset(true)}
+              className="text-muted-foreground underline-offset-2 hover:underline"
+            >
+              Forgot password?
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   Database,
   KeyRound,
+  UserPlus,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -81,6 +82,13 @@ function AuthedLayout() {
               activeProps={{ className: "bg-accent" }}
             >
               <KeyRound className="h-4 w-4" /> <span className="hidden sm:inline">Licenses</span>
+            </Link>
+            <Link
+              to="/credentials"
+              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 hover:bg-accent"
+              activeProps={{ className: "bg-accent" }}
+            >
+              <UserPlus className="h-4 w-4" /> <span className="hidden sm:inline">Logins</span>
             </Link>
             <button
               onClick={handleSignOut}
