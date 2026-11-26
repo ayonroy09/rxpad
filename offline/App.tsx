@@ -992,6 +992,14 @@ function SettingsPage({
   const [directoryCount, setDirectoryCount] = useState<number | null>(null);
   useEffect(() => {
     loadDoctor().then(setDoc);
+    // A pull from Owner sign-in rewrites the stored profile; pick it up live.
+    const onProfileUpdated = () => {
+      loadDoctor().then(setDoc);
+    };
+    window.addEventListener("rxpad:profile-updated", onProfileUpdated);
+    return () => window.removeEventListener("rxpad:profile-updated", onProfileUpdated);
+  }, []);
+  useEffect(() => {
     loadBundledDirectory()
       .then((n) => setDirectoryCount(n))
       .catch(() => setDirectoryCount(0));
