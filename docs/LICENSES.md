@@ -95,3 +95,26 @@ bun tools/keygen.ts
 
 `v2/src/__tests__/license.test.ts` signs and verifies with its own throwaway
 keypair, so `bun test src` in `v2/` never touches the real seed (13 tests pass).
+
+## How a device gets its key without typing anything
+
+`POST /api/license` on the website (`src/routes/api/license.ts`) issues a key on
+behalf of a signed-in admin:
+
+```bash
+curl -X POST https://ayonroy09-rxpad.royayon01.workers.dev/api/license \
+  -H "Authorization: Bearer <admin access token>" \
+  -H "Content-Type: application/json" \
+  -d '{"device":"*","plan":"admin","note":"Owner master key (any device)"}'
+# → {"key":"ZZZZZZ-...","device":"MASTER (any device)","plan":"admin","reused":false}
+```
+
+`device: "*"` issues the master key that activates on any device; a device code
+(`A1B2C3D4`) issues one for that phone. Asking twice returns the existing row
+(`reused: true`) instead of creating a duplicate. The route is admin-only and
+signs with the Worker's `LICENSE_SIGNING_SEED`, so the app never holds the seed.
+
+The app's **Pull my data** uses this: it reads the `licenses` table with the
+signed-in user's token (formatted label, `MASTER (any device)`, and legacy raw
+hex), and when no row matches it asks `/api/license` for this device's key and
+activates immediately (`offline/online.ts`).

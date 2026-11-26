@@ -22,3 +22,26 @@ test("lifetime key verifies on its device and fails on another", () => {
   expect(verifyLicense(pub, "1A2B3C4D", key).ok).toBe(true);
   expect(verifyLicense(pub, "DEADBEEF", key).ok).toBe(false);
 });
+
+// A Worker deployed without SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY bindings
+// used to throw before reaching the database, which surfaced as "Admins only"
+// on the Licenses and Data Centre pages. The build-time values must carry it.
+test("server supabase env falls back to the values baked in at build time", async () => {
+  const { resolveSupabaseServerEnv } = await import("../server-env");
+  const built = { builtUrl: "https://built.supabase.co", builtKey: "sb_publishable_built" };
+
+  const noRuntime = resolveSupabaseServerEnv({ runtime: {}, ...built });
+  expect(noRuntime.url).toBe("https://built.supabase.co");
+  expect(noRuntime.key).toBe("sb_publishable_built");
+  expect(noRuntime.missing).toEqual([]);
+
+  const withRuntime = resolveSupabaseServerEnv({
+    runtime: { SUPABASE_URL: "https://runtime.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_rt" },
+    ...built,
+  });
+  expect(withRuntime.url).toBe("https://runtime.supabase.co");
+  expect(withRuntime.key).toBe("sb_publishable_rt");
+
+  const empty = resolveSupabaseServerEnv({ runtime: {} });
+  expect(empty.missing).toEqual(["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]);
+});

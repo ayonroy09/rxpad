@@ -17,11 +17,8 @@ async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId
 }
 
 async function keyPair() {
-  const seedText = process.env["LICENSE_SIGNING_SEED"];
-  if (!seedText) throw new Error("License signing is not configured.");
-  const nacl = (await import("tweetnacl")).default;
-  const seed = nacl.hash(new TextEncoder().encode(seedText)).slice(0, 32);
-  return nacl.sign.keyPair.fromSeed(seed);
+  const { licenseKeyPair } = await import("@/lib/license-signing");
+  return licenseKeyPair();
 }
 
 export const getLicenseOverview = createServerFn({ method: "POST" })

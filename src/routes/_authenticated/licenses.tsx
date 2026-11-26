@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { KeyRound, Copy } from "lucide-react";
 import { getLicenseOverview, issueLicense } from "@/lib/license.functions";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/licenses")({
   head: () => ({
@@ -60,7 +61,17 @@ function LicensesPage() {
   const copy = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success("Copied"));
 
   if (q.isError)
-    return <div className="mx-auto max-w-3xl p-6 text-muted-foreground">Admins only.</div>;
+    return (
+      <div className="mx-auto max-w-lg space-y-3 p-8 text-center">
+        <h1 className="text-xl font-semibold">Could not load license keys</h1>
+        <p className="text-sm text-muted-foreground">
+          {q.error instanceof Error ? q.error.message : "The server call failed."}
+        </p>
+        <Button variant="outline" onClick={() => q.refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6">
       <div>

@@ -51,9 +51,12 @@ Real output (trimmed):
 [info] Generated .wrangler/deploy/config.json
 ```
 
-`SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` end up in
-`.output/server/wrangler.json` as Worker vars for server-side rendering; the
-`VITE_*` copies are inlined into the browser bundle.
+The `VITE_*` copies are inlined into both bundles, and the server functions read
+them back through `src/lib/server-env.ts`, so **the Worker works with no runtime
+vars at all**. `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` as Worker vars are
+optional overrides — earlier runs deployed without them and every admin page
+failed with "Admins only" (the server threw "Missing Supabase environment
+variable(s)" before it reached the database).
 
 ## Deploy
 

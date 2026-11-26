@@ -15,6 +15,11 @@ const SUPABASE_URL = String(
 const SUPABASE_KEY = String(
   testEnv.__rxpadTestEnv?.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
 );
+// The owner's website. Pull asks it to issue this device's license key when the
+// server has none yet, so sign-in alone is enough to activate the app.
+const ONLINE_URL = String(
+  testEnv.__rxpadTestEnv?.VITE_ONLINE_URL ?? env.VITE_ONLINE_URL ?? "",
+).replace(/\/$/, "");
 const KV_SESSION = "owner-session";
 
 export const onlineConfigured = () => Boolean(SUPABASE_URL && SUPABASE_KEY);
@@ -128,6 +133,30 @@ async function restGet<T>(session: OwnerSession, table: string, query: string): 
   return (await res.json()) as T[];
 }
 
+/**
+ * Asks the owner's website to issue (or hand back) the license for this device.
+ * The route is admin-only and signs with the server-side seed, so the app never
+ * needs the signing key. Returns null when the site is unreachable or refuses.
+ */
+async function issueDeviceKey(
+  session: OwnerSession,
+  device: string,
+): Promise<{ license_key: string; plan: string } | null> {
+  if (!ONLINE_URL) return null;
+  try {
+    const res = await fetch(`${ONLINE_URL}/api/license`, {
+      method: "POST",
+      headers: authHeaders(session),
+      body: JSON.stringify({ device, note: "Issued from the app" }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => ({}))) as { key?: string; plan?: string };
+    return data.key ? { license_key: data.key, plan: data.plan ?? "clinic" } : null;
+  } catch {
+    return null;
+  }
+}
+
 export type PullResult = { activated: boolean; profile: boolean };
 
 /**
@@ -144,13 +173,23 @@ export async function pullOwnerData(
   if (!session) throw new Error("Not signed in");
 
   // issueLicense stores device_code as the formatted label (RXBN-XXXX-XXXX) and
-  // a master key as "MASTER (any device)" — match those, not the raw hex.
+  // a master key as "MASTER (any device)". Older rows kept the raw hex, so
+  // match all three.
+  const labels = [formatDevice(device), "MASTER (any device)", device].map((l) =>
+    encodeURIComponent(l),
+  );
   const rows = await restGet<{ license_key: string; plan: string }>(
     session,
     "licenses",
-    `select=license_key,plan&order=issued_at.desc&or=(device_code.eq.${encodeURIComponent(formatDevice(device))},device_code.eq.${encodeURIComponent("MASTER (any device)")})`,
+    `select=license_key,plan&order=issued_at.desc&or=(${labels.map((l) => `device_code.eq.${l}`).join(",")})`,
   );
-  const key = rows.find((r) => r.plan === "admin") ?? rows[0];
+  let key: { license_key: string; plan: string } | undefined =
+    rows.find((r) => r.plan === "admin") ?? rows[0];
+  if (!key?.license_key) {
+    // No key on the server for this device yet: sign-in is the authorization,
+    // so the website issues one now instead of leaving the app unlicensed.
+    key = (await issueDeviceKey(session, device)) ?? undefined;
+  }
   let activated = false;
   if (key?.license_key) {
     // An expired or mismatched key must not block the profile pull.

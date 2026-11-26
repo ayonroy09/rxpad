@@ -41,13 +41,13 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 | Release | APK | Notes |
 | --- | --- | --- |
-| [v2.3](https://github.com/ayonroy09/rxpad/releases/tag/v2.3) | `rxpad-v2.3-release.apk` | Current. versionCode 9, owner online sign-in fixed |
-| v2.2 and older | `releases/` in the repo | Previous builds |
+| [v2.6](https://github.com/ayonroy09/rxpad/releases/tag/v2.6) | `rxpad-v2.6-release.apk` | Current. versionCode 12, owner pull now activates the app |
+| v2.5 and older | `releases/` in the repo | Previous builds |
 
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
-`releases/rxpad-v2.3-release.apk` — SHA-256
-`95a02b9487b612a66313b42833bcc89c1d18ae7edd9db0129d8117f881900d77`.
+`releases/rxpad-v2.6-release.apk` — SHA-256
+`3a8653dcea250c69e79c78eeff3aaf667e6cd2073cb7dff8ae2660c6aa831159`.
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 

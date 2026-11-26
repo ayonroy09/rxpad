@@ -135,8 +135,8 @@ Key source files by job:
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | **Rx Pad 2.2** tag `v2.2`, versionCode 8, versionName 2.2 | 2026-11-26 |
-| Older releases | `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-26 |
+| Latest release | **Rx Pad 2.6** tag `v2.6`, versionCode 12, versionName 2.6 | 2026-11-26 |
+| Older releases | `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-26 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
 Row counts via the admin REST path (see §6 to reproduce):
@@ -389,7 +389,7 @@ cp dist-offline/* android-shell/www/
 cd android-shell && bunx cap sync android
 
 # 3. Bump versionCode/versionName in android-shell/android/app/build.gradle
-#    (current: versionCode 8, versionName "2.2")
+#    (current: versionCode 12, versionName "2.6")
 
 # 4. Sign and assemble (the set -a is required — plain `source` leaves
 #    RXPAD_KEYSTORE empty and gradle fails with "path may not be null"):

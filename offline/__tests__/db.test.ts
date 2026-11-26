@@ -76,6 +76,7 @@ describe("owner sign-in and data pull (offline/online.ts)", () => {
   (globalThis as unknown as { __rxpadTestEnv?: Record<string, string> }).__rxpadTestEnv = {
     VITE_SUPABASE_URL: "https://test-project.supabase.co",
     VITE_SUPABASE_PUBLISHABLE_KEY: "test-anon-key",
+    VITE_ONLINE_URL: "https://rxpad.test",
   };
   const SESSION = {
     access_token: "at",
@@ -201,6 +202,8 @@ describe("owner sign-in and data pull (offline/online.ts)", () => {
       const q = decodeURIComponent(licensesUrl);
       expect(q).toContain("device_code.eq.RXBN-A1B2-C3D4");
       expect(q).toContain("device_code.eq.MASTER (any device)");
+      // older rows stored the raw hex, so the lookup must cover that too
+      expect(q).toContain("device_code.eq.A1B2C3D4");
     } finally {
       globalThis.fetch = originalFetch;
       restore();
@@ -227,6 +230,40 @@ describe("owner sign-in and data pull (offline/online.ts)", () => {
       });
       expect(r.activated).toBe(false);
       expect(r.profile).toBe(true);
+    } finally {
+      globalThis.fetch = originalFetch;
+      restore();
+    }
+  });
+
+  test("pull asks the website to issue this device's key when the server has none", async () => {
+    const { pullOwnerData } = await import("../online");
+    w.window = {};
+    const bodies: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/licenses")) return new Response("[]", { status: 200 });
+      if (url.includes("/rest/v1/doctor_profiles")) return new Response("[]", { status: 200 });
+      if (url === "https://rxpad.test/api/license") {
+        bodies.push(String(init?.body ?? ""));
+        return new Response(
+          JSON.stringify({ key: "RXBN-ISSUED-KEY", plan: "clinic", device: "RXBN-A1B2-C3D4" }),
+          { status: 201 },
+        );
+      }
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    try {
+      await setKv("owner-session", { ...SESSION });
+      const activated: Array<[string, string]> = [];
+      const r = await pullOwnerData("A1B2C3D4", async (d, k) => {
+        activated.push([d, k]);
+      });
+      // Sign-in is the authorization: no key on the server means ask the site
+      // for one, not leave the app unlicensed.
+      expect(JSON.parse(bodies[0] ?? "{}")).toMatchObject({ device: "A1B2C3D4" });
+      expect(activated).toEqual([["A1B2C3D4", "RXBN-ISSUED-KEY"]]);
+      expect(r.activated).toBe(true);
     } finally {
       globalThis.fetch = originalFetch;
       restore();
