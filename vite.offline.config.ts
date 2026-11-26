@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 import fs from "node:fs";
+import { writeSpaFallbackRoutes } from "./tools/offline-spa-fallback";
 
 // offline/index.html in this workspace is a stale build artifact (it points at
 // a pre-built bundle instead of the source), so the real entry main.tsx is fed
@@ -28,6 +29,9 @@ function offlineIndexHtml(): Plugin {
         path.join(out, "index.html"),
         `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />\n    <title>Rx Pad</title>\n    <link rel="stylesheet" crossorigin href="./${css}" />\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" crossorigin src="./${js}"></script>\n  </body>\n</html>\n`,
       );
+      // emptyOutDir wiped any previous route stubs — regenerate them so the
+      // preview host and static servers answer 200 on linked paths like /auth.
+      writeSpaFallbackRoutes(out);
     },
   };
 }
