@@ -20,17 +20,34 @@ project, your own Cloudflare Worker, your own signed APK.
 > [LICENSE](LICENSE). It is not for sale, distribution or commercial use of
 > any kind.
 
+## Documentation
+
+Everything is documented in the [`docs/`](docs/) folder — start with
+[docs/HANDOFF.md](docs/HANDOFF.md) if you are new:
+
+| File | What it covers |
+| --- | --- |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | Takeover guide: system map, secrets map, every workflow, troubleshooting index |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The three apps and how they talk to each other |
+| [docs/WEBSITE.md](docs/WEBSITE.md) | Running the website locally, admin pages |
+| [docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md) | Putting the website on the internet for free |
+| [docs/SUPABASE.md](docs/SUPABASE.md) | The database: project, tables, roles, variables |
+| [docs/APK.md](docs/APK.md) | Installing, building and publishing the Android app |
+| [docs/LICENSES.md](docs/LICENSES.md) | Issuing offline activation keys |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | When something broke: real failures and fixes |
+| [docs/README.md](docs/README.md) | How the docs set is organized |
+
 ## Download the Android app
 
 | Release | APK | Notes |
 | --- | --- | --- |
-| [v2.0](https://github.com/ayonroy09/rxpad/releases/tag/v2.0) | `rxpad-v2.0-release.apk` | Current. versionCode 6, dual mode |
-| v1.3 | `rxpad-v1.3-release.apk` | Previous, installs only if v2.0 is not installed |
+| [v2.3](https://github.com/ayonroy09/rxpad/releases/tag/v2.3) | `rxpad-v2.3-release.apk` | Current. versionCode 9, owner online sign-in fixed |
+| v2.2 and older | `releases/` in the repo | Previous builds |
 
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
-`releases/rxpad-v2.0-release.apk` — SHA-256
-`214919d612880e4eda56fc364fea117dbe60c1b1d6b3343f97ec885e06c0ffa0`.
+`releases/rxpad-v2.3-release.apk` — SHA-256
+`95a02b9487b612a66313b42833bcc89c1d18ae7edd9db0129d8117f881900d77`.
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 
