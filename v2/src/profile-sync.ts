@@ -11,11 +11,11 @@ import {
 import { supabase } from "./supabase";
 
 /**
- * Two-way template sync between this device's local profile and the
- * doctor_profiles row the website edits (same Supabase project). After a
- * master sign-in: if the server row is empty, the phone's template is pushed
- * up; if the server has content, it is pulled down (the website is the
- * admin's editing surface, so it wins).
+ * Two-way template sync between this device's local profiles and the website
+ * (same Supabase project). The website stores one doctor_profiles row (the
+ * active template) plus any number of saved doctor_profile_templates; after a
+ * master sign-in the site's templates are pulled down as local doctors, and an
+ * empty server gets the phone's template pushed up.
  */
 
 interface DbProfile {
@@ -76,6 +76,57 @@ function dbToLocal(row: DbProfile, activeDoctorId?: string) {
     bmdc: row.bmdc_no ?? "",
   };
   return { clinic, doctor };
+}
+
+/** Website template row (doctor_profile_templates.data mirrors doctor_profiles). */
+interface DbTemplate {
+  id: string;
+  display_name: string;
+  is_active: boolean;
+  data: Partial<DbProfile>;
+}
+
+function templateToDoctor(t: DbTemplate): DoctorProfile {
+  const d = t.data ?? {};
+  return {
+    id: `doc-web-${t.id.slice(0, 8)}`,
+    name: d.name_en ?? t.display_name,
+    nameBn: d.name_bn ?? "",
+    degrees: d.degrees_en ?? "",
+    degreesBn: d.degrees_bn ?? "",
+    specialty: d.specialty_en ?? "",
+    specialtyBn: d.specialty_bn ?? "",
+    hospitalEn: d.hospital_en ?? "",
+    hospitalBn: d.hospital_bn ?? "",
+    bmdc: d.bmdc_no ?? "",
+  };
+}
+
+/**
+ * Pull every saved website template down as an additional local doctor,
+ * keeping the local one that matches the active template (or the first local
+ * doctor) as the selected pad header. Local-only doctors are preserved.
+ */
+async function pullTemplates(): Promise<boolean> {
+  const { data, error } = await supabase!
+    .from("doctor_profile_templates")
+    .select("id, display_name, is_active, data");
+  if (error || !data?.length) return false;
+  const templates = data as DbTemplate[];
+  const locals = loadDoctors();
+  const webDoctors = templates.map(templateToDoctor);
+  // Merge: website templates override locals that came from the same template,
+  // everything else is appended; de-dup by id.
+  const byId = new Map<string, DoctorProfile>();
+  for (const d of [...locals, ...webDoctors]) byId.set(d.id, d);
+  const merged = [...byId.values()];
+  const activeTemplate = templates.find((t) => t.is_active);
+  if (activeTemplate) {
+    const match = webDoctors.find((d) => d.id === `doc-web-${activeTemplate.id.slice(0, 8)}`);
+    if (match) saveActiveDoctorId(match.id);
+  }
+  for (const d of merged) saveDoctor(d);
+  return true;
 }
 
 function localToDb(clinic: ClinicProfile, doctor: DoctorProfile) {
@@ -142,6 +193,7 @@ export async function syncProfileWithServer(): Promise<SyncResult> {
       saveClinic(c);
       saveDoctor(d);
       if (!activeId) saveActiveDoctorId(d.id);
+      await pullTemplates();
       return "pulled";
     }
     if (!dbContent && localContent && clinic && doctor) {

@@ -68,6 +68,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      doctor_profile_templates: {
+        Row: {
+          created_at: string;
+          data: Json;
+          display_name: string;
+          id: string;
+          is_active: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          data?: Json;
+          display_name?: string;
+          id?: string;
+          is_active?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          data?: Json;
+          display_name?: string;
+          id?: string;
+          is_active?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       doctor_profiles: {
         Row: {
           appointment_phone: string;

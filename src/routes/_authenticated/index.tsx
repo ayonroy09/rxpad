@@ -3,6 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Prescription } from "@/lib/rx-types";
 import {
+  loadTemplates,
+  activateTemplate,
+  type ProfileTemplate,
+} from "@/lib/profile-templates";
+import {
   FilePlus2,
   Search,
   FileText,
@@ -10,6 +15,7 @@ import {
   ListOrdered,
   ChevronRight,
   Pencil,
+  UserRound,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/")({
@@ -23,6 +29,8 @@ function Dashboard() {
   const [items, setItems] = useState<Prescription[] | null>(null);
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<Tab>("prescriptions");
+  const [templates, setTemplates] = useState<ProfileTemplate[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -33,7 +41,29 @@ function Dashboard() {
         .limit(500);
       setItems((data as unknown as Prescription[]) ?? []);
     })();
+    (async () => {
+      try {
+        const list = await loadTemplates();
+        if (list.length > 1) {
+          setTemplates(list);
+          setActiveId((list.find((t) => t.is_active) ?? list[0]).id);
+        }
+      } catch {
+        // single-profile users see no switcher
+      }
+    })();
   }, []);
+
+  const switchProfile = async (t: ProfileTemplate) => {
+    await activateTemplate(t);
+    const fields = { ...(t.data as Record<string, unknown>) };
+    await supabase
+      .from("doctor_profiles")
+      .update(fields as never)
+      .eq("user_id", t.user_id);
+    setActiveId(t.id);
+    setTemplates((list) => list.map((x) => ({ ...x, is_active: x.id === t.id })));
+  };
 
   const filteredRx = (items ?? []).filter((p) => {
     if (!q.trim()) return true;
@@ -102,12 +132,34 @@ function Dashboard() {
             Patients you've seen and prescriptions you've written.
           </p>
         </div>
-        <Link
-          to="/new"
-          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          <FilePlus2 className="h-4 w-4" /> New prescription
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          {templates.length > 1 ? (
+            <label className="flex items-center gap-2 text-sm">
+              <UserRound className="h-4 w-4 text-muted-foreground" />
+              <span className="sr-only">Active profile</span>
+              <select
+                value={activeId ?? ""}
+                onChange={(e) => {
+                  const t = templates.find((x) => x.id === e.target.value);
+                  if (t) switchProfile(t);
+                }}
+                className="rounded-md border bg-card px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.display_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <Link
+            to="/new"
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            <FilePlus2 className="h-4 w-4" /> New prescription
+          </Link>
+        </div>
       </div>
 
       <div className="mb-4 flex items-center gap-1 rounded-md border bg-card p-1 w-fit">

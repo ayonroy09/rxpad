@@ -4,13 +4,21 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { DoctorProfile, ProviderDirectoryItem } from "@/lib/rx-types";
 import { toast } from "sonner";
-import { Save, Check, ShieldCheck, LoaderCircle } from "lucide-react";
+import { Save, Check, ShieldCheck, LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { RxWatermark, WATERMARK_OPTIONS, type WatermarkVariant } from "@/components/RxWatermark";
 import { ProviderDirectorySearch } from "@/components/ProviderDirectorySearch";
 import { LogoUploader } from "@/components/LogoUploader";
 import { PrescriptionPad } from "@/components/PrescriptionPad";
 import { WatermarkUploader } from "@/components/WatermarkUploader";
 import { generateBengaliDoctorProfile } from "@/lib/bengali-profile.functions";
+import {
+  loadTemplates,
+  activateTemplate,
+  createTemplate,
+  deleteTemplate,
+  loadLegacyProfile,
+  type ProfileTemplate,
+} from "@/lib/profile-templates";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   component: SettingsPage,
@@ -18,16 +26,67 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 function SettingsPage() {
   const [doc, setDoc] = useState<DoctorProfile | null>(null);
+  const [templates, setTemplates] = useState<ProfileTemplate[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [generatingBengali, setGeneratingBengali] = useState(false);
   const generateBengali = useServerFn(generateBengaliDoctorProfile);
 
+  const refreshTemplates = async () => {
+    const list = await loadTemplates();
+    setTemplates(list);
+    const active = list.find((t) => t.is_active) ?? list[0] ?? null;
+    setActiveId(active?.id ?? null);
+    return active;
+  };
+
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("doctor_profiles").select("*").maybeSingle();
-      if (data) setDoc(data as DoctorProfile);
+      const active = await refreshTemplates();
+      if (active) {
+        setDoc({ ...(active.data as DoctorProfile), user_id: active.user_id });
+      } else {
+        const legacy = await loadLegacyProfile();
+        if (legacy) setDoc(legacy);
+      }
     })();
   }, []);
+
+  const switchTemplate = async (t: ProfileTemplate) => {
+    await activateTemplate(t);
+    const next = { ...(t.data as DoctorProfile), user_id: t.user_id };
+    const { user_id: _uid, ...fields } = next;
+    await supabase.from("doctor_profiles").update(fields).eq("user_id", t.user_id);
+    setActiveId(t.id);
+    setDoc(next);
+    setTemplates((list) => list.map((x) => ({ ...x, is_active: x.id === t.id })));
+    toast.success(`Switched to “${t.display_name}”`);
+  };
+
+  const addTemplate = async () => {
+    if (!doc) return;
+    const { user_id, ...fields } = doc;
+    const created = await createTemplate(
+      { ...fields, name_en: `${doc.name_en} (copy)` } as Partial<DoctorProfile>,
+      user_id,
+    );
+    await refreshTemplates();
+    await switchTemplate(created);
+  };
+
+  const removeTemplate = async (t: ProfileTemplate) => {
+    if (templates.length <= 1) {
+      toast.error("Keep at least one profile");
+      return;
+    }
+    await deleteTemplate(t.id);
+    const wasActive = t.id === activeId;
+    const active = await refreshTemplates();
+    if (wasActive && active) {
+      setDoc({ ...(active.data as DoctorProfile), user_id: active.user_id });
+    }
+    toast.success(`Deleted “${t.display_name}”`);
+  };
 
   const set = (k: keyof DoctorProfile, v: string | boolean | null) =>
     setDoc((d) => (d ? { ...d, [k]: v } : d));
@@ -136,8 +195,22 @@ function SettingsPage() {
     }
     setSaving(true);
     const { error } = await supabase.from("doctor_profiles").update(doc).eq("user_id", doc.user_id);
+    let templateError: string | null = null;
+    if (activeId) {
+      const template = templates.find((t) => t.id === activeId);
+      if (template) {
+        const { error: terr } = await supabase
+          .from("doctor_profile_templates")
+          .update({
+            data: doc,
+            display_name: doc.name_en.trim() || template.display_name,
+          })
+          .eq("id", activeId);
+        templateError = terr?.message ?? null;
+      }
+    }
     setSaving(false);
-    if (error) toast.error(error.message);
+    if (error || templateError) toast.error(error?.message || templateError);
     else toast.success("Header saved");
   };
 
@@ -163,6 +236,54 @@ function SettingsPage() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,700px)_minmax(620px,1fr)]">
         <div className="space-y-5">
+          <Section title="Saved profiles">
+            <p className="mb-3 text-xs text-muted-foreground">
+              Keep a profile per doctor or clinic. The active one prints on new prescriptions;
+              old prescriptions keep the header they were saved with.
+            </p>
+            <ul className="space-y-2" aria-label="Saved profiles">
+              {templates.map((t) => (
+                <li
+                  key={t.id}
+                  className={`flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm ${
+                    t.id === activeId ? "border-primary bg-primary/5" : ""
+                  }`}
+                >
+                  <span className="min-w-0 flex-1 truncate font-medium">{t.display_name}</span>
+                  {t.id === activeId ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                      <Check className="h-3.5 w-3.5" /> Active
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => switchTemplate(t)}
+                      className="rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted"
+                    >
+                      Use this
+                    </button>
+                  )}
+                  {templates.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => removeTemplate(t)}
+                      aria-label={`Delete ${t.display_name}`}
+                      className="rounded-md px-2 py-1 text-xs text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={addTemplate}
+              className="mt-3 inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+            >
+              <Plus className="h-4 w-4" /> Add profile (copy of current)
+            </button>
+          </Section>
           <Section title="Instant directory setup">
             <p className="mb-3 text-xs text-muted-foreground">
               Search your approved internal directory and review the source before applying anything

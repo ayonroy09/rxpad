@@ -85,6 +85,13 @@ psql "postgresql://postgres.thqwipkpcblhwhaimxcd:<db-password>@aws-0-ap-northeas
 - **Doctors**: `provider_directory` rows with `entity_type='doctor'`, scraped
   from doctorbangladesh.com (scraper: `src/lib/scrape.server.ts`, batch import
   from the admin page; same shape as the clinic rows, `source_name='doctorbangladesh.com'`).
+- **Doctor profile templates** (admin): `doctor_profile_templates` stores one
+  JSON snapshot of the full header per saved profile, with a partial unique
+  index enforcing a single active template per user. Settings edits the active
+  template and mirrors it into the legacy `doctor_profiles` row, which is still
+  what the prescription pad, print and new-prescription pages read. The
+  Android app pulls the templates down as local doctors on master sign-in
+  (`v2/src/profile-sync.ts`).
 - Schema changes: add a migration in `supabase/migrations/`, apply it with the
   Supabase CLI or psql, and update `src/integrations/supabase/types.ts`.
 
