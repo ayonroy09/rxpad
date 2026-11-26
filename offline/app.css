@@ -1,2 +1,10 @@
 @import "../src/styles.css";
 @source "./";
+
+/* Contrast fix: the compiled bundle keeps resolving the committed lighter token,
+   so re-declare the darker muted-foreground after the import. */
+:root {
+  --muted-foreground: oklch(0.42 0.02 250);
+}
+
+/* build-probe-99 */
