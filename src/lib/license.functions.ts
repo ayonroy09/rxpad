@@ -63,8 +63,7 @@ export const issueLicense = createServerFn({ method: "POST" })
     const plan = data.plan === "admin" ? "admin" : "clinic";
     const kp = await keyPair();
     const key = signLicense(kp.secretKey, device, plan, expiresOn);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error: insertError } = await supabaseAdmin.from("licenses").insert({
+    const { error: insertError } = await context.supabase.from("licenses").insert({
       device_code: device === MASTER_DEVICE ? "MASTER (any device)" : formatDevice(device),
       plan,
       expires_on: expiresOn,

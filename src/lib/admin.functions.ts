@@ -33,21 +33,21 @@ export const getAdminOverview = createServerFn({ method: "POST" })
     });
     if (!isAdmin) return { isAdmin: false, medicines: 0, doctors: 0, clinics: 0, jobs: [] };
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { supabase } = context;
     const [meds, docs, clinics, jobs] = await Promise.all([
-      supabaseAdmin
+      supabase
         .from("medicine_catalog")
         .select("id", { count: "exact", head: true })
         .is("owner_id", null),
-      supabaseAdmin
+      supabase
         .from("provider_directory")
         .select("id", { count: "exact", head: true })
         .eq("entity_type", "doctor"),
-      supabaseAdmin
+      supabase
         .from("provider_directory")
         .select("id", { count: "exact", head: true })
         .eq("entity_type", "clinic"),
-      supabaseAdmin.from("import_jobs").select("*"),
+      supabase.from("import_jobs").select("*"),
     ]);
 
     return {
@@ -83,17 +83,17 @@ export const runMedicineImportBatch = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as any);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { fetchMedexBrandPage } = await import("@/lib/scrape.server");
     const { upsertMedicines } = await import("@/lib/directory.server");
 
-    const job = await loadJob(supabaseAdmin, "medex_medicines");
+    const { supabase } = context;
+    const job = await loadJob(supabase, "medex_medicines");
     let page = Number(job?.cursor ?? 0) || 0;
     let processed = Number(job?.processed ?? 0);
     let inserted = 0;
     let done = false;
 
-    await saveJob(supabaseAdmin, "medex_medicines", { status: "running", last_error: null });
+    await saveJob(supabase, "medex_medicines", { status: "running", last_error: null });
 
     try {
       for (let i = 0; i < data.pages; i += 1) {
@@ -103,12 +103,12 @@ export const runMedicineImportBatch = createServerFn({ method: "POST" })
           done = true;
           break;
         }
-        const result = await upsertMedicines(supabaseAdmin as never, items);
+        const result = await upsertMedicines(supabase as never, items);
         inserted += result.inserted;
         processed += items.length;
       }
     } catch (error) {
-      await saveJob(supabaseAdmin, "medex_medicines", {
+      await saveJob(supabase, "medex_medicines", {
         status: "error",
         last_error: `${(error as Error).message}`.slice(0, 500),
         cursor: String(page - 1),
@@ -117,7 +117,7 @@ export const runMedicineImportBatch = createServerFn({ method: "POST" })
       throw error;
     }
 
-    await saveJob(supabaseAdmin, "medex_medicines", {
+    await saveJob(supabase, "medex_medicines", {
       status: done ? "completed" : "paused",
       cursor: String(done ? page - 1 : page),
       processed,
@@ -134,11 +134,11 @@ export const runDirectoryImportBatch = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as any);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const scrape = await import("@/lib/scrape.server");
     const { upsertProviders } = await import("@/lib/directory.server");
 
-    const job = await loadJob(supabaseAdmin, "provider_directory");
+    const { supabase } = context;
+    const job = await loadJob(supabase, "provider_directory");
     // cursor = "cityIndex|pathIndex|page"
     const [cityIndex = 0, pathIndex = 0, pageNo = 0] = String(job?.cursor ?? "0|0|0")
       .split("|")
@@ -150,7 +150,7 @@ export const runDirectoryImportBatch = createServerFn({ method: "POST" })
     let imported = 0;
     let done = false;
 
-    await saveJob(supabaseAdmin, "provider_directory", { status: "running", last_error: null });
+    await saveJob(supabase, "provider_directory", { status: "running", last_error: null });
 
     try {
       let paths: string[] = [];
@@ -178,12 +178,12 @@ export const runDirectoryImportBatch = createServerFn({ method: "POST" })
           page = 0;
           continue;
         }
-        const result = await upsertProviders(supabaseAdmin as never, items);
+        const result = await upsertProviders(supabase as never, items);
         imported += result.doctors;
         processed += items.length;
       }
     } catch (error) {
-      await saveJob(supabaseAdmin, "provider_directory", {
+      await saveJob(supabase, "provider_directory", {
         status: "error",
         last_error: `${(error as Error).message}`.slice(0, 500),
         cursor: `${ci}|${pi}|${Math.max(page - 1, 0)}`,
@@ -192,7 +192,7 @@ export const runDirectoryImportBatch = createServerFn({ method: "POST" })
       throw error;
     }
 
-    await saveJob(supabaseAdmin, "provider_directory", {
+    await saveJob(supabase, "provider_directory", {
       status: done ? "completed" : "paused",
       cursor: `${ci}|${pi}|${page}`,
       processed,
@@ -211,8 +211,7 @@ export const resetImportJob = createServerFn({ method: "POST" })
   .inputValidator((data: { kind: string }) => ({ kind: String(data.kind) }))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as any);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await saveJob(supabaseAdmin, data.kind, {
+    await saveJob(context.supabase, data.kind, {
       cursor: data.kind === "provider_directory" ? "0|0|0" : "0",
       processed: 0,
       status: "idle",

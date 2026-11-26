@@ -7,8 +7,6 @@
     "offline/**/*.tsx",
     "vite.config.ts",
     "vite.offline.config.ts",
-    "v2/**/*.ts",
-    "v2/**/*.tsx",
     "eslint.config.js"
   ],
   "compilerOptions": {

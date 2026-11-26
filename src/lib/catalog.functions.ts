@@ -54,10 +54,9 @@ export const searchMedicines = createServerFn({ method: "POST" })
     const scraped = await searchMedexBrands(term);
     if (!scraped.length) return localHits;
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { upsertMedicines } = await import("@/lib/directory.server");
     try {
-      await upsertMedicines(supabaseAdmin as never, scraped);
+      await upsertMedicines(context.supabase as never, scraped);
     } catch {
       // Caching is best-effort; the live results below still reach the doctor.
     }
@@ -96,10 +95,9 @@ export const searchProviders = createServerFn({ method: "POST" })
         ? `display_name_en.ilike.%${term}%,bmdc_no.ilike.${term}%`
         : `display_name_en.ilike.%${term}%,chamber_en.ilike.%${term}%`;
 
-    // Direct table reads are admin-only; signed-in users search through this function.
-    void context;
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const local = await supabaseAdmin
+    // Signed-in users search the shared directory through their own session (RLS).
+    const { supabase } = context;
+    const local = await supabase
       .from("provider_directory")
       .select(columns)
       .eq("entity_type", data.type)
@@ -113,7 +111,7 @@ export const searchProviders = createServerFn({ method: "POST" })
       // Full-phrase miss ("Niramoy Clinic Hospital" vs "Niramoy Clinic"):
       // retry word-by-word so an unmatched extra word does not zero the results.
       const { buildWordFilter } = await import("@/lib/directory-search");
-      const word = await supabaseAdmin
+      const word = await supabase
         .from("provider_directory")
         .select(columns)
         .eq("entity_type", data.type)
@@ -130,12 +128,12 @@ export const searchProviders = createServerFn({ method: "POST" })
 
     const { upsertProviders } = await import("@/lib/directory.server");
     try {
-      await upsertProviders(supabaseAdmin, scraped);
+      await upsertProviders(supabase, scraped);
     } catch {
       // Caching is best-effort; keep local results.
     }
 
-    const refreshed = await supabaseAdmin
+    const refreshed = await supabase
       .from("provider_directory")
       .select(columns)
       .eq("entity_type", "doctor")
