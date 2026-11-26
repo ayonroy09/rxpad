@@ -1,0 +1,103 @@
+# The website
+
+The online app in `src/` is the doctor's back office: sign in, write and print
+prescriptions, keep patient history, and — as the owner — see the data centre
+and issue offline activation keys. It is a TanStack Start (React 19) app backed
+by Supabase, deployed as a Cloudflare Worker.
+
+Live instance: <https://ayonroy09-rxpad.royayon01.workers.dev>
+
+## Run it locally
+
+```bash
+bun install
+cp .env.example .env
+```
+
+Fill two values in `.env` from your Supabase project (Settings → API):
+
+```bash
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Then:
+
+```bash
+bun run dev
+```
+
+Real output:
+
+```
+  VITE v8.0.16  ready in 2056 ms
+  ➜  Local:   http://localhost:8080/
+```
+
+Without `.env` the app starts and then throws `[Supabase] Missing Supabase
+environment variables` — see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+## Sign in
+
+The login form takes a **username**, not an email: it maps `admin` to
+`admin@rx.local` (`src/routes/auth.tsx`). Use the password set for that account
+in Supabase (see [SUPABASE.md](SUPABASE.md) for creating it).
+
+Roles come from the `user_roles` table through the `has_role` SQL function.
+Only `admin` accounts see *Data Centre* and *License keys*.
+
+## Pages
+
+| Route | What it does |
+| --- | --- |
+| `/` | prescription list, search, patient history |
+| `/new` | the pad: patient, medicines with autocomplete, advice, printing |
+| `/p/<id>` | one saved prescription, view, print, PDF |
+| `/admin` | *Data Centre*: counts and the importers for medicines and facilities |
+| `/licenses` | *License keys*: issue an offline activation key for a device code |
+| `/settings` | doctor profile, degrees, chamber details, Bangla fields |
+
+## How data access works
+
+- The browser only ever holds the **publishable** key. Row-level security in the
+  database decides what that key can read and write.
+- The `licenses` table and the import cursors are admin-only, enforced by RLS
+  policies in `supabase/migrations/` — not by hiding buttons.
+- License **signing** happens server-side in the Worker
+  (`src/lib/license.functions.ts`) and needs the `LICENSE_SIGNING_SEED` secret,
+  which is set on the deployed Worker (checked with
+  `npx wrangler secret list --name ayonroy09-rxpad`):
+
+  ```json
+  [
+    {
+      "name": "LICENSE_SIGNING_SEED",
+      "type": "secret_text"
+    }
+  ]
+  ```
+
+## Check the deployment is healthy
+
+The live bundle carries the project it was built against:
+
+```bash
+curl -s https://ayonroy09-rxpad.royayon01.workers.dev/ -o /tmp/rx.html -w "%{http_code}\n"
+grep -o "assets/index-[^\"]*\.js" /tmp/rx.html | head -1
+```
+
+Then confirm a real admin session against that database:
+
+```bash
+TOK=$(curl -s -X POST "https://<project-ref>.supabase.co/auth/v1/token?grant_type=password" \
+  -H "apikey: sb_publishable_..." -H "Content-Type: application/json" \
+  -d '{"email":"admin@rx.local","password":"<password>"}' | jq -r .access_token)
+curl -s -D - -o /dev/null "https://<project-ref>.supabase.co/rest/v1/medicine_catalog?select=*&limit=0" \
+  -H "apikey: sb_publishable_..." -H "Authorization: Bearer $TOK" -H "Prefer: count=exact" | grep -i content-range
+```
+
+The count is what the Data Centre page should show.
+
+## Deploy
+
+See [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md).

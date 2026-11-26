@@ -1,0 +1,110 @@
+# The Android app
+
+`android-shell/` is a Capacitor 6 shell around the offline pad. The pad itself
+is `offline/` (built by `vite.offline.config.ts` into `dist-offline/`), so the
+phone app never needs a network for its core job.
+
+| Item | Value |
+| --- | --- |
+| App ID | `com.rxpad.offline` |
+| Version | versionName `2.0`, versionCode `6` |
+| File | `releases/rxpad-v2.0-release.apk` |
+| SHA-256 | `214919d612880e4eda56fc364fea117dbe60c1b1d6b3343f97ec885e06c0ffa0` |
+| Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
+| Min Android | 5.1 (API 22) |
+
+## Install
+
+On the phone, open
+<https://github.com/ayonroy09/rxpad/releases/tag/v2.0> (sign in to GitHub — the
+repository is private), download `rxpad-v2.0-release.apk`, and open it. Allow
+"install unknown apps" for the browser when Android asks.
+
+The first screen asks for an activation key. If you are the owner, tap
+**Owner: sign in online** instead and use the website account.
+
+Do not install the APK from the release tagged `v4`: that is an older build
+(versionCode 4) signed with a different certificate, so Android refuses it as an
+update and it cannot verify keys issued today.
+
+## Build from source
+
+Prerequisites: JDK 17, Android SDK 34 (`ANDROID_HOME`), Bun, and the keystore.
+
+1. Build the pad bundle:
+
+```bash
+bunx vite build --config vite.offline.config.ts
+```
+
+This writes `dist-offline/` (4.5 MB: `index.html`, `assets/`, `medicines.json`,
+`directory.json`). Real output ends with `✓ built in 943ms`.
+
+2. Copy it into the shell and sync Capacitor:
+
+```bash
+rm -rf android-shell/www/* && cp -r dist-offline/* android-shell/www/
+cd android-shell && npx cap copy android
+```
+
+3. Build a signed APK. Gradle reads the keystore from the environment, so the
+   key never sits in the repository:
+
+```bash
+export RXPAD_KEYSTORE=/absolute/path/to/rxpad-release.jks
+export RXPAD_KEYSTORE_PASSWORD=...
+cd android-shell/android && ./gradlew assembleRelease
+```
+
+Output: `android-shell/android/app/build/outputs/apk/release/app-release.apk`.
+
+`./gradlew assembleDebug` produces a debug-named APK that is signed with the
+same key (`build.gradle` applies `signingConfigs.rxpad` to both build types).
+
+4. Bump `versionCode` before every release in
+   `android-shell/android/app/build.gradle` — Android only installs an update
+   with a higher number.
+
+## Verify a build before publishing
+
+```bash
+SDK=$ANDROID_HOME/build-tools/34.0.0
+$SDK/aapt dump badging app-release.apk | head -1
+$SDK/apksigner verify --print-certs app-release.apk | grep SHA-256
+```
+
+Real output for the published 2.0 build:
+
+```
+package: name='com.rxpad.offline' versionCode='6' versionName='2.0' ...
+Signer #1 certificate SHA-256 digest: 69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4
+```
+
+If that digest is not `69e2d61d…`, the build is signed with the wrong key and
+will not install over an existing copy.
+
+## Publish
+
+```bash
+cp app-release.apk ../../../releases/rxpad-v2.0-release.apk
+git add releases/rxpad-v2.0-release.apk && git commit -m "APK v2.0"
+git push
+gh release create v2.1 releases/rxpad-v2.0-release.apk \
+  --title "Rx Pad 2.1" --notes "versionCode 7 — <what changed>"
+```
+
+Keep one release per version, and mark anything you do not want people to
+install as a **pre-release** so GitHub's *Latest* badge does not point at it.
+
+## What is inside
+
+- IndexedDB (Dexie) storage for prescriptions, patients and visits
+  (`offline/db.ts`), plus the bundled catalogue and directory loaded on first run.
+- Printing through `RxNative.printHtml` (A4 HTML in an offscreen WebView);
+  PDF export in-page via `src/lib/rx-pdf.ts`, handed to
+  `RxNative.savePdfBase64` because Android printing can fail silently.
+- Backup and restore: plain `.json`, or `.rxbak` (AES-GCM) when a passphrase is
+  set — `src/lib/backup-crypto.ts`, format `RXBAK1|salt|iv|ct`.
+
+Licensing is covered in [LICENSES.md](LICENSES.md) and the shell's native
+plumbing in [ARCHITECTURE.md](ARCHITECTURE.md).

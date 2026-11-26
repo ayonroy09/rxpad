@@ -1,0 +1,125 @@
+# Supabase: the database you own
+
+The website and the admin pages run on one Supabase project. Owning it means the
+URL, the keys, the rows and the access rules are yours — a hosting provider
+cannot read or delete your prescriptions.
+
+The project in use:
+
+| Item | Value |
+| --- | --- |
+| Project ref | `thqwipkpcblhwhaimxcd` |
+| URL | <https://thqwipkpcblhwhaimxcd.supabase.co> |
+| Region | `ap-northeast-1` (Tokyo) |
+| Client key | publishable key, safe in the browser |
+
+The service-role key is never used by the app, the Worker or the APK. Row-level
+security is the access control.
+
+## Create the project
+
+1. <https://supabase.com> → sign in → **New project**.
+2. Name it, choose the region closest to you (`ap-southeast-1` or
+   `ap-northeast-1` for Bangladesh), and set a **database password** — store it
+   in your password manager, you will need it for `supabase db push`.
+3. Wait for provisioning, then open **Settings → API** and copy:
+   - *Project URL* → `VITE_SUPABASE_URL`
+   - *Publishable key* (`sb_publishable_...`) → `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+## Apply the schema
+
+Every table, policy, trigger and function lives in `supabase/migrations/`, in
+filename order. Two ways to apply them:
+
+**SQL editor (no CLI):** open each file in
+<https://supabase.com/dashboard/project/_/sql/new> and run it, oldest first.
+
+**CLI:**
+
+```bash
+supabase link --project-ref <project-ref>
+supabase db push
+```
+
+Both are idempotent: `create table if not exists`, policy drops before creates.
+
+## Tables
+
+| Table | Rows here | Access |
+| --- | --- | --- |
+| `prescriptions` | 1 | owner (doctor) reads/writes own rows |
+| `doctor_profiles` | 1 | owner, plus public read of branding fields |
+| `medicine_catalog` | 18,238 | read for any signed-in user, write for admins |
+| `provider_directory` | 3,004 | read for any signed-in user, write for admins |
+| `advice_templates` | — | read for signed-in users |
+| `licenses` | 1 | **admin only** (issue + list) |
+| `user_roles` | — | read own role; `has_role(uid, 'admin')` |
+| import cursors | — | admin only |
+
+The `licenses` table and the admin write policies come from
+`20261126000000_create_licenses.sql` and `20261126120000_admin_rls_writes.sql`.
+
+## Create your admin account
+
+1. **Authentication → Users → Add user**: email `admin@rx.local`, set a
+   password, tick *Auto Confirm User*. The website's login box maps the username
+   `admin` to this address.
+2. Give it the admin role (SQL editor):
+
+```sql
+insert into public.user_roles (user_id, role)
+select id, 'admin'::app_role from auth.users where email = 'admin@rx.local'
+on conflict do nothing;
+```
+
+Without this row the account can sign in but sees no *Data Centre* or *License
+keys* page.
+
+## Load the data
+
+Sign in as the admin and open **Data Centre**. It shows the live counts and two
+importers — *Medicines* and *Doctor & clinic directory* — each with
+**Start / resume**, **Pause** and **Start over**. Imports run in batches from
+the server function and remember their cursor, so a stopped import continues
+where it left off instead of starting again.
+
+The APK does not need this data: it ships its own copy in
+`offline/public/*.json`. The database copy is what the website searches.
+
+## Verify what the live database holds
+
+Anon reads are filtered by RLS (they return `*/0` by design), so check with an
+admin session:
+
+```bash
+TOK=$(curl -s -X POST "https://thqwipkpcblhwhaimxcd.supabase.co/auth/v1/token?grant_type=password" \
+  -H "apikey: <publishable-key>" -H "Content-Type: application/json" \
+  -d '{"email":"admin@rx.local","password":"<password>"}' | jq -r .access_token)
+
+for t in medicine_catalog provider_directory prescriptions doctor_profiles licenses; do
+  echo -n "$t: "
+  curl -s -D - -o /dev/null "https://thqwipkpcblhwhaimxcd.supabase.co/rest/v1/$t?select=*&limit=0" \
+    -H "apikey: <publishable-key>" -H "Authorization: Bearer $TOK" \
+    -H "Prefer: count=exact" | grep -i content-range
+done
+```
+
+Real output on 2026-11-26:
+
+```
+medicine_catalog: content-range: */18238
+provider_directory: content-range: */3004
+prescriptions: content-range: */1
+doctor_profiles: content-range: */1
+licenses: content-range: */1
+```
+
+## Backups
+
+- Supabase dashboard → **Database → Backups** (daily on paid plans; free tier
+  has none, so take your own).
+- The APK exports its whole local database from *Settings → Backup*: a `.json`
+  file, or an AES-GCM encrypted `.rxbak` when a passphrase is set. Store that
+  file off the phone.
+- `backups/prescription-import.sql` in this repository is a one-off export used
+  during the migration; it is not a backup system.

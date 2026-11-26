@@ -1,99 +1,105 @@
 # Rx Pad (RxBN)
 
-An offline-first prescription pad for doctors, with an Android app and an
-optional online (Supabase) mode. Built with TanStack Start, React 19,
-Tailwind CSS 4 and Capacitor 6.
+A prescription pad for doctors, in three pieces that share one codebase:
 
-- **Offline Android app** (`offline/`): IndexedDB storage, bundled medicine
-  catalog, Ed25519-signed license keys, A4 PDF export, native printing.
-  Runs with no network at all.
-- **Online web app** (`src/`): the same prescription pad backed by Supabase
-  (auth, prescription history, medicine catalog, admin license issuing).
+- **Website** (`src/`) — TanStack Start + Supabase. Sign in, write prescriptions,
+  keep history, issue license keys. Live at
+  <https://ayonroy09-rxpad.royayon01.workers.dev>.
+- **Android app** (`offline/` + `android-shell/`) — Capacitor 6 shell around the
+  same pad, works with no network. Two ways in: an offline license key, or the
+  owner's master sign-in to the website.
+- **v2 pad** (`v2/`) — the newer React + Vite pad used by the offline app
+  (auto-completing clinic, logo watermark, Bangla/English UI).
+
+Both apps are meant to be run and hosted by their owner: your own Supabase
+project, your own Cloudflare Worker, your own signed APK.
+
+## Download the Android app
+
+| Release | APK | Notes |
+| --- | --- | --- |
+| [v2.0](https://github.com/ayonroy09/rxpad/releases/tag/v2.0) | `rxpad-v2.0-release.apk` | Current. versionCode 6, dual mode |
+| v1.3 | `rxpad-v1.3-release.apk` | Previous, installs only if v2.0 is not installed |
+
+The repository is private, so the Releases page and APK download need your
+GitHub sign-in. The same file is committed at
+`releases/rxpad-v2.0-release.apk` — SHA-256
+`214919d612880e4eda56fc364fea117dbe60c1b1d6b3343f97ec885e06c0ffa0`.
+Every release must be signed with the same key (SHA-256
+`69e2d61d…fe294e4`) so updates install over the old version.
+
+Installation and signing: [docs/APK.md](docs/APK.md).
 
 ## Requirements
 
-- [Bun](https://bun.sh) 1.1+
-- Node 20+ (for tooling)
-- For the Android build: JDK 17, Android SDK 34, Capacitor CLI
+- [Bun](https://bun.sh) 1.4+
+- Node 20+ for tooling (`npx wrangler`, `npx cap`)
+- Android build only: JDK 17, Android SDK 34
 
-## Setup
+## First run in five minutes
 
 ```bash
 bun install
-cp .env.example .env   # then fill in your Supabase URL and publishable key
-bun run dev            # online web app on http://localhost:8080
+cp .env.example .env    # fill VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
+bun run dev             # website on http://localhost:8080
 ```
 
-`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are required for the
-online app; use the publishable (anon) key only — row-level security protects
-the data, and the service-role key must never appear in client code.
+Open the site, sign in with your admin username and password (the login box maps
+`admin` to `admin@rx.local`). The Data Centre and License keys pages only exist
+for accounts with the `admin` role.
 
-## Building the offline Android app
+The offline app:
 
 ```bash
-# 1. Build the offline bundle (own Vite config, no Supabase, no server code)
-bun run build -- --config vite.offline.config.ts   # outputs dist-offline/
-
-# 2. Bundle the medicine catalog (kept out of git — see MEDICINE_DATA.md)
-#    place your catalog at offline/public/medicines.json before step 1
-
-# 3. Copy into the Android shell and build
-cp -r dist-offline/* android-shell/www/
-cd android-shell && npx cap copy android && ./gradlew assembleDebug
+cd v2 && bun install && bun run dev     # pad preview on http://localhost:5173
 ```
-
-Debug APK: `android-shell/android/app/build/outputs/apk/debug/`.
-Release builds need signing (see `docs/ARCHITECTURE.md`).
 
 ## Configuration
 
-All configuration is environment-based; see [.env.example](.env.example).
-Server-only secrets (`LICENSE_SIGNING_SEED`) are read in admin-gated server
-functions and never reach the client bundle.
+All configuration is environment-based ([.env.example](.env.example)):
 
-## License keys for the offline app
+| Variable | Used by | Purpose |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | website build | Supabase project URL (public) |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | website build | publishable key (public) |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Worker build | same values, baked into the Worker for SSR |
+| `VITE_ONLINE_URL` | offline build | owner sign-in link shown in the APK |
+| `LICENSE_SIGNING_SEED` | key issuing | Ed25519 seed; never in the repo or the app |
+| `RXPAD_KEYSTORE`, `RXPAD_KEYSTORE_PASSWORD` | Android release | signing keystore, build machine only |
 
-Licenses are Ed25519-signed keys bound to a device code (`RXBN-XXXX-XXXX`).
-Generate the signing key pair:
+Row-level security is the real access control. Never put the service-role key in
+the client or in a build.
 
-```bash
-bun tools/keygen.ts
-```
+## Documentation
 
-Then set the printed seed as `LICENSE_SIGNING_SEED` in the server environment
-and paste the printed public key into `offline/license-public-key.ts`.
-Admins issue keys from the online app's admin page; signing happens
-server-side only.
+- [docs/README.md](docs/README.md) — index
+- [docs/WEBSITE.md](docs/WEBSITE.md) — the online app and its admin pages
+- [docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md) — build and deploy the website
+- [docs/SUPABASE.md](docs/SUPABASE.md) — database, migrations, admin user, data
+- [docs/APK.md](docs/APK.md) — build, sign and publish the Android app
+- [docs/LICENSES.md](docs/LICENSES.md) — offline activation keys, start to finish
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — real failures and fixes
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the pieces fit together
 
-## Medicine catalog
+## Bundled data
 
-The catalog is **not** in this repository. Build it from a licensed source and
-place it at `offline/public/medicines.json`. Read [MEDICINE_DATA.md](MEDICINE_DATA.md)
-for the recommended DGHS/DGDA sources, the column mapping, and the rule
-against scraping retail sites.
-
-## Troubleshooting
-
-- **Online app shows an empty Supabase error** — `.env` is missing or the
-  publishable key was not copied; restart `bun run dev` after editing `.env`.
-- **Offline build cannot find medicines** — `offline/public/medicines.json`
-  was absent at build time; add the catalog and rebuild `dist-offline`.
-- **Android print does nothing** — known Android WebView issue; the app falls
-  back to an in-page PDF (`src/lib/rx-pdf.ts`), use "Save PDF".
-- **`This key is not valid` on license entry** — the key was signed with a
-  different seed than the public key embedded in the build; regenerate and
-  rebuild.
-- **Gradle fails on release** — `RXPAD_KEYSTORE` must be an absolute path to
-  your keystore, and `RXPAD_KEYSTORE_PASSWORD` must be set; neither file is
-  stored in this repository.
+- `offline/public/medicines.json` — 18,240 DGDA-registered products (brand,
+  generic, strength, form, manufacturer), committed so the app works offline.
+  Source notes: [MEDICINE_DATA.md](MEDICINE_DATA.md).
+- `offline/public/directory.json` — 3,004 hospitals, clinics and diagnostic
+  centres, rebuilt from `data/directory-pack.json` with
+  `bun tools/build-directory-bundle.ts` and loaded into IndexedDB on first run.
 
 ## Development
 
 ```bash
-bun run lint      # ESLint + Prettier
-bun test src      # unit tests (bun test)
+bun test src                    # main app unit tests
+cd v2 && bun test src           # pad tests
+bun run lint                    # ESLint + Prettier
 ```
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the two app modes fit
-together.
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).

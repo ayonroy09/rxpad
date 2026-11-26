@@ -1,0 +1,95 @@
+# Troubleshooting
+
+Each entry is a failure that actually happened in this project, with the cause
+and the fix. Work down the list in the order the symptoms appear.
+
+## "This page didn't load — Something went wrong" on the Worker
+
+The deployed Worker was built without the Supabase environment variables, so the
+server-side Supabase client throws during startup (`src/integrations/supabase/client.ts`).
+
+Fix: rebuild with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (plus the
+`VITE_*` copies) set, then deploy again — see
+[DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md). Check the fix:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://<worker-url>/
+```
+
+## Local dev: "[Supabase] Missing Supabase environment variables"
+
+`.env` does not exist or is empty. `bun run dev` needs
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`).
+Copy it, fill both values, restart the dev server — Vite only reads env at start.
+
+## Data Centre shows 0, or License keys says "Admins only"
+
+In order of likelihood:
+
+1. The signed-in account has no `admin` row in `user_roles` — the pages are
+   gated by `has_role`, not by the UI. Insert the row (SQL in
+   [SUPABASE.md](SUPABASE.md)).
+2. The migrations were not applied to that project, so `licenses` and the admin
+   write policies are missing. Apply `supabase/migrations/` in order.
+3. The Worker was built against a different project than the one you are
+   looking at. Check the bundle carries the expected project ref:
+
+   ```bash
+   curl -s https://<worker-url>/assets/index-<hash>.js | grep -o "<project-ref>" | head -1
+   ```
+
+Anon reads of these tables correctly return an empty range (`*/0`) because RLS
+filters them; a count of 0 without being signed in is not a bug.
+
+## The APK will not install over the old one
+
+Android refuses an update when the new APK has a lower `versionCode` or a
+different signing certificate. Compare before installing:
+
+```bash
+$ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs app-release.apk | grep SHA-256
+```
+
+The certificate must be `69e2d61d…fe294e4`. The release tagged `v4` on GitHub
+was signed with a different key (versionCode 4) — do not use it; install
+[v2.0](https://github.com/ayonroy09/rxpad/releases/tag/v2.0) instead.
+
+## "Invalid key" when activating
+
+1. The device code must match the phone showing it: `RXBN-XXXX-XXXX`, eight hex
+   characters.
+2. The seed that signed the key must be the one whose public key is embedded in
+   the APK. Compare the public key the CLI prints with
+   `offline/license-public-key.ts` — they must both read
+   `Q2W84KGYQ45P6CNMA6MPW7THSTBJZJX1Y5V4ECS01ETP6QE525QG`. If the seed was
+   rotated, the APK must be rebuilt and reinstalled.
+3. Keys signed with a throwaway test seed never verify against a production
+   build; that is expected.
+
+## Gradle release build fails on signing
+
+`RXPAD_KEYSTORE` must be an **absolute** path, and
+`RXPAD_KEYSTORE_PASSWORD` must be exported in the same shell that runs
+`./gradlew`. Relative paths resolve from the `app/` module and fail.
+
+## Medicine or clinic search finds nothing
+
+The search matches the text users actually type. In v2, `v2/src/data.ts` builds
+the searchable string from name, address, area and facility type; the earlier
+bug where "Niramoy Clinic Hospital" matched nothing was that "hospital" was not
+in the searchable text. If a facility is missing entirely, it is not in
+`offline/public/directory.json` — rebuild it with
+`bun tools/build-directory-bundle.ts`.
+
+## Printing a prescription produces nothing on Android
+
+Android's print path can fail silently, which is why the app also generates the
+PDF in-page and saves it with `RxNative.savePdfBase64`. Use the PDF button when
+the print dialog does not appear.
+
+## GitHub Releases shows the wrong file as "Latest"
+
+GitHub marks the newest release — or the one you designate — as *Latest*. An
+older upload appeared there because it was published later. Open the wrong
+release → *Edit* → tick **Set as a pre-release**, then set the correct release
+as latest. Keep one release per version and bump `versionCode` each time.

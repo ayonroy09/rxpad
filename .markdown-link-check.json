@@ -1,0 +1,10 @@
+{
+  "ignorePatterns": [
+    { "pattern": "^https://dash\\.cloudflare\\.com/" },
+    { "pattern": "^https://[a-z0-9]+\\.supabase\\.co/?$" },
+    { "pattern": "^https://github\\.com/ayonroy09/rxpad" }
+  ],
+  "timeout": "20s",
+  "retryOn429": true,
+  "aliveStatusCodes": [200, 206]
+}
