@@ -33,6 +33,9 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends BridgeActivity {
     /** Kept as a field so the offscreen print page isn't garbage-collected mid-print. */
     private WebView printView;
+    /** The in-app website dialog (showSite) and its WebView, so Back can close it. */
+    private android.app.Dialog siteDialog;
+    private WebView siteView;
     private final ExecutorService pdfExecutor = Executors.newSingleThreadExecutor();
     private volatile boolean destroyed = false;
 
@@ -73,6 +76,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onDestroy() {
         destroyed = true;
+        if (siteDialog != null) { siteDialog.dismiss(); siteDialog = null; siteView = null; }
         destroyPrintView();
         pdfExecutor.shutdown();
         super.onDestroy();
@@ -85,6 +89,11 @@ public class MainActivity extends BridgeActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (siteDialog != null) {
+                    if (siteView != null && siteView.canGoBack()) { siteView.goBack(); return; }
+                    siteDialog.dismiss();
+                    return;
+                }
                 WebView wv = getBridge().getWebView();
                 wv.evaluateJavascript("(typeof window.__rxBack === 'function' && window.__rxBack()) ? 'y' : 'n'", value -> {
                     if ("\"y\"".equals(value) || destroyed) return;
@@ -260,18 +269,26 @@ public class MainActivity extends BridgeActivity {
             return id == null ? "" : id;
         }
 
-        /** Opens a URL in the system browser; the WebView cannot open new windows itself. */
+        /** Opens a URL inside the app: a full-screen dialog WebView, not the system browser. */
         @JavascriptInterface
-        public void openExternal(String url) {
+        public void showSite(String url) {
             if (url == null || !url.startsWith("https://")) return;
             runOnUiThread(() -> {
-                try {
-                    android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url));
-                    i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(i);
-                } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "No browser found to open the link", Toast.LENGTH_LONG).show();
+                if (destroyed) return;
+                if (siteDialog != null) {
+                    if (siteView != null) siteView.loadUrl(url);
+                    return;
                 }
+                WebView wv = new WebView(MainActivity.this);
+                wv.getSettings().setJavaScriptEnabled(true);
+                wv.getSettings().setDomStorageEnabled(true);
+                wv.setWebViewClient(new WebViewClient());
+                siteDialog = new android.app.Dialog(MainActivity.this, android.R.style.Theme_NoTitleBar_Fullscreen);
+                siteDialog.setContentView(wv);
+                siteDialog.setOnDismissListener(d -> { siteDialog = null; siteView = null; });
+                siteDialog.show();
+                siteView = wv;
+                wv.loadUrl(url);
             });
         }
 

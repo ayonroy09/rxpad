@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Prescription } from "@/lib/rx-types";
 import {
@@ -55,14 +56,21 @@ function Dashboard() {
   }, []);
 
   const switchProfile = async (t: ProfileTemplate) => {
-    await activateTemplate(t);
-    const fields = { ...(t.data as Record<string, unknown>) };
-    await supabase
-      .from("doctor_profiles")
-      .update(fields as never)
-      .eq("user_id", t.user_id);
-    setActiveId(t.id);
-    setTemplates((list) => list.map((x) => ({ ...x, is_active: x.id === t.id })));
+    try {
+      await activateTemplate(t);
+      // The snapshot carries server-managed columns from save time; writing them
+      // back would make PostgREST reject the update and the switch would die.
+      const { id: _id, user_id: _uid, created_at: _ca, updated_at: _ua, ...fields } =
+        t.data as Record<string, unknown>;
+      await supabase
+        .from("doctor_profiles")
+        .update(fields as never)
+        .eq("user_id", t.user_id);
+      setActiveId(t.id);
+      setTemplates((list) => list.map((x) => ({ ...x, is_active: x.id === t.id })));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not switch profile");
+    }
   };
 
   const filteredRx = (items ?? []).filter((p) => {

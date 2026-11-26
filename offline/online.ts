@@ -1,0 +1,175 @@
+import { toEmail } from "@/lib/credentials";
+import type { DoctorProfile } from "@/lib/rx-types";
+import { getKv, setKv } from "./db";
+
+// The offline app never imports the Supabase client or server functions — owner
+// sign-in talks to the same Supabase project the website uses, over plain
+// authenticated REST with the publishable key, only when the owner asks for it.
+type EnvRecord = Record<string, string | undefined>;
+const env = ((import.meta as { env?: EnvRecord }).env ?? {}) as EnvRecord;
+const testEnv = globalThis as unknown as { __rxpadTestEnv?: EnvRecord };
+const SUPABASE_URL = String(
+  testEnv.__rxpadTestEnv?.VITE_SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? "",
+).replace(/\/$/, "");
+const SUPABASE_KEY = String(
+  testEnv.__rxpadTestEnv?.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+);
+const KV_SESSION = "owner-session";
+
+export const onlineConfigured = () => Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+export type OwnerSession = {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number; // epoch seconds
+  user_id: string;
+  email: string;
+};
+
+type AuthResponse = {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number;
+  expires_at?: number;
+  user?: { id?: string; email?: string };
+  error_description?: string;
+  msg?: string;
+  message?: string;
+};
+
+function authHeaders(session?: OwnerSession): HeadersInit {
+  const h: Record<string, string> = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
+  if (session) h.Authorization = `Bearer ${session.access_token}`;
+  return h;
+}
+
+function authError(res: AuthResponse, status: number): Error {
+  const msg = res.error_description ?? res.msg ?? res.message;
+  if (status === 400 && /invalid login credentials/i.test(msg ?? ""))
+    return new Error("Wrong username or password");
+  if (status === 400 && /email not confirmed/i.test(msg ?? ""))
+    return new Error("This login is not confirmed yet");
+  return new Error(msg || `Sign in failed (${status})`);
+}
+
+async function authPost(body: Record<string, unknown>): Promise<Response> {
+  return fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function ownerSignIn(username: string, password: string): Promise<OwnerSession> {
+  if (!onlineConfigured()) throw new Error("Online sign-in is not configured in this build");
+  const email = toEmail(username);
+  if (!email) throw new Error("Type your username first");
+  const res = await authPost({ email, password });
+  const data = (await res.json().catch(() => ({}))) as AuthResponse;
+  if (!res.ok) throw authError(data, res.status);
+  if (!data.access_token || !data.refresh_token || !data.user?.id)
+    throw new Error("Sign in failed: incomplete session from the server");
+  const session: OwnerSession = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at: data.expires_at ?? Math.floor(Date.now() / 1000) + (data.expires_in ?? 3600),
+    user_id: data.user.id,
+    email: data.user.email ?? email,
+  };
+  await setKv(KV_SESSION, session);
+  return session;
+}
+
+export async function getOwnerSession(): Promise<OwnerSession | null> {
+  return (await getKv<OwnerSession>(KV_SESSION)) ?? null;
+}
+
+/** Returns a session whose token is not about to expire, refreshing if needed. */
+export async function ensureFreshSession(): Promise<OwnerSession | null> {
+  const session = await getOwnerSession();
+  if (!session) return null;
+  const fresh = session.expires_at > Math.floor(Date.now() / 1000) + 60;
+  if (fresh) return session;
+  const res = await authPost({ refresh_token: session.refresh_token });
+  const data = (await res.json().catch(() => ({}))) as AuthResponse;
+  if (!res.ok || !data.access_token || !data.refresh_token) {
+    await setKv(KV_SESSION, null);
+    return null;
+  }
+  const next: OwnerSession = {
+    ...session,
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at: data.expires_at ?? Math.floor(Date.now() / 1000) + (data.expires_in ?? 3600),
+  };
+  await setKv(KV_SESSION, next);
+  return next;
+}
+
+export async function ownerSignOut(): Promise<void> {
+  const session = await getOwnerSession();
+  if (session) {
+    // Best effort: the token dies server-side; clearing the local record is what matters.
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      method: "POST",
+      headers: authHeaders(session),
+      body: JSON.stringify({}),
+    }).catch(() => {});
+  }
+  await setKv(KV_SESSION, null);
+}
+
+async function restGet<T>(session: OwnerSession, table: string, query: string): Promise<T[]> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
+    headers: { ...authHeaders(session), Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`Could not read ${table} (${res.status})`);
+  return (await res.json()) as T[];
+}
+
+export type PullResult = { activated: boolean; profile: boolean };
+
+/**
+ * The point of owner sign-in: authorize this device to pull its data.
+ * 1. The license key for this device, recorded when it was issued — the app
+ *    activates itself with it (verified offline, Ed25519).
+ * 2. The owner's clinic/doctor profile (watermark included), saved locally.
+ */
+export async function pullOwnerData(
+  device: string,
+  activate: (device: string, key: string) => Promise<unknown>,
+): Promise<PullResult> {
+  const session = await ensureFreshSession();
+  if (!session) throw new Error("Not signed in");
+
+  const rows = await restGet<{ license_key: string; plan: string }>(
+    session,
+    "licenses",
+    `select=license_key,plan&device_code=eq.${encodeURIComponent(device)}&order=issued_at.desc`,
+  );
+  const key = rows.find((r) => r.plan === "admin") ?? rows[0];
+  let activated = false;
+  if (key?.license_key) {
+    // An expired or mismatched key must not block the profile pull.
+    try {
+      await activate(device, key.license_key);
+      activated = true;
+    } catch {}
+  }
+
+  const profiles = await restGet<Partial<DoctorProfile>>(
+    session,
+    "doctor_profiles",
+    `select=*&user_id=eq.${encodeURIComponent(session.user_id)}&order=updated_at.desc&limit=1`,
+  );
+  const remote = profiles[0];
+  let savedProfile = false;
+  if (remote) {
+    const local = ((await getKv<Partial<DoctorProfile>>("doctor")) ?? {}) as DoctorProfile;
+    // Server fields win; anything the server row leaves blank keeps its local value.
+    const merged: DoctorProfile = { ...local, ...remote, user_id: local.user_id ?? session.user_id };
+    await setKv("doctor", merged);
+    savedProfile = true;
+  }
+  return { activated, profile: savedProfile };
+}

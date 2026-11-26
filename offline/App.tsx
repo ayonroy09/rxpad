@@ -17,6 +17,9 @@ import {
   Pencil,
   Search,
   FileDown,
+  LogIn,
+  RefreshCw,
+  CheckCircle2,
 } from "lucide-react";
 import { AdvicePickerCore } from "@/components/AdvicePickerCore";
 import { PrescriptionPad } from "@/components/PrescriptionPad";
@@ -35,7 +38,8 @@ import {
   type OfflineMedicine,
 } from "./db";
 import { activate, checkStoredLicense, deactivate, deviceLabel, getDeviceHex } from "./licensing";
-import { ONLINE_URL, openUrl, printPage, saveTextFile } from "./native";
+import { ONLINE_URL, openSite, printPage, saveTextFile } from "./native";
+import { getOwnerSession, ownerSignIn, ownerSignOut, pullOwnerData, onlineConfigured, type OwnerSession } from "./online";
 import { savePrescriptionPdf } from "@/lib/rx-pdf";
 import { transliterate } from "@/lib/bengali-translit";
 import { encryptBackup, decryptBackup } from "@/lib/backup-crypto";
@@ -54,6 +58,10 @@ const btn =
   "inline-flex items-center justify-center gap-2 rounded-md border bg-card px-3 py-2 text-sm hover:bg-accent";
 const primary =
   "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50";
+const secondary =
+  "inline-flex items-center justify-center gap-2 rounded-md border bg-secondary px-3 py-2 text-sm hover:bg-accent disabled:opacity-50";
+const ghost =
+  "inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50";
 
 export function App() {
   const [device, setDevice] = useState("");
@@ -131,16 +139,15 @@ export function App() {
           </button>
           <nav className="flex items-center gap-1 text-sm">
             {license.plan === "admin" ? (
-              <a
-                href={ONLINE_URL}
+              <button
+                type="button"
                 className={btn}
-                onClick={(event) => {
-                  event.preventDefault();
-                  if (allowLeave()) openUrl(ONLINE_URL);
+                onClick={() => {
+                  if (allowLeave()) openSite(ONLINE_URL);
                 }}
               >
                 <Globe className="h-4 w-4" /> Online
-              </a>
+              </button>
             ) : null}
             <button type="button" className={btn} onClick={() => navigate({ name: "list" })}>
               <Users className="h-4 w-4" />
@@ -179,6 +186,7 @@ export function App() {
             setDirty={setDirty}
             license={license}
             device={device}
+            setLicense={setLicense}
             onLogout={async () => {
               await deactivate();
               setLicense(null);
@@ -263,19 +271,166 @@ function Activation({
         >
           <KeyRound className="h-4 w-4" /> {busy ? "Checking…" : "Activate"}
         </button>
-        <div className="border-t pt-4 text-center">
-          {ONLINE_URL ? (
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-              onClick={() => openUrl(ONLINE_URL)}
-            >
-              <Globe className="h-4 w-4" /> Owner: sign in online
-            </button>
-          ) : null}
-        </div>
+        <OwnerSignIn
+          device={device}
+          compact
+          onActivated={(l) => {
+            onDone(l);
+          }}
+        />
       </div>
     </div>
+  );
+}
+
+/** In-app owner sign-in: authorizes this device to pull its key and template — no browser. */
+export function OwnerSignIn({
+  device,
+  compact,
+  onActivated,
+}: {
+  device: string;
+  compact?: boolean;
+  onActivated?: (l: LicenseInfo) => void;
+}) {
+  const [user, setUser] = useState("");
+  const [pass, setPass] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [session, setSession] = useState<OwnerSession | null>(null);
+  const [pulled, setPulled] = useState<string>("");
+
+  useEffect(() => {
+    getOwnerSession().then(setSession);
+  }, []);
+
+  const pull = async () => {
+    const r = await pullOwnerData(device, activate);
+    const parts = [
+      r.activated ? "license activated" : null,
+      r.profile ? "clinic & doctor details pulled" : null,
+    ].filter(Boolean);
+    setPulled(parts.length ? parts.join(" · ") : "Nothing new on the server");
+    if (r.activated) {
+      const l = await checkStoredLicense(device);
+      if (l.info) onActivated?.(l.info);
+    }
+    if (r.profile) window.dispatchEvent(new Event("rxpad:profile-updated"));
+  };
+
+  if (!onlineConfigured()) {
+    return compact ? null : (
+      <p className="text-sm text-muted-foreground">
+        Online sign-in is not configured in this build. Activate with a license key instead.
+      </p>
+    );
+  }
+
+  if (session) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center gap-2 rounded-md bg-muted/50 p-3">
+          <CheckCircle2 className="h-4 w-4 text-accent" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{session.email}</p>
+            {pulled ? <p className="text-xs text-muted-foreground">{pulled}</p> : null}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={`${secondary} flex-1`}
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await pull();
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Pull failed");
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />
+            {busy ? "Pulling…" : "Pull my data"}
+          </button>
+          <button
+            type="button"
+            className={ghost}
+            disabled={busy}
+            onClick={async () => {
+              await ownerSignOut();
+              setSession(null);
+              setPulled("");
+            }}
+          >
+            Sign out
+          </button>
+        </div>
+        {ONLINE_URL ? (
+          <button type="button" className={`${ghost} w-full`} onClick={() => openSite(ONLINE_URL)}>
+            <Globe className="h-4 w-4" /> Open the admin website (in app)
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        setBusy(true);
+        try {
+          const s = await ownerSignIn(user, pass);
+          setSession(s);
+          toast.success("Signed in");
+          try {
+            await pull();
+          } catch (pullError) {
+            toast.warning(
+              pullError instanceof Error ? pullError.message : "Signed in, but the pull failed",
+            );
+          }
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : "Sign in failed");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <p className="text-sm text-muted-foreground">
+        Owner? Sign in once and this app pulls its license key and your clinic details by itself —
+        no browser, no copying keys.
+      </p>
+      <label className="block text-sm font-medium">
+        Username
+        <input
+          value={user}
+          onChange={(e) => setUser(e.target.value)}
+          autoCapitalize="none"
+          autoComplete="username"
+          className={`${input} mt-1`}
+          placeholder="e.g. admin"
+        />
+      </label>
+      <label className="block text-sm font-medium">
+        Password
+        <input
+          type="password"
+          value={pass}
+          onChange={(e) => setPass(e.target.value)}
+          autoComplete="current-password"
+          className={`${input} mt-1`}
+          placeholder="Your owner password"
+        />
+      </label>
+      <button type="submit" disabled={busy || !user.trim() || !pass} className={`${primary} w-full`}>
+        <LogIn className="h-4 w-4" /> {busy ? "Signing in…" : "Sign in & pull my data"}
+      </button>
+    </form>
   );
 }
 
@@ -824,11 +979,13 @@ function SettingsPage({
   device,
   onLogout,
   setDirty,
+  setLicense,
 }: {
   license: LicenseInfo;
   device: string;
   onLogout: () => void;
   setDirty: (dirty: boolean) => void;
+  setLicense: (l: LicenseInfo) => void;
 }) {
   const [doc, setDoc] = useState<DoctorProfile | null>(null);
   const [backupPass, setBackupPass] = useState("");
@@ -956,6 +1113,12 @@ function SettingsPage({
   };
   return (
     <div className="space-y-4">
+      {license.plan === "admin" ? (
+        <section className="rounded-lg border bg-card p-4">
+          <h2 className="font-semibold">Owner account</h2>
+          <OwnerSignIn device={device} onActivated={(l) => setLicense(l)} />
+        </section>
+      ) : null}
       <section className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2">
         <h2 className="font-semibold sm:col-span-2">Doctor</h2>
         {f("Name — English", "name_en")}
@@ -1107,16 +1270,15 @@ function SettingsPage({
           {license.expiresOn ?? "Lifetime"}
         </div>
         {license.plan === "admin" ? (
-          <a
-            href={ONLINE_URL}
+          <button
+            type="button"
             className={btn}
-            onClick={(event) => {
-              event.preventDefault();
-              openUrl(ONLINE_URL);
+            onClick={() => {
+              openSite(ONLINE_URL);
             }}
           >
             <Globe className="h-4 w-4" /> Open online version
-          </a>
+          </button>
         ) : null}
         <button
           type="button"

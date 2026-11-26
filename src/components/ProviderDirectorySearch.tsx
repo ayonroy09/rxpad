@@ -39,7 +39,8 @@ export function ProviderDirectorySearch({
       let failed = false;
       try {
         data = (await lookup({ data: { term: safe, type } })) as ProviderDirectoryItem[];
-      } catch {
+      } catch (err) {
+        console.warn("[directory] search failed", err);
         failed = true;
       }
 
@@ -93,8 +94,7 @@ export function ProviderDirectorySearch({
 
       {query.trim().length >= 2 ? (
         <div className="overflow-hidden rounded-md border">
-          {hits.length ? (
-            hits.map((hit) => (
+          {hits.length ? (            hits.map((hit) => (
               <button
                 type="button"
                 key={hit.id}
@@ -136,7 +136,7 @@ export function ProviderDirectorySearch({
               {loading
                 ? "Searching…"
                 : unavailable
-                  ? "The directory migration or data feed is not connected yet. Manual settings below still work."
+                  ? "Search could not reach the directory — your sign-in may have expired. Sign in again, then retry. Manual settings below still work."
                   : "No directory match. Try a different spelling or enter the profile manually below."}
             </div>
           )}

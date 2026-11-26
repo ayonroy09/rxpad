@@ -48,12 +48,16 @@ export function hardwareSeed(): string {
 // building; the offline app works with no network and treats this as secondary.
 export const ONLINE_URL = import.meta.env.VITE_ONLINE_URL ?? "";
 
-// The Android WebView cannot open a new window, so window.open() is a silent
-// no-op there — the bridge hands the URL to the system browser instead.
-export function openUrl(url: string): void {
-  const b = bridge();
-  if (b?.openExternal) {
-    b.openExternal(url);
+type AndroidSiteBridge = AndroidBridge & { showSite?: (url: string) => void };
+
+// Opens the owner website inside the app: a full-screen native dialog WebView
+// on Android (added in MainActivity.showSite), a new tab in a plain browser.
+// Sign-in and data pull happen in the app itself; this viewer is only for
+// browsing the admin site without leaving Rx Pad.
+export function openSite(url: string): void {
+  const b = bridge() as AndroidSiteBridge | undefined;
+  if (b?.showSite) {
+    b.showSite(url);
     return;
   }
   window.open(url, "_blank", "noopener");
