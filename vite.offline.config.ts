@@ -1,13 +1,45 @@
 // Standalone offline build for the Android app (no server, no database).
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
+import fs from "node:fs";
+
+// offline/index.html in this workspace is a stale build artifact (it points at
+// a pre-built bundle instead of the source), so the real entry main.tsx is fed
+// to rollup directly and the dist HTML is written after the build.
+function offlineIndexHtml(): Plugin {
+  let js = "";
+  let css = "";
+  return {
+    name: "offline-index-html",
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (file.type === "chunk" && file.isEntry) {
+          js = file.fileName;
+          css = [...(file.viteMetadata?.importedCss ?? [])][0] ?? "";
+        }
+      }
+    },
+    closeBundle() {
+      const out = path.resolve(import.meta.dirname, "dist-offline");
+      if (!js || !css) throw new Error("offline build: entry JS/CSS not found in bundle");
+      fs.writeFileSync(
+        path.join(out, "index.html"),
+        `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />\n    <title>Rx Pad</title>\n    <link rel="stylesheet" crossorigin href="./${css}" />\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" crossorigin src="./${js}"></script>\n  </body>\n</html>\n`,
+      );
+    },
+  };
+}
 
 export default defineConfig({
   root: path.resolve(import.meta.dirname, "offline"),
   base: "./",
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), offlineIndexHtml()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
-  build: { outDir: path.resolve(import.meta.dirname, "dist-offline"), emptyOutDir: true },
+  build: {
+    outDir: path.resolve(import.meta.dirname, "dist-offline"),
+    emptyOutDir: true,
+    rollupOptions: { input: path.resolve(import.meta.dirname, "offline/main.tsx") },
+  },
 });

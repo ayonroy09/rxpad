@@ -4,6 +4,7 @@ type AndroidBridge = {
   printHtml?: (html: string, name: string) => void;
   saveFile?: (name: string, text: string) => string;
   deviceSeed?: () => string;
+  openExternal?: (url: string) => void;
 };
 const bridge = (): AndroidBridge | undefined =>
   (window as unknown as { RxNative?: AndroidBridge }).RxNative;
@@ -46,3 +47,14 @@ export function hardwareSeed(): string {
 // Optional owner-only web sign-in. Set VITE_ONLINE_URL in the environment when
 // building; the offline app works with no network and treats this as secondary.
 export const ONLINE_URL = import.meta.env.VITE_ONLINE_URL ?? "";
+
+// The Android WebView cannot open a new window, so window.open() is a silent
+// no-op there — the bridge hands the URL to the system browser instead.
+export function openUrl(url: string): void {
+  const b = bridge();
+  if (b?.openExternal) {
+    b.openExternal(url);
+    return;
+  }
+  window.open(url, "_blank", "noopener");
+}

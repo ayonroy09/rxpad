@@ -35,7 +35,7 @@ import {
   type OfflineMedicine,
 } from "./db";
 import { activate, checkStoredLicense, deactivate, deviceLabel, getDeviceHex } from "./licensing";
-import { ONLINE_URL, printPage, saveTextFile } from "./native";
+import { ONLINE_URL, openUrl, printPage, saveTextFile } from "./native";
 import { savePrescriptionPdf } from "@/lib/rx-pdf";
 import { transliterate } from "@/lib/bengali-translit";
 import { encryptBackup, decryptBackup } from "@/lib/backup-crypto";
@@ -135,7 +135,8 @@ export function App() {
                 href={ONLINE_URL}
                 className={btn}
                 onClick={(event) => {
-                  if (!allowLeave()) event.preventDefault();
+                  event.preventDefault();
+                  if (allowLeave()) openUrl(ONLINE_URL);
                 }}
               >
                 <Globe className="h-4 w-4" /> Online
@@ -267,7 +268,7 @@ function Activation({
             <button
               type="button"
               className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-              onClick={() => window.open(ONLINE_URL, "_blank", "noopener")}
+              onClick={() => openUrl(ONLINE_URL)}
             >
               <Globe className="h-4 w-4" /> Owner: sign in online
             </button>
@@ -1106,7 +1107,14 @@ function SettingsPage({
           {license.expiresOn ?? "Lifetime"}
         </div>
         {license.plan === "admin" ? (
-          <a href={ONLINE_URL} className={btn}>
+          <a
+            href={ONLINE_URL}
+            className={btn}
+            onClick={(event) => {
+              event.preventDefault();
+              openUrl(ONLINE_URL);
+            }}
+          >
             <Globe className="h-4 w-4" /> Open online version
           </a>
         ) : null}

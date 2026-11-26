@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { openUrl } from "../native";
 import { readFileSync } from "node:fs";
 import "./fake-idb-setup";
 // Dexie snapshots the IndexedDB handle when its module evaluates, so the db
@@ -25,5 +26,41 @@ describe("loadBundledDirectory", () => {
   test("is idempotent: a second load does not duplicate rows", async () => {
     await loadBundledDirectory();
     expect(await db.directory.count()).toBe(3004);
+  });
+});
+
+describe("openUrl (owner sign-in online button)", () => {
+  const w = globalThis as unknown as { window?: unknown };
+  const original = w.window;
+  const restore = () => {
+    if (original === undefined) delete w.window;
+    else w.window = original;
+  };
+
+  test("routes through the Android bridge — window.open is a silent no-op in the WebView", () => {
+    const calls: string[] = [];
+    w.window = {
+      RxNative: { openExternal: (url: string) => void calls.push(`bridge:${url}`) },
+      open: () => { throw new Error("window.open used despite the bridge being present"); },
+    };
+    try {
+      openUrl("https://example.com/auth");
+      expect(calls).toEqual(["bridge:https://example.com/auth"]);
+    } finally {
+      restore();
+    }
+  });
+
+  test("falls back to window.open outside Android", () => {
+    const calls: string[] = [];
+    w.window = {
+      open: (url: string) => { calls.push(url); return {}; },
+    };
+    try {
+      openUrl("https://example.com/auth");
+      expect(calls).toEqual(["https://example.com/auth"]);
+    } finally {
+      restore();
+    }
   });
 });

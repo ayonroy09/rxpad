@@ -31,14 +31,20 @@ update and it cannot verify keys issued today.
 
 Prerequisites: JDK 17, Android SDK 34 (`ANDROID_HOME`), Bun, and the keystore.
 
-1. Build the pad bundle:
+1. Build the pad bundle (the online sign-in URL must be set or the
+   "Owner: sign in online" button renders dead — `ONLINE_URL` is baked in at
+   build time):
 
 ```bash
-bunx vite build --config vite.offline.config.ts
+VITE_ONLINE_URL=https://ayonroy09-rxpad.royayon01.workers.dev/auth \
+  bunx vite build --config vite.offline.config.ts
 ```
 
 This writes `dist-offline/` (4.5 MB: `index.html`, `assets/`, `medicines.json`,
-`directory.json`). Real output ends with `✓ built in 943ms`.
+`directory.json`). Real output ends with `✓ built in 943ms`. The config reads
+`offline/main.tsx` directly and generates `dist-offline/index.html` itself; the
+`offline/index.html` in the working tree may be a stale build artifact and is
+deliberately not used.
 
 2. Copy it into the shell and sync Capacitor:
 

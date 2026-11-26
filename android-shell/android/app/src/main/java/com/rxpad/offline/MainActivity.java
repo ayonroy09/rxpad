@@ -260,6 +260,21 @@ public class MainActivity extends BridgeActivity {
             return id == null ? "" : id;
         }
 
+        /** Opens a URL in the system browser; the WebView cannot open new windows itself. */
+        @JavascriptInterface
+        public void openExternal(String url) {
+            if (url == null || !url.startsWith("https://")) return;
+            runOnUiThread(() -> {
+                try {
+                    android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url));
+                    i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "No browser found to open the link", Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
         @JavascriptInterface
         public String saveFile(String rawName, String text) {
             try {
