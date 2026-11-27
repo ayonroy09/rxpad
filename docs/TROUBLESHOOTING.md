@@ -72,6 +72,24 @@ was signed with a different key (versionCode 4) — do not use it; install
 `RXPAD_KEYSTORE_PASSWORD` must be exported in the same shell that runs
 `./gradlew`. Relative paths resolve from the `app/` module and fail.
 
+## "Online sign-in is not configured in this build" (APK)
+
+The offline bundle is built without its Supabase settings. `offline/online.ts`
+needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` at build time —
+`VITE_ONLINE_URL` alone only fixes the dead "Online" button. Build with all
+three (see [APK.md](APK.md)) and check the bundle before packaging:
+
+```bash
+grep -c thqwipkpcblhwhaimxcd dist-offline/assets/main-*.js   # expected: 1
+```
+
+## The pad goes blank when opening New prescription
+
+`crypto.randomUUID` does not exist in Android WebViews older than 92 or on a
+plain-http page, and the editor used to call it while rendering, so the whole
+screen unmounted. `src/lib/uid.ts` now falls back to `getRandomValues` and then
+to Math.random; `offline/__tests__/db.test.ts` ("record ids") pins it.
+
 ## Medicine or clinic search finds nothing
 
 The search matches the text users actually type. In v2, `v2/src/data.ts` builds

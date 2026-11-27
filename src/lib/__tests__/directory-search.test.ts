@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { buildPhraseFilter, buildWordFilter } from "../directory-search";
+import { clinicFieldsFromDirectory, matchesDirectoryRow } from "../clinic-apply";
+import type { DoctorProfile } from "../rx-types";
 
 describe("buildWordFilter", () => {
   test("every word must match, in any column", () => {
@@ -30,5 +32,49 @@ describe("buildWordFilter", () => {
 
   test("empty term falls back to the phrase filter", () => {
     expect(buildWordFilter("   ", "clinic")).toBe(buildPhraseFilter("   ", "clinic"));
+  });
+});
+
+describe("offline directory apply", () => {
+  const base = {
+    user_id: "u1",
+    clinic_name_en: "Old Clinic",
+    chamber_name_bn: "পুরনো চেম্বার",
+    clinic_address_en: "Old address",
+    chamber_address_bn: "পুরনো ঠিকানা",
+    chamber_mobile: "01710000000",
+    appointment_phone: "01710000000",
+  } as unknown as DoctorProfile;
+
+  test("matches every word in any order", () => {
+    const row = { name: "Niramoy Clinic Hospital", address: "Mirpur, Dhaka" };
+    expect(matchesDirectoryRow(row, "niramoy hospital")).toBe(true);
+    expect(matchesDirectoryRow(row, "hospital mirpur dhaka")).toBe(true);
+    expect(matchesDirectoryRow(row, "niramoy sylhet")).toBe(false);
+    expect(matchesDirectoryRow(row, "   ")).toBe(false);
+  });
+
+  test("a picked clinic fills English fields and writes Bangla by sound", () => {
+    const fields = clinicFieldsFromDirectory(base, {
+      name: "Niramoy Clinic",
+      address: "Mirpur 12, Dhaka",
+      phone: "01711000000",
+    });
+    expect(fields.clinic_name_en).toBe("Niramoy Clinic");
+    expect(fields.clinic_address_en).toBe("Mirpur 12, Dhaka");
+    expect(fields.chamber_mobile).toBe("01711000000");
+    expect(fields.appointment_phone).toBe("01711000000");
+    // Bangla is transliterated, never a copy of the English text.
+    expect(fields.chamber_name_bn).not.toBe("");
+    expect(fields.chamber_name_bn).not.toBe("Niramoy Clinic");
+    expect(fields.chamber_name_bn).toMatch(/[\u0980-\u09FF]/);
+    expect(fields.chamber_address_bn).toMatch(/[\u0980-\u09FF]/);
+  });
+
+  test("a row with no address or phone keeps what the doctor already typed", () => {
+    const fields = clinicFieldsFromDirectory(base, { name: "Popular Diagnostic" });
+    expect(fields.clinic_name_en).toBe("Popular Diagnostic");
+    expect(fields.clinic_address_en).toBe("Old address");
+    expect(fields.chamber_mobile).toBe("01710000000");
   });
 });

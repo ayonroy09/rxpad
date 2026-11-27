@@ -11,7 +11,8 @@ one codebase:
 - **Android app** (`offline/` + `android-shell/`) — Capacitor 6 shell around the
   same pad, works with no network. One sign-in with a clinic account licenses
   the phone and pulls your clinic template; a license key is the offline
-  fallback.
+  fallback. Settings searches the bundled 3,004-row clinic and hospital
+  directory and fills the English fields plus the Bangla by sound.
 - **v2 pad** (`v2/`) — the newer React + Vite pad used by the offline app
   (auto-completing clinic, logo watermark, Bangla/English UI).
 
@@ -45,15 +46,16 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 | Release | APK | Notes |
 | --- | --- | --- |
-| [v2.8](https://github.com/ayonroy09/rxpad/releases/tag/v2.8) | `rxpad-v2.8-release.apk` | Current. versionCode 14 — sign-in licences the phone, clinic template syncs, prescriptions/uploads sync both ways |
-| [v2.7](https://github.com/ayonroy09/rxpad/releases/tag/v2.7) | `rxpad-v2.7-release.apk` | Previous. versionCode 13 |
+| [v2.9](https://github.com/ayonroy09/rxpad/releases/tag/v2.9) | `rxpad-v2.9-release.apk` | Current. versionCode 15 — offline Settings searches the bundled clinic directory and fills Bangla; the pad no longer dies on phones without `crypto.randomUUID` |
+| [v2.8](https://github.com/ayonroy09/rxpad/releases/tag/v2.8) | `rxpad-v2.8-release.apk` | Previous. versionCode 14 — sign-in licences the phone, clinic template syncs |
+| [v2.7](https://github.com/ayonroy09/rxpad/releases/tag/v2.7) | `rxpad-v2.7-release.apk` | versionCode 13 |
 | v2.6 and older | `releases/` in the repo | Previous builds |
 
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
-`releases/rxpad-v2.8-release.apk` — SHA-256
-`0819a99739af8249017059e110b3b5c46af555f094db43eff7e127eb2c03f94b`
-(6,017,250 bytes).
+`releases/rxpad-v2.9-release.apk` — SHA-256
+`53714e3e0113532585483bea69a71315679dc820881dc32d21b99ec6b89ad9b9`
+(4,891,784 bytes).
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 

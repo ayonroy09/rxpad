@@ -27,6 +27,7 @@ import { WATERMARK_OPTIONS } from "@/components/RxWatermark";
 import { generatePatientId } from "@/lib/patient-id";
 import type { DoctorProfile, Medicine, Prescription } from "@/lib/rx-types";
 import type { LicenseInfo } from "@/lib/license";
+import { uid } from "@/lib/uid";
 import {
   db,
   loadDoctor,
@@ -35,6 +36,8 @@ import {
   importBackup,
   loadMedicines,
   searchMedicineList,
+  searchDirectory,
+  type DirectoryEntry,
   type OfflineMedicine,
 } from "./db";
 import { activate, checkStoredLicense, deactivate, deviceLabel, getDeviceHex } from "./licensing";
@@ -43,6 +46,7 @@ import { getOwnerSession, ownerSignIn, ownerSignOut, pullOwnerData, onlineConfig
 import { describeSync, markPrescriptionDeleted, syncAll } from "./sync";
 import { savePrescriptionPdf } from "@/lib/rx-pdf";
 import { transliterate } from "@/lib/bengali-translit";
+import { clinicFieldsFromDirectory } from "@/lib/clinic-apply";
 import { encryptBackup, decryptBackup } from "@/lib/backup-crypto";
 import { importDirectoryPack, loadBundledDirectory } from "./db";
 import { LICENSE_PUBLIC_KEY } from "./license-public-key";
@@ -150,15 +154,30 @@ export function App() {
                 <Globe className="h-4 w-4" /> Online
               </button>
             ) : null}
-            <button type="button" className={btn} onClick={() => navigate({ name: "list" })}>
+            <button
+              type="button"
+              aria-label="Patients"
+              className={btn}
+              onClick={() => navigate({ name: "list" })}
+            >
               <Users className="h-4 w-4" />
               <span className="hidden sm:inline">Patients</span>
             </button>
-            <button type="button" className={btn} onClick={() => navigate({ name: "edit" })}>
+            <button
+              type="button"
+              aria-label="New prescription"
+              className={btn}
+              onClick={() => navigate({ name: "edit" })}
+            >
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">New</span>
             </button>
-            <button type="button" className={btn} onClick={() => navigate({ name: "settings" })}>
+            <button
+              type="button"
+              aria-label="Settings"
+              className={btn}
+              onClick={() => navigate({ name: "settings" })}
+            >
               <Settings className="h-4 w-4" />
               <span className="hidden sm:inline">Settings</span>
             </button>
@@ -521,9 +540,9 @@ function PatientList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: (
 type LocalMedicine = Medicine & { _uid: string };
 type LocalPrescription = Omit<Prescription, "medicines"> & { medicines: LocalMedicine[] };
 const localMedicines = (rows: Medicine[]): LocalMedicine[] =>
-  rows.map((m) => ({ ...m, _uid: crypto.randomUUID() }));
+  rows.map((m) => ({ ...m, _uid: uid() }));
 const emptyMed = (): LocalMedicine => ({
-  _uid: crypto.randomUUID(),
+  _uid: uid(),
   name: "",
   generic_name: "",
   manufacturer: "",
@@ -635,7 +654,7 @@ function RxEditor({
 }) {
   const [doctor, setDoctor] = useState<DoctorProfile | null>(null);
   const [rx, setRx] = useState<LocalPrescription>(() => ({
-    id: crypto.randomUUID(),
+    id: uid(),
     user_id: "local",
     patient_name: "",
     age: "",
@@ -1003,6 +1022,113 @@ function RxView({ id, go }: { id: string; go: (v: View) => void }) {
   );
 }
 
+function DirectoryPicker({
+  count,
+  onPick,
+}: {
+  count: number | null;
+  onPick: (row: DirectoryEntry) => void;
+}) {
+  const [term, setTerm] = useState("");
+  const [rows, setRows] = useState<DirectoryEntry[]>([]);
+  const [open, setOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const boxRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const q = term.trim();
+    if (!q) {
+      setRows([]);
+      setOpen(false);
+      return;
+    }
+    let live = true;
+    setSearching(true);
+    searchDirectory(q, 8)
+      .then((found) => {
+        if (!live) return;
+        setRows(found);
+        setOpen(true);
+        setSearching(false);
+      })
+      .catch(() => {
+        if (!live) return;
+        setRows([]);
+        setSearching(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [term]);
+  const close = () => {
+    setTerm("");
+    setRows([]);
+    setOpen(false);
+    boxRef.current?.focus();
+  };
+  return (
+    <div className="rounded-md border bg-muted/30 p-3 sm:col-span-2">
+      <label className="block text-sm">
+        Find your clinic or hospital in the directory
+        {count ? ` (${count.toLocaleString()} listed)` : ""}
+        <div className="relative mt-1">
+          <input
+            ref={boxRef}
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") close();
+            }}
+            placeholder="e.g. Niramoy Clinic"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="directory-results"
+            aria-autocomplete="list"
+            className={input}
+          />
+          {searching ? (
+            <span className="absolute right-3 top-2.5 text-xs text-muted-foreground">Searching…</span>
+          ) : null}
+          {open ? (
+            <ul
+              id="directory-results"
+              role="listbox"
+              className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border bg-card shadow-lg"
+            >
+              {rows.length ? (
+                rows.map((row) => (
+                  <li key={row.id} role="option" aria-selected={false}>
+                    <button
+                      type="button"
+                      className="flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-muted"
+                      onClick={() => {
+                        onPick(row);
+                        close();
+                      }}
+                    >
+                      <span className="font-medium">{row.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {[row.kind, row.address].filter(Boolean).join(" · ")}
+                      </span>
+                    </button>
+                  </li>
+                ))
+              ) : (
+                <li className="px-3 py-2 text-sm text-muted-foreground">
+                  No clinic or hospital matches that name.
+                </li>
+              )}
+            </ul>
+          ) : null}
+        </div>
+      </label>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Picking one fills the English name, address and phone and writes the Bangla by sound. Edit
+        anything afterwards.
+      </p>
+    </div>
+  );
+}
+
 function SettingsPage({
   license,
   device,
@@ -1171,6 +1297,14 @@ function SettingsPage({
       </section>
       <section className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2">
         <h2 className="font-semibold sm:col-span-2">Clinic & footer</h2>
+        <DirectoryPicker
+          count={directoryCount}
+          onPick={(row) => {
+            setDirty(true);
+            setDoc((d) => (d ? { ...d, ...clinicFieldsFromDirectory(d, row) } : d));
+            toast.success(`${row.name} applied — Bangla filled from English`);
+          }}
+        />
         {f("Clinic name — Bangla", "chamber_name_bn", { bn: true })}
         {f("Clinic name — English", "clinic_name_en")}
         {f("Tagline — Bangla", "clinic_tagline_bn", { bn: true })}

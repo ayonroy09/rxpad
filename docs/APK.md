@@ -7,18 +7,24 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `2.8`, versionCode `14` |
-| File | `releases/rxpad-v2.8-release.apk` |
-| SHA-256 | `0819a99739af8249017059e110b3b5c46af555f094db43eff7e127eb2c03f94b` |
+| Version | versionName `2.9`, versionCode `15` |
+| File | `releases/rxpad-v2.9-release.apk` |
+| SHA-256 | `53714e3e0113532585483bea69a71315679dc820881dc32d21b99ec6b89ad9b9` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v2.8> (sign in to GitHub — the
-repository is private), download `rxpad-v2.8-release.apk`, and open it. Allow
+<https://github.com/ayonroy09/rxpad/releases/tag/v2.9> (sign in to GitHub — the
+repository is private), download `rxpad-v2.9-release.apk`, and open it. Allow
 "install unknown apps" for the browser when Android asks.
+
+What changed in 2.9 (versionCode 15): Settings has a **Find your clinic or
+hospital in the directory** box that searches the 3,004-row bundled directory
+and fills the clinic name, address and phone plus the Bangla by sound; the
+prescription editor no longer fails on devices without `crypto.randomUUID`
+(Android WebView below 92), which used to blank the whole screen.
 
 The first screen is **Sign in to Rx Pad**. Type the clinic account's username
 and password (the same account as the website): this signs in, licenses the
@@ -34,17 +40,27 @@ update and it cannot verify keys issued today.
 
 Prerequisites: JDK 17, Android SDK 34 (`ANDROID_HOME`), Bun, and the keystore.
 
-1. Build the pad bundle (the online sign-in URL must be set or the
-   "Owner: sign in online" button renders dead — `ONLINE_URL` is baked in at
-   build time):
+1. Build the pad bundle. Both the online sign-in URL **and** the Supabase URL
+   and publishable key must be set: without the URL the "Owner: sign in online"
+   button renders dead, and without the Supabase pair the sign-in form renders
+   but every attempt says "Online sign-in is not configured in this build". All
+   three are baked in at build time.
 
 ```bash
+VITE_SUPABASE_URL=https://thqwipkpcblhwhaimxcd.supabase.co \
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_... \
 VITE_ONLINE_URL=https://ayonroy09-rxpad.royayon01.workers.dev/auth \
   bunx vite build --config vite.offline.config.ts
 ```
 
 This writes `dist-offline/` (4.5 MB: `index.html`, `assets/`, `medicines.json`,
-`directory.json`). Real output ends with `✓ built in 943ms`. The config reads
+`directory.json`). Real output ends with `✓ built in 943ms`. Before copying it
+into the shell, check the settings really landed in the bundle — this catches
+the "form renders but sign-in is not configured" build:
+
+```bash
+grep -c thqwipkpcblhwhaimxcd dist-offline/assets/main-*.js   # expected: 1
+``` The config reads
 `offline/main.tsx` directly and generates `dist-offline/index.html` itself; the
 `offline/index.html` in the working tree may be a stale build artifact and is
 deliberately not used.
@@ -82,10 +98,10 @@ $SDK/aapt dump badging app-release.apk | head -1
 $SDK/apksigner verify --print-certs app-release.apk | grep SHA-256
 ```
 
-Real output for the published 2.8 build:
+Real output for the published 2.9 build:
 
 ```
-package: name='com.rxpad.offline' versionCode='14' versionName='2.8' ...
+package: name='com.rxpad.offline' versionCode='15' versionName='2.9' ...
 Signer #1 certificate SHA-256 digest: 69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4
 ```
 
@@ -95,11 +111,11 @@ will not install over an existing copy.
 ## Publish
 
 ```bash
-cp app-release.apk ../../../releases/rxpad-v2.8-release.apk
-git add releases/rxpad-v2.8-release.apk && git commit -m "APK v2.8"
+cp app-release.apk ../../../releases/rxpad-v2.9-release.apk
+git add releases/rxpad-v2.9-release.apk && git commit -m "APK v2.9"
 git push
-gh release create v2.8 releases/rxpad-v2.8-release.apk \
-  --title "Rx Pad 2.8" --notes "versionCode 14 — <what changed>"
+gh release create v2.9 releases/rxpad-v2.9-release.apk \
+  --title "Rx Pad 2.9" --notes "versionCode 15 — <what changed>"
 ```
 
 Keep one release per version, and mark anything you do not want people to

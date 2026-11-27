@@ -1,6 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type { DoctorProfile, Prescription } from "@/lib/rx-types";
 import { verifyDataPack, type DirectoryPackRow } from "@/lib/datapack";
+import { matchesDirectoryRow } from "@/lib/clinic-apply";
 
 export type Patient = {
   id: string; // Crockford base32 from generatePatientId
@@ -192,17 +193,9 @@ export async function loadBundledDirectory(): Promise<number> {
 }
 
 export async function searchDirectory(term: string, limit = 20): Promise<DirectoryEntry[]> {
-  const t = term.trim().toLowerCase();
-  if (!t) return [];
+  if (!term.trim()) return [];
   const all = await db.directory.toArray();
-  return all
-    .filter(
-      (d) =>
-        d.name.toLowerCase().includes(t) ||
-        (d.specialty ?? "").toLowerCase().includes(t) ||
-        (d.address ?? "").toLowerCase().includes(t),
-    )
-    .slice(0, limit);
+  return all.filter((d) => matchesDirectoryRow(d, term)).slice(0, limit);
 }
 
 // ---- Medicines: bundled list, searched in memory ----

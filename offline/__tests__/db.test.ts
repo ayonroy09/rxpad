@@ -270,3 +270,37 @@ describe("owner sign-in and data pull (offline/online.ts)", () => {
     }
   });
 });
+
+describe("record ids", () => {
+  // Old Android WebViews and plain-http pages have no crypto.randomUUID; the
+  // editor used to throw "crypto.randomUUID is not a function" and render
+  // nothing at all.
+  test("uid survives a WebView without randomUUID", async () => {
+    const { uid } = await import("@/lib/uid");
+    const real = globalThis.crypto;
+    const stub = {
+      getRandomValues: real.getRandomValues.bind(real),
+    } as unknown as Crypto;
+    Object.defineProperty(globalThis, "crypto", { value: stub, configurable: true });
+    try {
+      const id = uid();
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(uid()).not.toBe(id);
+    } finally {
+      Object.defineProperty(globalThis, "crypto", { value: real, configurable: true });
+    }
+  });
+
+  test("uid falls back to a random string when crypto is absent", async () => {
+    const { uid } = await import("@/lib/uid");
+    const real = globalThis.crypto;
+    Object.defineProperty(globalThis, "crypto", { value: undefined, configurable: true });
+    try {
+      const id = uid();
+      expect(id.length).toBeGreaterThan(8);
+      expect(uid()).not.toBe(id);
+    } finally {
+      Object.defineProperty(globalThis, "crypto", { value: real, configurable: true });
+    }
+  });
+});
