@@ -128,15 +128,15 @@ Key source files by job:
 | Item | Value | Checked |
 | --- | --- | --- |
 | GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
-| Head commit | `cb1880f` — "Darker muted-foreground for AA contrast; SPA fallback tool" | 2026-11-26 |
+| Head commit | `10b87ee` — "Sign in answers instead of a dead button; rebuild Rx Pad 2.7" | 2026-11-27 |
 | Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-26 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | **Rx Pad 2.6** tag `v2.6`, versionCode 12, versionName 2.6 | 2026-11-26 |
-| Older releases | `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-26 |
+| Latest release | **Rx Pad 2.7** tag `v2.7`, versionCode 13, versionName 2.7 | 2026-11-27 |
+| Older releases | `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-27 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
 Row counts via the admin REST path (see §6 to reproduce):
@@ -144,11 +144,11 @@ Row counts via the admin REST path (see §6 to reproduce):
 | Table | Rows | Checked |
 | --- | --- | --- |
 | `medicine_catalog` | 18,240 | 2026-11-26 |
-| `provider_directory` (doctors + clinics) | 7,291 (crawl still running) | 2026-11-26 |
+| `provider_directory` (doctors + clinics) | 8,170 (crawl complete) | 2026-11-27 |
 | `prescriptions` | 1 | 2026-11-26 |
 | `doctor_profiles` | 1 | 2026-11-26 |
 | `doctor_profile_templates` | 1 (the Niramoy Clinic template) | 2026-11-26 |
-| `licenses` | 1 | 2026-11-26 |
+| `licenses` | 5 (one is the test row `RXBN-0000-0000`, admin plan) | 2026-11-27 |
 
 ---
 
@@ -315,8 +315,11 @@ through untouched).
   must never import server functions or the Supabase client.
 - First run auto-loads the directory bundle (rebuilt from
   `data/directory-pack.json` with `bun tools/build-directory-bundle.ts`).
-- The gate is dual-mode: activate with a license key (offline, Ed25519
-  verified against the embedded public key) or the owner's master login.
+- The gate is a sign-in screen: any account signing in licenses its own
+  device (clinic plan) and pulls the clinic details; only the owner's master
+  login gets the admin plan. A license key + device code still works offline
+  (Ed25519 verified against the embedded public key) under "Set up without
+  internet".
 - Backups: `offline/db.ts` export/import covers prescriptions, patients and
   visits; with a passphrase set the file is AES-GCM encrypted as `.rxbak`
   (`src/lib/backup-crypto.ts`, format `RXBAK1|salt|iv|ct`). Plain `.json`
@@ -389,7 +392,7 @@ cp dist-offline/* android-shell/www/
 cd android-shell && bunx cap sync android
 
 # 3. Bump versionCode/versionName in android-shell/android/app/build.gradle
-#    (current: versionCode 12, versionName "2.6")
+#    (current: versionCode 13, versionName "2.7")
 
 # 4. Sign and assemble (the set -a is required — plain `source` leaves
 #    RXPAD_KEYSTORE empty and gradle fails with "path may not be null"):
@@ -414,10 +417,12 @@ versions. Gradle signing uses absolute paths — relative paths resolve from the
 
 ### 10.5 Offline license keys
 
-Two ways to activate the APK: a license key (offline, customer path) or the
-owner's master login.
+Two ways to activate the APK: sign in with an account (preferred — since
+commit `10b87ee` any signed-in account licenses its own device via
+`POST /api/license`, clinic plan; only `has_role` admins can issue the master
+key), or a license key issued ahead of time (offline customer path).
 
-- **Issue from the website** (preferred): Log in as admin → *License keys* →
+- **Issue from the website**: Log in as admin → *License keys* →
   enter the device code shown on the phone's activation screen. The Worker
   signs with its `LICENSE_SIGNING_SEED` secret and records the key in
   `public.licenses`. (`npx wrangler secret list --name ayonroy09-rxpad` shows
