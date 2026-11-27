@@ -15,6 +15,7 @@ import {
 import { LICENSE_PUBLIC_KEY } from "./license-public-key";
 import { supabase, masterLoginConfigured } from "./supabase";
 import { syncProfileWithServer } from "./profile-sync";
+import { licenseDeviceForAccount } from "./online-license";
 
 type AccessStatus = "checking" | "locked" | "licensed" | "master";
 
@@ -62,6 +63,14 @@ function savedLicense(): LicenseInfo | null {
   }
 }
 
+function rememberLicense(info: LicenseInfo) {
+  try {
+    localStorage.setItem("rx2.license", JSON.stringify(info));
+  } catch {
+    /* storage unavailable: keep working this session */
+  }
+}
+
 export function AccessProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AccessStatus>("checking");
   const [license, setLicense] = useState<LicenseInfo | null>(null);
@@ -88,7 +97,16 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       .then(async ({ data }) => {
         if (cancelled) return;
         setStatus(data.session ? "master" : "locked");
-        if (data.session) await syncProfileWithServer().catch(() => undefined);
+        if (data.session) {
+          // Signed-in accounts license this device in the background, so the
+          // pad keeps working offline even after the session expires.
+          const issued = await licenseDeviceForAccount(deviceHex()).catch(() => null);
+          if (!cancelled && issued?.ok) {
+            rememberLicense(issued.info);
+            setLicense(issued.info);
+          }
+          await syncProfileWithServer().catch(() => undefined);
+        }
       })
       .catch(() => {
         if (!cancelled) setStatus("locked");
@@ -130,6 +148,13 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     });
     if (error) return { ok: false as const, error: error.message };
     setStatus("master");
+    // Licensing right here is the whole point: one sign-in unlocks the pad and
+    // leaves a key on the device, so nothing has to be copied by hand.
+    const issued = await licenseDeviceForAccount(deviceHex()).catch(() => null);
+    if (issued?.ok) {
+      rememberLicense(issued.info);
+      setLicense(issued.info);
+    }
     await syncProfileWithServer().catch(() => undefined);
     return { ok: true as const };
   }, []);

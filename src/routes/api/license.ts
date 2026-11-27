@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import { MASTER_DEVICE, formatDevice, normalizeDevice, signLicense } from "@/lib/license";
+import { MASTER_DEVICE, formatDevice, normalizeDevice, resolveLicensePlan, signLicense } from "@/lib/license";
 import { licenseKeyPair } from "@/lib/license-signing";
 import { supabaseServerEnv } from "@/lib/server-env";
 import type { Database } from "@/integrations/supabase/types";
@@ -8,11 +8,13 @@ import type { Database } from "@/integrations/supabase/types";
 /**
  * POST /api/license  { device: "RXBN-1A2B-3C4D" | "*", plan?: "clinic" | "admin" }
  *
- * Issues the offline license for a device on behalf of a signed-in admin, so the
- * app can activate itself right after the owner signs in. Returns the existing
- * key when one was already issued for that device.
+ * Issues the offline license for a device. Any signed-in account may license
+ * its own device (clinic plan): that is what makes app sign-in self-service —
+ * the doctor types username + password once and the pad unlocks, with no key to
+ * copy. Admins can additionally issue for any device, the master key and the
+ * admin plan. Returns the existing key when one was already recorded.
  *
- * Authorization: Bearer <Supabase access token> of a user with the admin role.
+ * Authorization: Bearer <Supabase access token> of any role.
  */
 
 const CORS = {
@@ -45,13 +47,12 @@ async function authenticate(request: Request) {
   const userId = data?.claims?.sub;
   if (error || !userId) return { error: json({ error: "Session expired — sign in again." }, 401) };
 
-  const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+  const { data: isAdmin } = await supabase.rpc("has_role", {
     _user_id: userId,
     _role: "admin",
   });
-  if (roleError || !isAdmin) return { error: json({ error: "Admins only" }, 403) };
 
-  return { supabase, userId };
+  return { supabase, userId, isAdmin: Boolean(isAdmin) };
 }
 
 export const Route = createFileRoute("/api/license")({
@@ -73,7 +74,15 @@ export const Route = createFileRoute("/api/license")({
 
         const auth = await authenticate(request);
         if (auth.error) return auth.error;
-        const { supabase, userId } = auth;
+        const { supabase, userId, isAdmin } = auth;
+
+        // A non-admin may only license a real device (never the master key) and
+        // only on the clinic plan — that is the self-service path from the app.
+        const plan = resolveLicensePlan(body.plan, isAdmin);
+        if (!plan) return json({ error: "Only an admin can issue that license." }, 403);
+        if (!isAdmin && device === MASTER_DEVICE) {
+          return json({ error: "Only an admin can issue that license." }, 403);
+        }
 
         const { data: existing } = await supabase
           .from("licenses")
@@ -92,7 +101,6 @@ export const Route = createFileRoute("/api/license")({
           });
         }
 
-        const plan = body.plan === "admin" ? "admin" : "clinic";
         let key: string;
         try {
           const kp = await licenseKeyPair();
@@ -101,15 +109,20 @@ export const Route = createFileRoute("/api/license")({
           return json({ error: e instanceof Error ? e.message : "Could not sign license" }, 500);
         }
 
+        // Recording is best effort: an admin row is expected to succeed, while a
+        // clinic account may not have insert rights under row level security —
+        // the signed key itself is what activates the phone.
         const { error: insertError } = await supabase.from("licenses").insert({
           device_code: label,
           plan,
           expires_on: null,
-          note: String(body.note ?? "Issued from the app").slice(0, 200),
+          note: String(body.note ?? (isAdmin ? "Issued from the admin page" : "Self-service app sign-in")).slice(0, 200),
           license_key: key,
           issued_by: userId,
         });
-        if (insertError) return json({ error: `Could not record license: ${insertError.message}` }, 500);
+        if (insertError && isAdmin) {
+          return json({ error: `Could not record license: ${insertError.message}` }, 500);
+        }
 
         return json({ key, device: label, plan, expiresOn: null, reused: false }, 201);
       },

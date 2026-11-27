@@ -228,56 +228,63 @@ function Activation({
           <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-2xl text-primary-foreground">
             ℞
           </div>
-          <h1 className="text-xl font-semibold">Activate Rx Pad</h1>
+          <h1 className="text-xl font-semibold">Sign in to Rx Pad</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Send this Device Code to your Rx Pad provider to receive a license key.
+            One account for the app and the website. Sign in once: this phone is licensed and your
+            clinic details arrive with it. After that it works offline.
           </p>
-        </div>
-        <div className="rounded-lg border bg-muted p-3 text-center">
-          <div className="text-xs text-muted-foreground">Device Code</div>
-          <div className="mt-1 font-mono text-2xl font-semibold tracking-wider">
-            {deviceLabel(device)}
-          </div>
-          <button
-            type="button"
-            className="mt-1 text-xs text-primary"
-            onClick={() =>
-              navigator.clipboard
-                ?.writeText(deviceLabel(device))
-                .then(() => toast.success("Copied"))
-            }
-          >
-            Copy code
-          </button>
         </div>
         {error ? (
           <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">{error}</p>
         ) : null}
-        <label className="block text-sm font-medium">
-          License key
-          <textarea
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            rows={4}
-            placeholder="Paste the full key here"
-            className={`${input} mt-1 font-mono`}
-          />
-        </label>
-        <button
-          type="button"
-          disabled={busy || key.trim().length < 20}
-          onClick={submit}
-          className={`${primary} w-full`}
-        >
-          <KeyRound className="h-4 w-4" /> {busy ? "Checking…" : "Activate"}
-        </button>
         <OwnerSignIn
           device={device}
-          compact
           onActivated={(l) => {
             onDone(l);
           }}
         />
+        <details className="rounded-lg border bg-muted/40 p-3">
+          <summary className="cursor-pointer text-sm font-medium">
+            Set up without internet — use a license key
+          </summary>
+          <div className="mt-3 space-y-3">
+            <div className="rounded-lg border bg-card p-3 text-center">
+              <div className="text-xs text-muted-foreground">Device Code</div>
+              <div className="mt-1 font-mono text-2xl font-semibold tracking-wider">
+                {deviceLabel(device)}
+              </div>
+              <button
+                type="button"
+                className="mt-1 text-xs text-primary"
+                onClick={() =>
+                  navigator.clipboard
+                    ?.writeText(deviceLabel(device))
+                    .then(() => toast.success("Copied"))
+                }
+              >
+                Copy code
+              </button>
+            </div>
+            <label className="block text-sm font-medium">
+              License key
+              <textarea
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                rows={4}
+                placeholder="Paste the full key here"
+                className={`${input} mt-1 font-mono`}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={busy || key.trim().length < 20}
+              onClick={submit}
+              className={`${primary} w-full`}
+            >
+              <KeyRound className="h-4 w-4" /> {busy ? "Checking…" : "Activate"}
+            </button>
+          </div>
+        </details>
       </div>
     </div>
   );
@@ -306,9 +313,11 @@ export function OwnerSignIn({
   const pull = async () => {
     const r = await pullOwnerData(device, activate);
     const parts = [
-      r.activated ? "license activated" : null,
+      r.activated ? "this device is licensed" : null,
       r.profile ? "clinic & doctor details pulled" : null,
-      r.activated ? null : "no license key on the server for this device — issue one on the Licenses page",
+      r.activated
+        ? null
+        : "signed in, but this phone could not be licensed — check the internet and tap Pull again",
     ].filter(Boolean);
     setPulled(parts.length ? parts.join(" · ") : "Nothing new on the server");
     if (r.activated) {
@@ -403,8 +412,8 @@ export function OwnerSignIn({
       }}
     >
       <p className="text-sm text-muted-foreground">
-        Owner? Sign in once and this app pulls its license key and your clinic details by itself —
-        no browser, no copying keys.
+        Use the username and password your clinic admin gave you — the same login as the website.
+        Internet is needed for this one sign-in.
       </p>
       <label className="block text-sm font-medium">
         Username
@@ -429,7 +438,7 @@ export function OwnerSignIn({
         />
       </label>
       <button type="submit" disabled={busy || !user.trim() || !pass} className={`${primary} w-full`}>
-        <LogIn className="h-4 w-4" /> {busy ? "Signing in…" : "Sign in & pull my data"}
+        <LogIn className="h-4 w-4" /> {busy ? "Signing in…" : "Sign in"}
       </button>
     </form>
   );

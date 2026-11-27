@@ -17,6 +17,13 @@ export const supabase: SupabaseClient | null = masterLoginConfigured
     })
   : null;
 
+/**
+ * Address of the account server (the website), used to license this device
+ * right after sign-in. Configured with VITE_ONLINE_URL — the same value the
+ * sign-in button opens — so the app never needs a second address.
+ */
+export const onlineOrigin = (import.meta.env["VITE_ONLINE_URL"] as string | undefined) ?? "";
+
 /** The website's convention: a bare username becomes <name>@rx.local. */
 export function toEmail(username: string) {
   const u = username.trim().toLowerCase();

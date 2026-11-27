@@ -79,7 +79,9 @@ function LicensesPage() {
           <KeyRound className="h-5 w-5" /> License keys
         </h1>
         <p className="text-sm text-muted-foreground">
-          Paste the Device Code shown in the clinic's Android app, then send them the key.
+          Most clinics never need a key here: a doctor signs in to the app with their account and
+          the phone licenses itself. Issue a key only for a phone that will never be online. Paste
+          the Device Code shown in the app, then send them the key.
         </p>
       </div>
       <div className="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-2">

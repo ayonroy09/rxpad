@@ -127,13 +127,15 @@ const STRINGS = {
     backupImported: "Backup restored.",
     backupFailed: "That file isn't a valid backup.",
     backupNeedPass: "This file is encrypted — enter its passphrase.",
-    gateEyebrow: "Rx Pad 2.0 · Activation",
-    gateTitle: "Unlock the pad",
+    gateEyebrow: "Rx Pad 2.0 · Sign in",
+    gateTitle: "Sign in to Rx Pad",
     gateBody:
-      "Two ways in: activate with your license key (works fully offline), or sign in with the master account — the same login as the website.",
-    gateTablist: "Access mode",
+      "One account for the app and the website. Sign in once and this phone is licensed automatically — after that it works offline, with no key to copy.",
+    gateTablist: "Sign-in method",
     gateKeyTab: "License key",
-    gateMasterTab: "Master sign-in",
+    gateMasterTab: "Account sign-in",
+    gateKeyHint:
+      "Only for a phone that has never been online. Ask your admin for a key for this device ID.",
     deviceIdLabel: "This device's ID",
     deviceIdHint:
       "Send this ID to get your key. Each key works on one device only — this one stays on your phone forever.",
@@ -281,13 +283,15 @@ const STRINGS = {
     backupImported: "ব্যাকআপ ফেরানো হয়েছে।",
     backupFailed: "এটি বৈধ ব্যাকআপ ফাইল নয়।",
     backupNeedPass: "ফাইলটি এনক্রিপ্ট করা — পাসফ্রেজ দিন।",
-    gateEyebrow: "আরএক্স প্যাড ২.০ · সক্রিয়করণ",
-    gateTitle: "প্যাড খুলুন",
+    gateEyebrow: "আরএক্স প্যাড ২.০ · সাইন ইন",
+    gateTitle: "আরএক্স প্যাডে সাইন ইন করুন",
     gateBody:
-      "ঢোকার দুই পথ: লাইসেন্স কী দিয়ে সক্রিয় করুন (পুরোপুরি অফলাইনে চলে), অথবা মাস্টার অ্যাকাউন্টে সাইন ইন করুন — ওয়েবসাইটের সেই একই লগইন।",
-    gateTablist: "প্রবেশের ধরন",
+      "অ্যাপ আর ওয়েবসাইট — একই অ্যাকাউন্ট। একবার সাইন ইন করলেই এই ফোন নিজেই লাইসেন্স পেয়ে যায়; এরপর ইন্টারনেট ছাড়াই চলে, কোনো কী কপি করতে হয় না।",
+    gateTablist: "সাইন ইনের ধরন",
     gateKeyTab: "লাইসেন্স কী",
-    gateMasterTab: "মাস্টার লগইন",
+    gateMasterTab: "অ্যাকাউন্ট সাইন ইন",
+    gateKeyHint:
+      "শুধু সেই ফোনের জন্য যেটি কখনো ইন্টারনেটে যায়নি। এই ডিভাইস আইডির জন্য অ্যাডমিনের কাছে কী চান।",
     deviceIdLabel: "এই ডিভাইসের আইডি",
     deviceIdHint:
       "কী পেতে এই আইডিটি পাঠান। প্রতিটি কী শুধু একটি ডিভাইসে চলে — এটি আপনার ফোনেই থাকবে।",

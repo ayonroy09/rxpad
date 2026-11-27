@@ -100,8 +100,7 @@ export function signLicense(
   return groupKey(b32encode(all));
 }
 
-/** Verify a key against this device. Returns license info or an error message. */
-export function verifyLicense(
+/** Verify a key against this device. Returns license info or an error message. */export function verifyLicense(
   publicKeyB32: string,
   deviceHex: string,
   key: string,
@@ -128,4 +127,17 @@ export function verifyLicense(
   if (expiresOn && now > Date.parse(expiresOn) + DAY)
     return { ok: false, error: `This license expired on ${expiresOn}.` };
   return { ok: true, info: { device, plan: payload[4] === 1 ? "admin" : "clinic", expiresOn } };
+}
+
+/**
+ * Who may license what. Any signed-in account can license its own device on the
+ * clinic plan (that is how app sign-in unlocks the pad); only an admin may ask
+ * for the admin plan. Returns null when the request must be refused.
+ */
+export function resolveLicensePlan(
+  requested: string | undefined,
+  isAdmin: boolean,
+): LicensePlan | null {
+  if (requested === "admin" && !isAdmin) return null;
+  return isAdmin && requested === "admin" ? "admin" : "clinic";
 }

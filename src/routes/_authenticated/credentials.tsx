@@ -122,7 +122,9 @@ function CredentialsPage() {
           <UserPlus className="h-5 w-5" /> Login credentials
         </h1>
         <p className="text-sm text-muted-foreground">
-          Create usernames and passwords for website logins, and answer reset requests.
+          Create usernames and passwords for website logins, and answer reset requests. One login is
+          all a doctor needs: sign in once in the app and that phone is licensed automatically —
+          nothing to hand over. Use the Licenses page only for a phone that was never online.
         </p>
       </div>
 

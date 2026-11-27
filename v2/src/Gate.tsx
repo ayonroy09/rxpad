@@ -6,13 +6,14 @@ import { requestPasswordReset } from "./reset-request";
 type Mode = "key" | "master";
 
 /**
- * Dual-mode gate: unlock with an offline license key (bound to this device's
- * ID) or sign in with the master account — the same login as the website.
+ * One door: sign in with the clinic account, and this device is licensed
+ * automatically so the pad keeps working offline. A license key stays
+ * available for a phone that was never online.
  */
 export function Gate() {
   const { t } = useI18n();
   const { deviceLabel, activate, signIn } = useAccess();
-  const [mode, setMode] = useState<Mode>("key");
+  const [mode, setMode] = useState<Mode>("master");
   const [key, setKey] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -83,18 +84,6 @@ export function Gate() {
           <button
             type="button"
             role="tab"
-            aria-selected={mode === "key"}
-            className={mode === "key" ? "gate-tab active" : "gate-tab"}
-            onClick={() => {
-              setMode("key");
-              setError(null);
-            }}
-          >
-            {t.gateKeyTab}
-          </button>
-          <button
-            type="button"
-            role="tab"
             aria-selected={mode === "master"}
             className={mode === "master" ? "gate-tab active" : "gate-tab"}
             onClick={() => {
@@ -104,10 +93,23 @@ export function Gate() {
           >
             {t.gateMasterTab}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "key"}
+            className={mode === "key" ? "gate-tab active" : "gate-tab"}
+            onClick={() => {
+              setMode("key");
+              setError(null);
+            }}
+          >
+            {t.gateKeyTab}
+          </button>
         </div>
 
         {mode === "key" && (
           <form onSubmit={submitKey} className="gate-form">
+            <p className="gate-master-hint">{t.gateKeyHint}</p>
             <div className="gate-device">
               <span className="gate-device-label">{t.deviceIdLabel}</span>
               <button

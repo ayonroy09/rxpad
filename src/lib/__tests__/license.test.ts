@@ -45,3 +45,12 @@ test("server supabase env falls back to the values baked in at build time", asyn
   const empty = resolveSupabaseServerEnv({ runtime: {} });
   expect(empty.missing).toEqual(["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]);
 });
+
+test("a signed-in clinic account licenses its own device, never the admin plan", async () => {
+  const { resolveLicensePlan } = await import("../license");
+  expect(resolveLicensePlan(undefined, false)).toBe("clinic");
+  expect(resolveLicensePlan("clinic", false)).toBe("clinic");
+  expect(resolveLicensePlan("admin", false)).toBeNull();
+  expect(resolveLicensePlan("admin", true)).toBe("admin");
+  expect(resolveLicensePlan(undefined, true)).toBe("clinic");
+});
