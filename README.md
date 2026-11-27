@@ -12,7 +12,8 @@ one codebase:
   same pad, works with no network. One sign-in with a clinic account licenses
   the phone and pulls your clinic template; a license key is the offline
   fallback. Settings searches the bundled 3,004-row clinic and hospital
-  directory and fills the English fields plus the Bangla by sound.
+  directory and fills the English fields, plus Bangla when the directory
+  genuinely knows the name — never machine transliteration.
 - **v2 pad** (`v2/`) — the newer React + Vite pad used by the offline app
   (auto-completing clinic, logo watermark, Bangla/English UI).
 
@@ -46,14 +47,15 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 | Release | APK | Notes |
 | --- | --- | --- |
-| [v2.9](https://github.com/ayonroy09/rxpad/releases/tag/v2.9) | `rxpad-v2.9-release.apk` | Current. versionCode 15 — offline Settings searches the bundled clinic directory and fills Bangla; the pad no longer dies on phones without `crypto.randomUUID` |
+| [v2.10](https://github.com/ayonroy09/rxpad/releases/tag/v2.10) | `rxpad-v2.10-release.apk` | Current. versionCode 16 — clinic directory fills English and uses Bangla only when the directory really knows the name (no machine transliteration); pad no longer dies without `crypto.randomUUID` |
+| [v2.9](https://github.com/ayonroy09/rxpad/releases/tag/v2.9) | `rxpad-v2.9-release.apk` | versionCode 15 — first clinic directory picker |
 | [v2.8](https://github.com/ayonroy09/rxpad/releases/tag/v2.8) | `rxpad-v2.8-release.apk` | Previous. versionCode 14 — sign-in licences the phone, clinic template syncs |
 | [v2.7](https://github.com/ayonroy09/rxpad/releases/tag/v2.7) | `rxpad-v2.7-release.apk` | versionCode 13 |
 | v2.6 and older | `releases/` in the repo | Previous builds |
 
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
-`releases/rxpad-v2.9-release.apk` — SHA-256
+`releases/rxpad-v2.10-release.apk` — SHA-256
 `53714e3e0113532585483bea69a71315679dc820881dc32d21b99ec6b89ad9b9`
 (4,891,784 bytes).
 Every release must be signed with the same key (SHA-256

@@ -45,7 +45,6 @@ import { ONLINE_URL, openSite, printPage, saveTextFile } from "./native";
 import { getOwnerSession, ownerSignIn, ownerSignOut, pullOwnerData, onlineConfigured, type OwnerSession } from "./online";
 import { describeSync, markPrescriptionDeleted, syncAll } from "./sync";
 import { savePrescriptionPdf } from "@/lib/rx-pdf";
-import { transliterate } from "@/lib/bengali-translit";
 import { clinicFieldsFromDirectory } from "@/lib/clinic-apply";
 import { encryptBackup, decryptBackup } from "@/lib/backup-crypto";
 import { importDirectoryPack, loadBundledDirectory } from "./db";
@@ -132,26 +131,29 @@ export function App() {
           <button
             type="button"
             onClick={() => navigate({ name: "list" })}
-            className="flex items-center gap-2 font-semibold"
+            className="flex min-w-0 items-center gap-2 font-semibold"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
               ℞
             </span>
-            Rx Pad
+            <span className="truncate">Rx Pad</span>
             {license.plan === "admin" ? (
-              <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-medium">ADMIN</span>
+              <span className="shrink-0 rounded bg-accent px-1.5 py-0.5 text-[10px] font-medium text-accent-foreground">
+                ADMIN
+              </span>
             ) : null}
           </button>
-          <nav className="flex items-center gap-1 text-sm">
+          <nav className="flex shrink-0 items-center gap-1 text-sm">
             {license.plan === "admin" ? (
               <button
                 type="button"
+                aria-label="Online"
                 className={btn}
                 onClick={() => {
                   if (allowLeave()) openSite(ONLINE_URL);
                 }}
               >
-                <Globe className="h-4 w-4" /> Online
+                <Globe className="h-4 w-4" /> <span className="hidden sm:inline">Online</span>
               </button>
             ) : null}
             <button
@@ -1122,8 +1124,9 @@ function DirectoryPicker({
         </div>
       </label>
       <p className="mt-1 text-xs text-muted-foreground">
-        Picking one fills the English name, address and phone and writes the Bangla by sound. Edit
-        anything afterwards.
+        Picking one fills the English name, address and phone. Bangla is filled
+        too when the directory knows that name, otherwise your Bangla stays as
+        you typed it.
       </p>
     </div>
   );
@@ -1169,24 +1172,10 @@ function SettingsPage({
     k: keyof DoctorProfile,
     opts: { area?: boolean; bn?: boolean } = {},
   ) => {
-    const enKey = opts.bn ? (k.toString().replace(/_bn$/, "_en") as keyof DoctorProfile) : null;
     return (
       <label className="block text-sm">
-        <span className="flex items-center justify-between gap-2">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
           {label}
-          {opts.bn && enKey ? (
-            <button
-              type="button"
-              className="text-xs text-primary underline decoration-dotted"
-              onClick={() => {
-                const src = String(doc[enKey] ?? "").trim();
-                if (!src) return toast.error(`Fill the English ${label.split("—")[0].trim()} first`);
-                set(k, transliterate(src));
-              }}
-            >
-              Auto-fill from English
-            </button>
-          ) : null}
         </span>
         {opts.area ? (
           <textarea
@@ -1301,8 +1290,18 @@ function SettingsPage({
           count={directoryCount}
           onPick={(row) => {
             setDirty(true);
-            setDoc((d) => (d ? { ...d, ...clinicFieldsFromDirectory(d, row) } : d));
-            toast.success(`${row.name} applied — Bangla filled from English`);
+            let banglaName = false;
+            setDoc((d) => {
+              if (!d) return d;
+              const applied = clinicFieldsFromDirectory(d, row);
+              banglaName = applied.banglaName;
+              return { ...d, ...applied.fields };
+            });
+            toast.success(`${row.name} applied`, {
+              description: banglaName
+                ? "English and Bangla filled."
+                : "No Bangla in the directory for this name, so the Bangla field was left as it was.",
+            });
           }}
         />
         {f("Clinic name — Bangla", "chamber_name_bn", { bn: true })}

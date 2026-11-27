@@ -126,3 +126,5 @@ The count is what the Data Centre page should show.
 ## Deploy
 
 See [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md).
+
+> **Bangla is never machine-written.** Applying a directory doctor writes only the Bangla the directory holds (`src/lib/bengali-apply.ts`); a field with no directory Bangla is cleared for the doctor's identity fields so the previous doctor's text cannot survive. The old phonetic generator (`bengali-profile.functions.ts`) produced text like "ইনতেরভেনতিোনাল পাইন" and is no longer called.

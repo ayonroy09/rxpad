@@ -31,8 +31,6 @@ function SettingsPage() {
   const [templates, setTemplates] = useState<ProfileTemplate[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [generatingBengali, setGeneratingBengali] = useState(false);
-  const generateBengali = useServerFn(generateBengaliDoctorProfile);
 
   const refreshTemplates = async () => {
     const list = await loadTemplates();
@@ -151,37 +149,19 @@ function SettingsPage() {
     );
 
     if (profile.entity_type !== "doctor") return;
-    setGeneratingBengali(true);
-    try {
-      const result = await generateBengali({
-        data: {
-          name: profile.display_name_en || "",
-          qualifications: profile.qualifications_en || "",
-          specialty: profile.specialty_en || "",
-          hospital: profile.hospital_en || "",
-          chamber: profile.chamber_en || "",
-          address: profile.address_en || "",
-          visitTime: profile.visit_time_en || "",
-        },
+    setDoc((current) => {
+      if (!current || current.directory_profile_id !== profile.id) return current;
+      return { ...current, ...bengaliFieldsForDoctor(current, profile) };
+    });
+    const hasBangla = Boolean(
+      (profile.display_name_bn || "").trim() ||
+        (profile.qualifications_bn || "").trim() ||
+        (profile.specialty_bn || "").trim(),
+    );
+    if (!hasBangla) {
+      toast.message("This doctor has no Bangla in the directory", {
+        description: "Type the Bangla by hand — machine translation wrote nonsense.",
       });
-      if (!result.translations) {
-        toast.error(result.error);
-        return;
-      }
-      const bn = result.translations;
-      setDoc((current) => {
-        if (!current || current.directory_profile_id !== profile.id) return current;
-        return { ...current, ...bengaliFieldsForDoctor(current, profile, bn) };
-      });
-      toast.success("Bengali details added — review and save");
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Bengali details could not be generated. Please try again.",
-      );
-    } finally {
-      setGeneratingBengali(false);
     }
   };
 
@@ -297,12 +277,6 @@ function SettingsPage() {
               to the pad.
             </p>
             <ProviderDirectorySearch onApply={applyDirectoryProfile} />
-            {generatingBengali ? (
-              <div className="mt-3 flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                <LoaderCircle className="h-4 w-4 animate-spin" />
-                Writing Bengali details…
-              </div>
-            ) : null}
             {doc.profile_source_name ? (
               <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-emerald-600/25 bg-emerald-600/5 px-3 py-2 text-xs">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />

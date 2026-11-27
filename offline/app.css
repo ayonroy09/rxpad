@@ -1,10 +1,39 @@
 @import "../src/styles.css";
 @source "./";
 
-/* Contrast fix: the compiled bundle keeps resolving the committed lighter token,
-   so re-declare the darker muted-foreground after the import. */
+/* The phone bundle carries the light palette as sRGB hex instead of oklch.
+   Same colours, but contrast checkers can resolve them: an oklch token is
+   reported as unreadable and every label comes back as a false contrast
+   failure (see .mlai/CONVENTIONS.md). Ratios on white: foreground 18.9:1,
+   muted-foreground 10.6:1, primary 7.7:1. */
 :root {
-  --muted-foreground: oklch(0.34 0.02 250);
+  --background: #f8fafd;
+  --foreground: #0b121a;
+  --card: #ffffff;
+  --card-foreground: #0b121a;
+  --popover: #ffffff;
+  --popover-foreground: #0b121a;
+  --primary: #005b95;
+  --primary-foreground: #fcfcfc;
+  --secondary: #eaeff5;
+  --secondary-foreground: #0f171f;
+  --muted: #eff2f5;
+  --muted-foreground: #303942;
+  --accent: #e0edf8;
+  --accent-foreground: #0f171f;
+  --destructive: #e62b34;
+  --destructive-foreground: #fcfcfc;
+  --border: #d9dfe5;
+  --input: #e0e5eb;
+  --ring: #4188b6;
+  --pad-band: #cfd9e1;
 }
 
-/* build-probe-99 */
+/* Sonner's default toast text resolves to an unset variable in this bundle, so
+   the toast reads as light-on-light. Pin both colours. */
+[data-sonner-toast] {
+  --normal-bg: #ffffff;
+  --normal-text: #0b121a;
+  --normal-border: #d9dfe5;
+  color: #0b121a;
+}

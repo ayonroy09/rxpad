@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildPhraseFilter, buildWordFilter } from "../directory-search";
-import { clinicFieldsFromDirectory, matchesDirectoryRow } from "../clinic-apply";
+import { banglaFacilityName, clinicFieldsFromDirectory, matchesDirectoryRow } from "../clinic-apply";
 import type { DoctorProfile } from "../rx-types";
 
 describe("buildWordFilter", () => {
@@ -54,8 +54,8 @@ describe("offline directory apply", () => {
     expect(matchesDirectoryRow(row, "   ")).toBe(false);
   });
 
-  test("a picked clinic fills English fields and writes Bangla by sound", () => {
-    const fields = clinicFieldsFromDirectory(base, {
+  test("a picked clinic fills the English fields", () => {
+    const { fields } = clinicFieldsFromDirectory(base, {
       name: "Niramoy Clinic",
       address: "Mirpur 12, Dhaka",
       phone: "01711000000",
@@ -64,15 +64,26 @@ describe("offline directory apply", () => {
     expect(fields.clinic_address_en).toBe("Mirpur 12, Dhaka");
     expect(fields.chamber_mobile).toBe("01711000000");
     expect(fields.appointment_phone).toBe("01711000000");
-    // Bangla is transliterated, never a copy of the English text.
-    expect(fields.chamber_name_bn).not.toBe("");
-    expect(fields.chamber_name_bn).not.toBe("Niramoy Clinic");
-    expect(fields.chamber_name_bn).toMatch(/[\u0980-\u09FF]/);
-    expect(fields.chamber_address_bn).toMatch(/[\u0980-\u09FF]/);
+  });
+
+  test("Bangla is written only when every word is known, never transliterated", () => {
+    // "Niramoy" is not a known word: writing নিরামোয here would be nonsense.
+    const unknown = clinicFieldsFromDirectory(base, { name: "Niramoy General Hospital" });
+    expect(unknown.banglaName).toBe(false);
+    expect(unknown.fields.chamber_name_bn).toBe("পুরনো চেম্বার");
+
+    const known = clinicFieldsFromDirectory(base, { name: "Dhaka Dental College Hospital" });
+    expect(known.banglaName).toBe(true);
+    expect(known.fields.chamber_name_bn).toBe("ঢাকা ডেন্টাল কলেজ হাসপাতাল");
+  });
+
+  test("banglaFacilityName refuses a name it cannot spell", () => {
+    expect(banglaFacilityName("Square Hospital")).toBeNull();
+    expect(banglaFacilityName("Upazila Health Complex")).toBe("উপজেলা হেলথ কমপ্লেক্স");
   });
 
   test("a row with no address or phone keeps what the doctor already typed", () => {
-    const fields = clinicFieldsFromDirectory(base, { name: "Popular Diagnostic" });
+    const { fields } = clinicFieldsFromDirectory(base, { name: "Popular Diagnostic" });
     expect(fields.clinic_name_en).toBe("Popular Diagnostic");
     expect(fields.clinic_address_en).toBe("Old address");
     expect(fields.chamber_mobile).toBe("01710000000");
