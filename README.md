@@ -35,6 +35,7 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 | [docs/SUPABASE.md](docs/SUPABASE.md) | The database: project, tables, roles, variables |
 | [docs/APK.md](docs/APK.md) | Installing, building and publishing the Android app |
 | [docs/LICENSES.md](docs/LICENSES.md) | Accounts and offline activation keys |
+| [docs/SYNC.md](docs/SYNC.md) | How prescriptions and patients sync between phone and website |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | When something broke: real failures and fixes |
 | [docs/README.md](docs/README.md) | How the docs set is organized |
 
@@ -42,14 +43,15 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 | Release | APK | Notes |
 | --- | --- | --- |
-| [v2.7](https://github.com/ayonroy09/rxpad/releases/tag/v2.7) | `rxpad-v2.7-release.apk` | Current. versionCode 13, sign in on the pad to license the phone and pull your clinic template |
+| [v2.8](https://github.com/ayonroy09/rxpad/releases/tag/v2.8) | `rxpad-v2.8-release.apk` | Current. versionCode 14 — sign-in licences the phone, clinic template syncs, prescriptions/uploads sync both ways |
+| [v2.7](https://github.com/ayonroy09/rxpad/releases/tag/v2.7) | `rxpad-v2.7-release.apk` | Previous. versionCode 13 |
 | v2.6 and older | `releases/` in the repo | Previous builds |
 
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
-`releases/rxpad-v2.7-release.apk` — SHA-256
-`2afd6aafaa32fda84f13730b0052ec2f8aef43e26046249fb8736f5a308e9cc6`
-(5,640,132 bytes).
+`releases/rxpad-v2.8-release.apk` — SHA-256
+`0819a99739af8249017059e110b3b5c46af555f094db43eff7e127eb2c03f94b`
+(6,017,250 bytes).
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 

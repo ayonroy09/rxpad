@@ -135,7 +135,7 @@ Key source files by job:
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | **Rx Pad 2.7** tag `v2.7`, versionCode 13, versionName 2.7 | 2026-11-27 |
+| Latest release | **Rx Pad 2.8** tag `v2.8`, versionCode 14, versionName 2.8 | 2026-11-27 |
 | Older releases | `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-27 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
@@ -261,7 +261,7 @@ One Postgres (Supabase project `thqwipkpcblhwhaimxcd`), 21 migrations in
 | `doctor_profiles` | Doctor's own profile (single row, old path) | RLS: owner |
 | `doctor_profile_templates` | Saved clinic/doctor templates (new, 2026-11-26) | RLS: owner |
 | `licenses` | Issued offline-key records | Admin-only via `has_role` |
-| `admin_user_directory` | Generated portal logins | Admin-only |
+| `admin_user_directory()` | Generated portal logins (function, was a definer view; `admin@rx.local` only) | Admin-gated inside the function |
 | `password_reset_requests` | Forgot-password inbox | Insert: any user; read: admin |
 | `user_roles` | `admin` / `doctor` roles, checked by SQL `has_role()` | Admin-only |
 
@@ -392,7 +392,7 @@ cp dist-offline/* android-shell/www/
 cd android-shell && bunx cap sync android
 
 # 3. Bump versionCode/versionName in android-shell/android/app/build.gradle
-#    (current: versionCode 13, versionName "2.7")
+#    (current: versionCode 14, versionName "2.8")
 
 # 4. Sign and assemble (the set -a is required — plain `source` leaves
 #    RXPAD_KEYSTORE empty and gradle fails with "path may not be null"):

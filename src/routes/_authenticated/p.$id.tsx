@@ -50,7 +50,15 @@ function ViewRx() {
 
   const remove = async () => {
     if (!confirm("Delete this prescription?")) return;
-    const { error } = await supabase.from("prescriptions").delete().eq("id", id);
+    // Soft delete: a tombstone reaches every signed-in device (docs/SYNC.md).
+    // If the database has not been migrated yet, fall back to a hard delete.
+    let { error } = await supabase
+      .from("prescriptions")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", id);
+    if (error && /deleted_at/i.test(error.message)) {
+      ({ error } = await supabase.from("prescriptions").delete().eq("id", id));
+    }
     if (error) {
       toast.error(error.message);
       return;

@@ -40,7 +40,7 @@ function Dashboard() {
         .select("*")
         .order("created_at", { ascending: false })
         .limit(500);
-      setItems((data as unknown as Prescription[]) ?? []);
+      setItems(((data as unknown as Prescription[]) ?? []).filter((r) => !r.deleted_at));
     })();
     (async () => {
       try {

@@ -370,6 +370,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      patients: {
+        Row: {
+          address: string | null;
+          age: string | null;
+          client_id: string;
+          created_at: string;
+          deleted_at: string | null;
+          id: string;
+          mobile: string | null;
+          name: string;
+          sex: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          address?: string | null;
+          age?: string | null;
+          client_id: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          id?: string;
+          mobile?: string | null;
+          name: string;
+          sex?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          address?: string | null;
+          age?: string | null;
+          client_id?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          id?: string;
+          mobile?: string | null;
+          name?: string;
+          sex?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       prescriptions: {
         Row: {
           advice: string | null;
@@ -377,7 +419,10 @@ export type Database = {
           bp: string | null;
           branding_snapshot: Json | null;
           cc: string | null;
+          client_id: string;
+          client_payload: Json | null;
           created_at: string;
+          deleted_at: string | null;
           diagnosis: string | null;
           drug_history: string | null;
           followup_days: string | null;
@@ -402,7 +447,10 @@ export type Database = {
           bp?: string | null;
           branding_snapshot?: Json | null;
           cc?: string | null;
+          client_id?: string;
+          client_payload?: Json | null;
           created_at?: string;
+          deleted_at?: string | null;
           diagnosis?: string | null;
           drug_history?: string | null;
           followup_days?: string | null;
@@ -427,7 +475,10 @@ export type Database = {
           bp?: string | null;
           branding_snapshot?: Json | null;
           cc?: string | null;
+          client_id?: string;
+          client_payload?: Json | null;
           created_at?: string;
+          deleted_at?: string | null;
           diagnosis?: string | null;
           drug_history?: string | null;
           followup_days?: string | null;

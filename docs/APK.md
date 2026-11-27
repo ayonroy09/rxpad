@@ -7,17 +7,17 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `2.7`, versionCode `13` |
-| File | `releases/rxpad-v2.7-release.apk` |
-| SHA-256 | `2afd6aafaa32fda84f13730b0052ec2f8aef43e26046249fb8736f5a308e9cc6` |
+| Version | versionName `2.8`, versionCode `14` |
+| File | `releases/rxpad-v2.8-release.apk` |
+| SHA-256 | `0819a99739af8249017059e110b3b5c46af555f094db43eff7e127eb2c03f94b` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v2.7> (sign in to GitHub — the
-repository is private), download `rxpad-v2.7-release.apk`, and open it. Allow
+<https://github.com/ayonroy09/rxpad/releases/tag/v2.8> (sign in to GitHub — the
+repository is private), download `rxpad-v2.8-release.apk`, and open it. Allow
 "install unknown apps" for the browser when Android asks.
 
 The first screen is **Sign in to Rx Pad**. Type the clinic account's username
@@ -82,10 +82,10 @@ $SDK/aapt dump badging app-release.apk | head -1
 $SDK/apksigner verify --print-certs app-release.apk | grep SHA-256
 ```
 
-Real output for the published 2.7 build:
+Real output for the published 2.8 build:
 
 ```
-package: name='com.rxpad.offline' versionCode='13' versionName='2.7' ...
+package: name='com.rxpad.offline' versionCode='14' versionName='2.8' ...
 Signer #1 certificate SHA-256 digest: 69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4
 ```
 
@@ -95,10 +95,10 @@ will not install over an existing copy.
 ## Publish
 
 ```bash
-cp app-release.apk ../../../releases/rxpad-v2.7-release.apk
-git add releases/rxpad-v2.7-release.apk && git commit -m "APK v2.7"
+cp app-release.apk ../../../releases/rxpad-v2.8-release.apk
+git add releases/rxpad-v2.8-release.apk && git commit -m "APK v2.8"
 git push
-gh release create v2.8 releases/rxpad-v2.7-release.apk \
+gh release create v2.8 releases/rxpad-v2.8-release.apk \
   --title "Rx Pad 2.8" --notes "versionCode 14 — <what changed>"
 ```
 

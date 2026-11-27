@@ -40,6 +40,7 @@ import {
 import { activate, checkStoredLicense, deactivate, deviceLabel, getDeviceHex } from "./licensing";
 import { ONLINE_URL, openSite, printPage, saveTextFile } from "./native";
 import { getOwnerSession, ownerSignIn, ownerSignOut, pullOwnerData, onlineConfigured, type OwnerSession } from "./online";
+import { describeSync, markPrescriptionDeleted, syncAll } from "./sync";
 import { savePrescriptionPdf } from "@/lib/rx-pdf";
 import { transliterate } from "@/lib/bengali-translit";
 import { encryptBackup, decryptBackup } from "@/lib/backup-crypto";
@@ -313,9 +314,19 @@ export function OwnerSignIn({
 
   const pull = async () => {
     const r = await pullOwnerData(device, activate);
+    let syncText: string | null = null;
+    try {
+      const stats = await syncAll();
+      if (stats) syncText = describeSync(stats);
+    } catch (syncError) {
+      syncText = `data sync failed: ${
+        syncError instanceof Error ? syncError.message : "unknown error"
+      }`;
+    }
     const parts = [
       r.activated ? "this device is licensed" : null,
       r.profile ? "clinic & doctor details pulled" : null,
+      syncText,
       r.activated
         ? null
         : "signed in, but this phone could not be licensed — check the internet and tap Pull again",
@@ -947,6 +958,7 @@ function RxView({ id, go }: { id: string; go: (v: View) => void }) {
           onClick={async () => {
             if (confirm("Delete this prescription?")) {
               await db.prescriptions.delete(id);
+              await markPrescriptionDeleted(id);
               go({ name: "list" });
             }
           }}

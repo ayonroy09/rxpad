@@ -4,6 +4,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Sb = SupabaseClient<any>;
 
+export type LoginRow = {
+  user_id: string;
+  email: string;
+  role: "admin" | "doctor";
+  role_created_at: string;
+  last_sign_in_at: string | null;
+};
+
 async function assertAdmin(context: { supabase: Sb; userId: string }) {
   const { data, error } = await context.supabase.rpc("has_role", {
     _role: "admin",
@@ -19,10 +27,7 @@ export const getCredentialsOverview = createServerFn({ method: "POST" })
     const sb = context.supabase as SupabaseClient<any>;
     const [{ data: users, error: usersError }, { data: requests, error: requestsError }] =
       await Promise.all([
-        sb
-          .from("admin_user_directory")
-          .select("user_id, email, role, role_created_at, last_sign_in_at")
-          .order("role_created_at", { ascending: false }),
+        sb.rpc("admin_user_directory"),
         sb
           .from("password_reset_requests")
           .select("*")
@@ -31,7 +36,7 @@ export const getCredentialsOverview = createServerFn({ method: "POST" })
       ]);
     if (usersError) throw new Error(usersError.message);
     if (requestsError) throw new Error(requestsError.message);
-    return { users, requests };
+    return { users: (users ?? []) as LoginRow[], requests };
   });
 
 export const createLoginUser = createServerFn({ method: "POST" })

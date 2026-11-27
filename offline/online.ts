@@ -133,6 +133,24 @@ async function restGet<T>(session: OwnerSession, table: string, query: string): 
   return (await res.json()) as T[];
 }
 
+/** One REST call to the project as the signed-in owner. Used by ./sync.ts. */
+export function restCall(
+  session: OwnerSession,
+  table: string,
+  query: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const url = `${SUPABASE_URL}/rest/v1/${table}${query ? `?${query}` : ""}`;
+  return fetch(url, {
+    ...init,
+    headers: {
+      ...authHeaders(session),
+      Accept: "application/json",
+      ...((init.headers as Record<string, string>) ?? {}),
+    },
+  });
+}
+
 /**
  * Asks the owner's website to issue (or hand back) the license for this device.
  * The route is admin-only and signs with the server-side seed, so the app never

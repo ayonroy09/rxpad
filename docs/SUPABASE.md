@@ -109,15 +109,51 @@ for t in medicine_catalog provider_directory prescriptions doctor_profiles licen
 done
 ```
 
-Real output on 2026-11-26:
+Real counts, re-read from the database on 2026-11-27:
 
 ```
-medicine_catalog: content-range: */18238
-provider_directory: content-range: */3004
-prescriptions: content-range: */1
-doctor_profiles: content-range: */1
-licenses: content-range: */1
+medicine_catalog            18240
+provider_directory           8170
+prescriptions                   1
+doctor_profiles                 1
+doctor_profile_templates        1
+licenses                        5
+user_roles                      2
+password_reset_requests         0
+patients                        0
 ```
+
+## Applying SQL to the live database
+
+The database host has an **IPv6-only** address and this sandbox has no IPv6 route,
+so `db.<ref>.supabase.co` is unreachable. The IPv4 pooler works:
+
+```
+host=aws-0-ap-northeast-1.pooler.supabase.com port=5432
+user=postgres.thqwipkpcblhwhaimxcd  dbname=postgres  sslmode=require
+```
+
+```bash
+psql "host=aws-0-ap-northeast-1.pooler.supabase.com port=5432 \
+  user=postgres.thqwipkpcblhwhaimxcd dbname=postgres sslmode=require" \
+  -f supabase/migrations/<file>.sql
+```
+
+Both migrations were applied this way on 2026-11-27
+(`20261127120000_device_sync.sql`, `20261127130000_admin_user_directory_rpc.sql`).
+
+## Security advisor fixes (2026-11-27)
+
+- `public.admin_user_directory` used to be a **SECURITY DEFINER view over
+  `auth.users`** granted to `authenticated`. Anyone signed in could read every
+  user's email and sign-in time. It is now a **SECURITY DEFINER function**
+  `public.admin_user_directory()` with `set search_path = ''` that re-checks
+  `has_role(auth.uid(),'admin')` on every call; `anon` has no EXECUTE at all and
+  a non-admin caller gets zero rows. `src/lib/credentials.functions.ts` calls
+  `rpc("admin_user_directory")`.
+- Verified on the live project: view count `0`, function count `1`,
+  `anon` EXECUTE `false`, `authenticated` EXECUTE `true`, anon call →
+  `permission denied`, signed-in non-admin call → `0` rows.
 
 ## Backups
 

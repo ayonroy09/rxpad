@@ -14,6 +14,7 @@ was run against the code in this repository; outputs are pasted from real runs.
 | own the database: project, tables, admin user, data | [SUPABASE.md](SUPABASE.md) |
 | install, build or publish the Android app | [APK.md](APK.md) |
 | give a clinic an activation key | [LICENSES.md](LICENSES.md) |
+| understand or extend data sync between phone and website | [SYNC.md](SYNC.md) |
 | fix something that broke | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
 
 ## Page types

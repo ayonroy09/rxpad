@@ -110,4 +110,8 @@ export type Prescription = {
   branding_snapshot?: DoctorProfile | null;
   created_at: string;
   updated_at: string;
+  /** Device-stable key for sync (set by the database; see docs/SYNC.md). */
+  client_id?: string;
+  /** Set instead of hard-deleting, so the delete reaches every device. */
+  deleted_at?: string | null;
 };
