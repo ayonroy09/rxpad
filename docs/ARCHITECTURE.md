@@ -38,7 +38,9 @@ Capacitor. It reuses the same prescription pad component but:
 - stores data locally in IndexedDB via Dexie (`offline/db.ts`);
 - imports a bundled medicine catalog (`offline/public/medicines.json`,
   committed: 18,240 DGDA-registered products — see `MEDICINE_DATA.md`) and a
-  facility directory (`offline/public/directory.json`, 3,004 entries);
+  facility directory (`offline/public/directory.json`, 3,004 entries). The
+  website's shared `provider_directory` table holds those facilities plus 5,166
+  crawled doctors (8,170 rows); the phone only carries the bundled subset.
 - never imports server functions or the Supabase client — enforced by
   convention and review, because the build must produce zero network calls
   beyond the optional owner sign-in URL (`VITE_ONLINE_URL`).

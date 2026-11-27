@@ -49,12 +49,17 @@ Both are idempotent: `create table if not exists`, policy drops before creates.
 | --- | --- | --- |
 | `prescriptions` | 1 | owner (doctor) reads/writes own rows |
 | `doctor_profiles` | 1 | owner, plus public read of branding fields |
-| `medicine_catalog` | 18,238 | read for any signed-in user, write for admins |
-| `provider_directory` | 3,004 | read for any signed-in user, write for admins |
+| `doctor_profile_templates` | 1 | owner, plus read by the practitioner's admin |
+| `medicine_catalog` | 18,240 | read for any signed-in user, write for admins |
+| `provider_directory` | 8,170 | read for any signed-in user, write for admins |
 | `advice_templates` | — | read for signed-in users |
-| `licenses` | 1 | **admin only** (issue + list) |
-| `user_roles` | — | read own role; `has_role(uid, 'admin')` |
+| `licenses` | 5 | **admin only** (issue + list) |
+| `user_roles` | 2 | read own role; `has_role(uid, 'admin')` |
 | import cursors | — | admin only |
+
+Counts read on 2026-11-27 through an admin session (`Prefer: count=exact`).
+`provider_directory` holds the 3,004 bundled facilities plus 5,166 crawled
+doctors.
 
 The `licenses` table and the admin write policies come from
 `20261126000000_create_licenses.sql` and `20261126120000_admin_rls_writes.sql`.

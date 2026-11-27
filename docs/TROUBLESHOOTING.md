@@ -52,7 +52,7 @@ $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs app-release.apk 
 
 The certificate must be `69e2d61d…fe294e4`. The release tagged `v4` on GitHub
 was signed with a different key (versionCode 4) — do not use it; install
-[v2.0](https://github.com/ayonroy09/rxpad/releases/tag/v2.0) instead.
+[v2.7](https://github.com/ayonroy09/rxpad/releases/tag/v2.7) instead.
 
 ## "Invalid key" when activating
 

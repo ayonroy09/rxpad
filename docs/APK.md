@@ -7,21 +7,24 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `2.0`, versionCode `6` |
-| File | `releases/rxpad-v2.0-release.apk` |
-| SHA-256 | `214919d612880e4eda56fc364fea117dbe60c1b1d6b3343f97ec885e06c0ffa0` |
+| Version | versionName `2.7`, versionCode `13` |
+| File | `releases/rxpad-v2.7-release.apk` |
+| SHA-256 | `2afd6aafaa32fda84f13730b0052ec2f8aef43e26046249fb8736f5a308e9cc6` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v2.0> (sign in to GitHub — the
-repository is private), download `rxpad-v2.0-release.apk`, and open it. Allow
+<https://github.com/ayonroy09/rxpad/releases/tag/v2.7> (sign in to GitHub — the
+repository is private), download `rxpad-v2.7-release.apk`, and open it. Allow
 "install unknown apps" for the browser when Android asks.
 
-The first screen asks for an activation key. If you are the owner, tap
-**Owner: sign in online** instead and use the website account.
+The first screen is **Sign in to Rx Pad**. Type the clinic account's username
+and password (the same account as the website): this signs in, licenses the
+phone and pulls the clinic template and doctor details in one step. Without
+internet, open **Set up without internet — use a license key** and paste a key
+issued from the website.
 
 Do not install the APK from the release tagged `v4`: that is an older build
 (versionCode 4) signed with a different certificate, so Android refuses it as an
@@ -79,10 +82,10 @@ $SDK/aapt dump badging app-release.apk | head -1
 $SDK/apksigner verify --print-certs app-release.apk | grep SHA-256
 ```
 
-Real output for the published 2.0 build:
+Real output for the published 2.7 build:
 
 ```
-package: name='com.rxpad.offline' versionCode='6' versionName='2.0' ...
+package: name='com.rxpad.offline' versionCode='13' versionName='2.7' ...
 Signer #1 certificate SHA-256 digest: 69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4
 ```
 
@@ -92,11 +95,11 @@ will not install over an existing copy.
 ## Publish
 
 ```bash
-cp app-release.apk ../../../releases/rxpad-v2.0-release.apk
-git add releases/rxpad-v2.0-release.apk && git commit -m "APK v2.0"
+cp app-release.apk ../../../releases/rxpad-v2.7-release.apk
+git add releases/rxpad-v2.7-release.apk && git commit -m "APK v2.7"
 git push
-gh release create v2.1 releases/rxpad-v2.0-release.apk \
-  --title "Rx Pad 2.1" --notes "versionCode 7 — <what changed>"
+gh release create v2.8 releases/rxpad-v2.7-release.apk \
+  --title "Rx Pad 2.8" --notes "versionCode 14 — <what changed>"
 ```
 
 Keep one release per version, and mark anything you do not want people to

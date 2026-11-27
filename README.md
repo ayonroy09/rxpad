@@ -4,15 +4,16 @@ A private, personal prescription pad for doctors, in three pieces that share
 one codebase:
 
 - **Website** (`src/`) — TanStack Start + Supabase. Sign in, write prescriptions,
-  keep history, issue license keys. Live at
-  <https://ayonroy09-rxpad.royayon01.workers.dev>.
+  keep history, run the clinic and doctor directories, issue license keys and
+  accounts. Live at <https://ayonroy09-rxpad.royayon01.workers.dev>.
 - **Android app** (`offline/` + `android-shell/`) — Capacitor 6 shell around the
-  same pad, works with no network. Two ways in: an offline license key, or the
-  owner's master sign-in to the website.
+  same pad, works with no network. One sign-in with a clinic account licenses
+  the phone and pulls your clinic template; a license key is the offline
+  fallback.
 - **v2 pad** (`v2/`) — the newer React + Vite pad used by the offline app
   (auto-completing clinic, logo watermark, Bangla/English UI).
 
-Both apps are meant to be run and hosted by their owner: your own Supabase
+All three are meant to be run and hosted by their owner: your own Supabase
 project, your own Cloudflare Worker, your own signed APK.
 
 > **Personal project.** This is the owner's private, non-commercial software,
@@ -33,7 +34,7 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 | [docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md) | Putting the website on the internet for free |
 | [docs/SUPABASE.md](docs/SUPABASE.md) | The database: project, tables, roles, variables |
 | [docs/APK.md](docs/APK.md) | Installing, building and publishing the Android app |
-| [docs/LICENSES.md](docs/LICENSES.md) | Issuing offline activation keys |
+| [docs/LICENSES.md](docs/LICENSES.md) | Accounts and offline activation keys |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | When something broke: real failures and fixes |
 | [docs/README.md](docs/README.md) | How the docs set is organized |
 
@@ -41,13 +42,14 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 | Release | APK | Notes |
 | --- | --- | --- |
-| [v2.6](https://github.com/ayonroy09/rxpad/releases/tag/v2.6) | `rxpad-v2.6-release.apk` | Current. versionCode 12, owner pull now activates the app |
-| v2.5 and older | `releases/` in the repo | Previous builds |
+| [v2.7](https://github.com/ayonroy09/rxpad/releases/tag/v2.7) | `rxpad-v2.7-release.apk` | Current. versionCode 13, sign in on the pad to license the phone and pull your clinic template |
+| v2.6 and older | `releases/` in the repo | Previous builds |
 
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
-`releases/rxpad-v2.6-release.apk` — SHA-256
-`3a8653dcea250c69e79c78eeff3aaf667e6cd2073cb7dff8ae2660c6aa831159`.
+`releases/rxpad-v2.7-release.apk` — SHA-256
+`2afd6aafaa32fda84f13730b0052ec2f8aef43e26046249fb8736f5a308e9cc6`
+(5,640,132 bytes).
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 
@@ -68,8 +70,8 @@ bun run dev             # website on http://localhost:8080
 ```
 
 Open the site, sign in with your admin username and password (the login box maps
-`admin` to `admin@rx.local`). The Data Centre and License keys pages only exist
-for accounts with the `admin` role.
+`admin` to `admin@rx.local`). *Data Centre*, *License keys* and *Logins* only
+exist for accounts with the `admin` role.
 
 The offline app:
 
@@ -86,23 +88,12 @@ All configuration is environment-based ([.env.example](.env.example)):
 | `VITE_SUPABASE_URL` | website build | Supabase project URL (public) |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | website build | publishable key (public) |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Worker build | same values, baked into the Worker for SSR |
-| `VITE_ONLINE_URL` | offline build | owner sign-in link shown in the APK |
+| `VITE_ONLINE_URL` | offline build | owner sign-in URL the APK talks to |
 | `LICENSE_SIGNING_SEED` | key issuing | Ed25519 seed; never in the repo or the app |
 | `RXPAD_KEYSTORE`, `RXPAD_KEYSTORE_PASSWORD` | Android release | signing keystore, build machine only |
 
 Row-level security is the real access control. Never put the service-role key in
 the client or in a build.
-
-## Documentation
-
-- [docs/README.md](docs/README.md) — index
-- [docs/WEBSITE.md](docs/WEBSITE.md) — the online app and its admin pages
-- [docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md) — build and deploy the website
-- [docs/SUPABASE.md](docs/SUPABASE.md) — database, migrations, admin user, data
-- [docs/APK.md](docs/APK.md) — build, sign and publish the Android app
-- [docs/LICENSES.md](docs/LICENSES.md) — offline activation keys, start to finish
-- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — real failures and fixes
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the pieces fit together
 
 ## Bundled data
 
@@ -112,6 +103,9 @@ the client or in a build.
 - `offline/public/directory.json` — 3,004 hospitals, clinics and diagnostic
   centres, rebuilt from `data/directory-pack.json` with
   `bun tools/build-directory-bundle.ts` and loaded into IndexedDB on first run.
+- The website's shared `provider_directory` table holds the same 3,004
+  facilities plus 5,166 doctors — 8,170 rows in total, searchable from Data
+  Centre.
 
 ## Development
 
@@ -131,13 +125,14 @@ Data and services this project builds on:
   (DGDA) registered-drugs list (18,240 products bundled offline) and
   [MedEx](https://medex.com.bd) (live medicine details in the shared catalogue).
 - **Doctor directory** — [Doctor Bangladesh](https://doctorbangladesh.com)
-  (public doctor listings: name, degrees, specialty, hospital, chamber).
+  (public doctor listings: name, degrees, specialty, hospital, chamber; 5,166
+  doctors in the shared directory).
 - **Clinic & hospital directory** — the owner's compiled list of 3,004
   facilities; online clinic lookup uses [OpenStreetMap](https://www.openstreetmap.org)
   via Nominatim (© OpenStreetMap contributors, ODbL).
 - **Platform** — [Supabase](https://supabase.com) (database + auth),
   [Cloudflare Workers](https://workers.cloudflare.com) (hosting),
-  [GitHub](https://github.com) (releases).
+  [GitHub](https://github.com) (releases and source).
 - **Open-source libraries** — React, TypeScript, TanStack Start/Router, Vite,
   Tailwind CSS, shadcn/ui, Capacitor, html2canvas-pro, jsPDF, Drizzle and the
   packages in `bun.lock` (each under its own license).

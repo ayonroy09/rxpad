@@ -44,7 +44,7 @@ The login form takes a **username**, not an email: it maps `admin` to
 in Supabase (see [SUPABASE.md](SUPABASE.md) for creating it).
 
 Roles come from the `user_roles` table through the `has_role` SQL function.
-Only `admin` accounts see *Data Centre* and *License keys*.
+Only `admin` accounts see *Data Centre*, *License keys* and *Logins*.
 
 ## Pages
 
@@ -55,6 +55,7 @@ Only `admin` accounts see *Data Centre* and *License keys*.
 | `/p/<id>` | one saved prescription, view, print, PDF |
 | `/admin` | *Data Centre*: counts and the importers for medicines and facilities |
 | `/licenses` | *License keys*: issue an offline activation key for a device code |
+| `/credentials` | *Logins*: create a clinic account (suggests a username, sets the password) |
 | `/settings` | doctor profile, degrees, chamber details, Bangla fields |
 
 ## How data access works
