@@ -6,8 +6,9 @@ recurring workflow and every invariant, in enough detail to work without
 asking the owner anything. Companion pages in `docs/` go deeper on each
 system; this page is the map and the rulebook.
 
-Written 2026-11-26 against commit `cb1880f` on `master`. Where a fact can
-change (row counts, versions), the date it was checked is stated.
+Started 2026-11-26; the live values were last re-checked 2026-11-27 against
+commit `17f2a88` on `master`. Where a fact can change (row counts, versions,
+deployed builds), the date it was checked is stated.
 
 ---
 
@@ -128,10 +129,11 @@ Key source files by job:
 | Item | Value | Checked |
 | --- | --- | --- |
 | GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
-| Head commit | `10b87ee` — "Sign in answers instead of a dead button; rebuild Rx Pad 2.7" | 2026-11-27 |
-| Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-26 |
+| Head commit | `17f2a88` — "APK v2.11: toast contrast and scroll padding" | 2026-11-27 |
+| Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-27 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
+| Deployed Worker version | `4631148b-a484-4e8e-93b9-a14982aafcf1` (built from `17f2a88`) | 2026-11-27 |
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
@@ -143,11 +145,12 @@ Row counts via the admin REST path (see §6 to reproduce):
 
 | Table | Rows | Checked |
 | --- | --- | --- |
-| `medicine_catalog` | 18,240 | 2026-11-26 |
-| `provider_directory` (doctors + clinics) | 8,170 (crawl complete) | 2026-11-27 |
-| `prescriptions` | 1 | 2026-11-26 |
-| `doctor_profiles` | 1 | 2026-11-26 |
-| `doctor_profile_templates` | 1 (the Niramoy Clinic template) | 2026-11-26 |
+| `medicine_catalog` | 18,240 | 2026-11-27 |
+| `provider_directory` (5,166 doctors + 3,004 clinics) | 8,170 (crawl complete) | 2026-11-27 |
+| `prescriptions` | 1 | 2026-11-27 |
+| `patients` | 0 | 2026-11-27 |
+| `doctor_profiles` | 1 | 2026-11-27 |
+| `doctor_profile_templates` | 1 (the Niramoy Clinic template) | 2026-11-27 |
 | `licenses` | 5 (one is the test row `RXBN-0000-0000`, admin plan) | 2026-11-27 |
 
 ---
@@ -335,6 +338,11 @@ through untouched).
 
 ## 10. Workflows (every routine job)
 
+The rule that covers all of them: **an update is not done until GitHub,
+Cloudflare, Supabase and the docs match the code.** The five-surface checklist
+with the exact commands lives in [CONTRIBUTING.md](../CONTRIBUTING.md#ship-checklist--after-every-update);
+run it in full after every change, not only after releases.
+
 ### 10.1 Local development
 
 ```bash
@@ -350,8 +358,8 @@ The commands that pass in this repository:
 
 ```bash
 bunx tsc --noEmit                              # main app types
-set -o pipefail; bun test src offline/__tests__/db.test.ts   # main tests (40 passing as of 2026-11-26)
-cd v2 && bunx tsc --noEmit && bun test src     # v2 types + tests (13 passing)
+bun test src offline/__tests__/db.test.ts     # main tests (75 passing as of 2026-11-27)
+cd v2 && bunx tsc --noEmit && bun test src     # v2 types + tests (15 passing as of 2026-11-27)
 ```
 
 UI work is not done until rendered at **390 px and 1280 px** and checked for
@@ -371,6 +379,16 @@ unavailable, say "Not visually verified" instead of burning time.
 4. Verify: all seven routes 200 (§6); if the site shows the startup error
    page, the build was missing the server-side Supabase variables — rebuild
    and redeploy.
+5. Prove the new code is live, not just deployed: the client bundles are hashed
+   files under `/assets/`, so fetch the one the build produced and grep it for
+   a string only the new code contains.
+
+   ```bash
+   grep -rl "<string from the new code>" .output/public/assets/
+   curl -s "https://ayonroy09-rxpad.royayon01.workers.dev/assets/<that file>" | grep -c "<string>"
+   ```
+6. Record the printed `Current Version ID` in §2 (head commit + deployed
+   Worker version) so the next person can tell a stale deploy from a fresh one.
 
 The build output is a Worker: Nitro's `cloudflare-module` preset produces one
 `index.mjs` plus static assets in `.output/`. Rollback = redeploy an older

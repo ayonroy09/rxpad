@@ -42,12 +42,14 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 | [docs/SYNC.md](docs/SYNC.md) | How prescriptions and patients sync between phone and website |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | When something broke: real failures and fixes |
 | [docs/README.md](docs/README.md) | How the docs set is organized |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Ship checklist — what to update in GitHub, Cloudflare, Supabase and these docs after every change |
 
 ## Download the Android app
 
 | Release | APK | Notes |
 | --- | --- | --- |
 | [v2.11](https://github.com/ayonroy09/rxpad/releases/tag/v2.11) | `rxpad-v2.11-release.apk` | Current. versionCode 17 — toast colours and focus scrolling fixed on top of 2.10 |
+| [v2.10](https://github.com/ayonroy09/rxpad/releases/tag/v2.10) | `rxpad-v2.10-release.apk` | versionCode 16 — Bangla filled only from the directory, no machine translation |
 | [v2.9](https://github.com/ayonroy09/rxpad/releases/tag/v2.9) | `rxpad-v2.9-release.apk` | versionCode 15 — first clinic directory picker |
 | [v2.8](https://github.com/ayonroy09/rxpad/releases/tag/v2.8) | `rxpad-v2.8-release.apk` | Previous. versionCode 14 — sign-in licences the phone, clinic template syncs |
 | [v2.7](https://github.com/ayonroy09/rxpad/releases/tag/v2.7) | `rxpad-v2.7-release.apk` | versionCode 13 |

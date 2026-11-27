@@ -16,6 +16,7 @@ was run against the code in this repository; outputs are pasted from real runs.
 | give a clinic an activation key | [LICENSES.md](LICENSES.md) |
 | understand or extend data sync between phone and website | [SYNC.md](SYNC.md) |
 | fix something that broke | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
+| ship a change and update every surface | [../CONTRIBUTING.md](../CONTRIBUTING.md#ship-checklist--after-every-update) |
 
 ## Page types
 
