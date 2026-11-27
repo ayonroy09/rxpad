@@ -47,7 +47,7 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 | Release | APK | Notes |
 | --- | --- | --- |
-| [v2.10](https://github.com/ayonroy09/rxpad/releases/tag/v2.10) | `rxpad-v2.10-release.apk` | Current. versionCode 16 — clinic directory fills English and uses Bangla only when the directory really knows the name (no machine transliteration); pad no longer dies without `crypto.randomUUID` |
+| [v2.11](https://github.com/ayonroy09/rxpad/releases/tag/v2.11) | `rxpad-v2.11-release.apk` | Current. versionCode 17 — toast colours and focus scrolling fixed on top of 2.10 |
 | [v2.9](https://github.com/ayonroy09/rxpad/releases/tag/v2.9) | `rxpad-v2.9-release.apk` | versionCode 15 — first clinic directory picker |
 | [v2.8](https://github.com/ayonroy09/rxpad/releases/tag/v2.8) | `rxpad-v2.8-release.apk` | Previous. versionCode 14 — sign-in licences the phone, clinic template syncs |
 | [v2.7](https://github.com/ayonroy09/rxpad/releases/tag/v2.7) | `rxpad-v2.7-release.apk` | versionCode 13 |
@@ -55,9 +55,9 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
-`releases/rxpad-v2.10-release.apk` — SHA-256
-`a6956e01e774f75e8a98b180a668040ba497e46297782168240f187f9ec5ca8b`
-(4,891,347 bytes).
+`releases/rxpad-v2.11-release.apk` — SHA-256
+`d44854472f4ca919354157467bc5bff65f2fb4ef294ce912f96b6fc8a9a6756c`
+(4,891,425 bytes).
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 

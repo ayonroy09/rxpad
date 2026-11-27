@@ -29,11 +29,30 @@
   --pad-band: #cfd9e1;
 }
 
+/* Keep a focused field clear of the sticky header when the page scrolls it
+   into view, instead of letting the header text sit on top of it. */
+html {
+  scroll-padding-top: 4.5rem;
+}
+
 /* Sonner's default toast text resolves to an unset variable in this bundle, so
    the toast reads as light-on-light. Pin both colours. */
+[data-sonner-toaster] {
+  --normal-bg: #ffffff;
+  --normal-text: #0b121a;
+  --normal-border: #d9dfe5;
+  --success-bg: #ffffff;
+  --success-text: #0b121a;
+  --success-border: #d9dfe5;
+}
 [data-sonner-toast] {
   --normal-bg: #ffffff;
   --normal-text: #0b121a;
   --normal-border: #d9dfe5;
-  color: #0b121a;
+  background: #ffffff !important;
+  color: #0b121a !important;
+  border-color: #d9dfe5 !important;
+}
+[data-sonner-toast] [data-description] {
+  color: #303942 !important;
 }

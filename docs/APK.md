@@ -7,20 +7,20 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `2.10`, versionCode `16` |
-| File | `releases/rxpad-v2.10-release.apk` |
-| SHA-256 | `a6956e01e774f75e8a98b180a668040ba497e46297782168240f187f9ec5ca8b` |
+| Version | versionName `2.11`, versionCode `17` |
+| File | `releases/rxpad-v2.11-release.apk` |
+| SHA-256 | `d44854472f4ca919354157467bc5bff65f2fb4ef294ce912f96b6fc8a9a6756c` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v2.10> (sign in to GitHub — the
+<https://github.com/ayonroy09/rxpad/releases/tag/v2.11> (sign in to GitHub — the
 repository is private), download `rxpad-v2.10-release.apk`, and open it. Allow
 "install unknown apps" for the browser when Android asks.
 
-What changed in 2.10 (versionCode 16): applying a clinic from the bundled
+What changed in 2.11 (versionCode 17): toast colours are pinned and a focused field no longer scrolls under the sticky header. 2.10 (versionCode 16): applying a clinic from the bundled
 directory writes English only, plus Bangla when every word of the name is a
 known facility or place word ("Upazila Health Complex" -> "উপজেলা হেলথ
 কমপ্লেক্স"). Machine transliteration is gone: it turned "Niramoy General
@@ -100,10 +100,10 @@ $SDK/aapt dump badging app-release.apk | head -1
 $SDK/apksigner verify --print-certs app-release.apk | grep SHA-256
 ```
 
-Real output for the published 2.10 build:
+Real output for the published 2.11 build:
 
 ```
-package: name='com.rxpad.offline' versionCode='16' versionName='2.10' ...
+package: name='com.rxpad.offline' versionCode='17' versionName='2.11' ...
 Signer #1 certificate SHA-256 digest: 69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4
 ```
 
