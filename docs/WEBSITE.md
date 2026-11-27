@@ -58,6 +58,30 @@ Only `admin` accounts see *Data Centre*, *License keys* and *Logins*.
 | `/credentials` | *Logins*: create a clinic account (suggests a username, sets the password) |
 | `/settings` | doctor profile, degrees, chamber details, Bangla fields |
 
+### Settings: profiles and the doctor directory
+
+`/settings` keeps one doctor+clinic template per saved profile. Two buttons sit
+under the profile list:
+
+- **Add profile (copy of current)** — duplicates the active profile, useful for a
+  second chamber that differs only in address or time.
+- **Add blank profile** — starts from an empty profile (`blankProfile()` in
+  `src/lib/profile-templates.ts`): no name, degrees, chamber or Bangla text, so a
+  new doctor or clinic is typed from scratch instead of editing over the old one.
+
+The directory search above the form (`ProviderDirectorySearch`) looks up the
+shared doctor / facility directory. Picking a result shows a review card; **Apply
+to pad** writes it into the open profile and then closes the card and the result
+list, leaving the cursor back in the search box (Escape also closes it).
+
+English fields are taken from the directory row. The Bangla fields are filled by
+`bengaliFieldsForDoctor()` (`src/lib/bengali-apply.ts`): the directory's own
+Bengali when the source row has it, otherwise the transliteration of the new
+English text (`src/lib/bengali-translit.ts`), otherwise the value already in the
+profile. Applying a different doctor therefore replaces the old Bangla rather
+than leaving the previous doctor's name in place; English text is never written
+into a Bangla field.
+
 ## How data access works
 
 - The browser only ever holds the **publishable** key. Row-level security in the

@@ -17,6 +17,39 @@ export interface ProfileTemplate {
   updated_at: string;
 }
 
+/** A fresh profile with every field empty, for "Add profile" starting from scratch. */
+export const blankProfile = (): Omit<DoctorProfile, "user_id"> => ({
+  name_en: "New profile",
+  name_bn: "",
+  degrees_en: "",
+  degrees_bn: "",
+  specialty_en: "",
+  specialty_bn: "",
+  hospital_en: "",
+  hospital_bn: "",
+  bmdc_no: "",
+  chamber_name_bn: "",
+  chamber_address_bn: "",
+  clinic_name_en: "",
+  clinic_address_en: "",
+  clinic_email: "",
+  clinic_website: "",
+  appointment_phone: "",
+  footer_note_bn: "",
+  chamber_mobile: "",
+  visit_time_bn: "",
+  off_day_bn: "",
+  followup_text_bn: "",
+  clinic_tagline_en: "",
+  clinic_tagline_bn: "",
+  show_doctor_in_footer: false,
+  brand_color: "#315E7A",
+  directory_profile_id: null,
+  profile_source_name: null,
+  profile_source_ref: null,
+  profile_verified_at: null,
+});
+
 export async function loadTemplates(): Promise<ProfileTemplate[]> {
   const { data, error } = await supabase
     .from("doctor_profile_templates")

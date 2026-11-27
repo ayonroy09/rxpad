@@ -11,12 +11,14 @@ import { LogoUploader } from "@/components/LogoUploader";
 import { PrescriptionPad } from "@/components/PrescriptionPad";
 import { WatermarkUploader } from "@/components/WatermarkUploader";
 import { generateBengaliDoctorProfile } from "@/lib/bengali-profile.functions";
+import { bengaliFieldsForDoctor } from "@/lib/bengali-apply";
 import {
   loadTemplates,
   activateTemplate,
   createTemplate,
   deleteTemplate,
   loadLegacyProfile,
+  blankProfile,
   type ProfileTemplate,
 } from "@/lib/profile-templates";
 
@@ -74,6 +76,13 @@ function SettingsPage() {
     await switchTemplate(created);
   };
 
+  const addBlankTemplate = async () => {
+    if (!doc) return;
+    const created = await createTemplate(blankProfile(), doc.user_id);
+    await refreshTemplates();
+    await switchTemplate(created);
+  };
+
   const removeTemplate = async (t: ProfileTemplate) => {
     if (templates.length <= 1) {
       toast.error("Keep at least one profile");
@@ -115,9 +124,7 @@ function SettingsPage() {
           bmdc_no: profile.bmdc_no || current.bmdc_no,
           // The chamber the doctor practises at also sets up the footer.
           clinic_name_en: profile.chamber_en || current.clinic_name_en,
-          chamber_name_bn: current.chamber_name_bn || profile.chamber_en || "",
           clinic_address_en: profile.address_en || current.clinic_address_en,
-          visit_time_bn: current.visit_time_bn || profile.visit_time_en || "",
           show_doctor_in_footer: false,
         };
       }
@@ -164,16 +171,7 @@ function SettingsPage() {
       const bn = result.translations;
       setDoc((current) => {
         if (!current || current.directory_profile_id !== profile.id) return current;
-        return {
-          ...current,
-          name_bn: current.name_bn || profile.display_name_bn || bn.name,
-          degrees_bn: current.degrees_bn || profile.qualifications_bn || bn.qualifications,
-          specialty_bn: current.specialty_bn || profile.specialty_bn || bn.specialty,
-          hospital_bn: current.hospital_bn || profile.hospital_bn || bn.hospital,
-          chamber_name_bn: current.chamber_name_bn || bn.chamber,
-          chamber_address_bn: current.chamber_address_bn || profile.address_bn || bn.address,
-          visit_time_bn: current.visit_time_bn || bn.visitTime,
-        };
+        return { ...current, ...bengaliFieldsForDoctor(current, profile, bn) };
       });
       toast.success("Bengali details added — review and save");
     } catch (error) {
@@ -276,13 +274,22 @@ function SettingsPage() {
                 </li>
               ))}
             </ul>
-            <button
-              type="button"
-              onClick={addTemplate}
-              className="mt-3 inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted"
-            >
-              <Plus className="h-4 w-4" /> Add profile (copy of current)
-            </button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={addTemplate}
+                className="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+              >
+                <Plus className="h-4 w-4" /> Add profile (copy of current)
+              </button>
+              <button
+                type="button"
+                onClick={addBlankTemplate}
+                className="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+              >
+                <Plus className="h-4 w-4" /> Add blank profile
+              </button>
+            </div>
           </Section>
           <Section title="Instant directory setup">
             <p className="mb-3 text-xs text-muted-foreground">

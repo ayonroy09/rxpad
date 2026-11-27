@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, Building2, ExternalLink, LoaderCircle, Search, UserRound } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { searchProviders } from "@/lib/catalog.functions";
@@ -18,6 +18,7 @@ export function ProviderDirectorySearch({
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const lookup = useServerFn(searchProviders);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setSelected(null);
@@ -63,6 +64,22 @@ export function ProviderDirectorySearch({
     setSelected(null);
   };
 
+  // Applying closes the picker: the pad now shows the doctor, so the results
+  // and the review card would only cover it. Focus returns to the search box.
+  const apply = (hit: ProviderDirectoryItem) => {
+    onApply(hit);
+    setQuery("");
+    setHits([]);
+    setSelected(null);
+    inputRef.current?.focus();
+  };
+
+  const closeResults = () => {
+    setQuery("");
+    setHits([]);
+    setSelected(null);
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex rounded-md border bg-muted/40 p-1">
@@ -77,8 +94,12 @@ export function ProviderDirectorySearch({
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <input
+          ref={inputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeResults();
+          }}
           className="w-full rounded-md border bg-background py-2 pl-9 pr-9 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           placeholder={
             type === "doctor"
@@ -87,6 +108,13 @@ export function ProviderDirectorySearch({
           }
           aria-label={type === "doctor" ? "Search doctor directory" : "Search clinic directory"}
         />
+        <span role="status" className="sr-only">
+          {loading
+            ? "Searching the directory…"
+            : query.trim().length >= 2
+              ? `${hits.length} result${hits.length === 1 ? "" : "s"}`
+              : ""}
+        </span>
         {loading ? (
           <LoaderCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
         ) : null}
@@ -170,7 +198,7 @@ export function ProviderDirectorySearch({
             </div>
             <button
               type="button"
-              onClick={() => onApply(selected)}
+              onClick={() => apply(selected)}
               className="shrink-0 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
             >
               Apply to pad
@@ -200,6 +228,7 @@ function TypeButton({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={`inline-flex flex-1 items-center justify-center gap-2 rounded px-3 py-1.5 text-sm ${active ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
     >
       {children}

@@ -5,7 +5,9 @@ one codebase:
 
 - **Website** (`src/`) — TanStack Start + Supabase. Sign in, write prescriptions,
   keep history, run the clinic and doctor directories, issue license keys and
-  accounts. Live at <https://ayonroy09-rxpad.royayon01.workers.dev>.
+  accounts. Settings keeps one profile per doctor/clinic (copy or blank), and
+  applying a directory doctor fills both the English and the Bangla fields.
+  Live at <https://ayonroy09-rxpad.royayon01.workers.dev>.
 - **Android app** (`offline/` + `android-shell/`) — Capacitor 6 shell around the
   same pad, works with no network. One sign-in with a clinic account licenses
   the phone and pulls your clinic template; a license key is the offline
