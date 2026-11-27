@@ -303,6 +303,7 @@ export function OwnerSignIn({
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
   const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string>();
   const [session, setSession] = useState<OwnerSession | null>(null);
   const [pulled, setPulled] = useState<string>("");
 
@@ -392,6 +393,11 @@ export function OwnerSignIn({
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy) return;
+        if (!user.trim() || !pass) {
+          setFormError("Type your username and password.");
+          return;
+        }
+        setFormError(undefined);
         setBusy(true);
         try {
           const s = await ownerSignIn(user, pass);
@@ -437,9 +443,10 @@ export function OwnerSignIn({
           placeholder="Your owner password"
         />
       </label>
-      <button type="submit" disabled={busy || !user.trim() || !pass} className={`${primary} w-full`}>
+      <button type="submit" disabled={busy} className={`${primary} w-full`}>
         <LogIn className="h-4 w-4" /> {busy ? "Signing in…" : "Sign in"}
       </button>
+      {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
     </form>
   );
 }
