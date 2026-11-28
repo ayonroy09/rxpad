@@ -448,7 +448,7 @@ cp dist-offline/* android-shell/www/
 cd android-shell && bunx cap sync android
 
 # 3. Bump versionCode/versionName in android-shell/android/app/build.gradle
-#    (current: versionCode 20, versionName "2.14")
+#    (current: versionCode 21, versionName "3.0.1")
 
 # 4. Sign and assemble (the set -a is required — plain `source` leaves
 #    RXPAD_KEYSTORE empty and gradle fails with "path may not be null"):
@@ -478,7 +478,7 @@ release. A push to `master` touching `windows-shell/`, `offline/`, `src/lib/rx-p
 `src/lib/print-rx.ts`, `src/components/PrescriptionPad/` or `tools/build-windows.ts`
 runs it, and so does **Actions → windows-build → Run workflow**. Download
 `rxpad-windows-<run number>`: `RxPad-Setup-<version>.exe` (the installer) and
-`RxPad-Portable-<version>.zip`. A published `windows-v2.x` release gets the same
+`RxPad-Portable-<version>.zip`. A published `windows-v3.x` release gets the same
 two files attached, and is the download the README buttons point at.
 Published: `v3.0.1` (2026-11-28) with `rxpad-v3.0.1-release.apk`, and
 `windows-v3.0.1` (2026-11-28) with `RxPad-Setup-3.0.1.exe` and
