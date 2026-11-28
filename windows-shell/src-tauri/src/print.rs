@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use std::path::Path;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 /// Runs `work` on the webview's own thread and hands back its result. WebView2 is
 /// not thread-safe, so every COM call has to happen there.
@@ -118,14 +118,18 @@ pub fn pdf(app: &AppHandle, path: &Path) -> Result<(), String> {
             }
 
             let handler = PrintToPdfCompletedHandler::create(Box::new(
-                move |code: windows::core::HRESULT, written: windows::core::BOOL| {
-                    let _ = tx.send(if written.as_bool() {
+                move |result: windows::core::Result<()>, written: bool| {
+                    let _ = tx.send(if written {
                         Ok(())
                     } else {
-                        Err(format!(
-                            "Windows could not make the PDF (error {:#x}).",
-                            code.0
-                        ))
+                        Err(match result {
+                            Err(e) => {
+                                format!("Windows could not make the PDF (error {:#x}).", e.code().0)
+                            }
+                            Ok(()) => {
+                                "Windows could not make the PDF (print cancelled).".to_string()
+                            }
+                        })
                     });
                     Ok(())
                 },
