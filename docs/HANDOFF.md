@@ -148,11 +148,11 @@ Key source files by job:
 | Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-28 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
-| Deployed Worker version | `7115e4f8-1e24-4dbe-908f-ef597970bcda` (rebuilt from `64eb42f`; source unchanged since) | 2026-11-28 |
+| Deployed Worker version | `f4a5f918-40b6-457d-b3ea-4d870de3a788` (rebuilt from `7ecc01b`, which changed only docs, `tools/` and tests) | 2026-11-28 |
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | **Rx Pad 2.13** tag `v2.13`, versionCode 19, versionName 2.13 | 2026-11-28 |
+| Latest release | **Rx Pad 2.14** tag `v2.14`, versionCode 20, versionName 2.14 | 2026-11-28 |
 | Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
@@ -377,6 +377,25 @@ the `offline/` build on port 3000, which is the only UI that ships (the website
 is verified with `curl` per §6, the app in the preview or on a device). If the
 preview is unavailable, say "Not visually verified" instead of burning time.
 
+### 10.2a Automation that runs without a human (added 2026-11-28)
+
+Three things run on GitHub with no AI and no laptop in the loop:
+
+- `.github/workflows/ci.yml` — every push and PR: `bun install --frozen-lockfile`,
+  `bunx tsc --noEmit`, `bun test src offline/__tests__`, and the offline build.
+  A red run on `master` means the pushed code does not pass its own checks.
+- `.github/workflows/uptime.yml` — daily 03:17 UTC and on demand: every live
+  page must answer 200, and the Supabase key served by `/api/config` must be
+  accepted by `/auth/v1/settings`. This is the check that catches the
+  "Invalid API key" outage; when it goes red, rotate the key (§7).
+- `.github/dependabot.yml` — weekly dev-toolchain PRs, monthly
+  `android-shell/` and Actions updates. Merging them is a human decision.
+  `bun audit` findings are almost all in the dev/build toolchain (vite, eslint,
+  babel, postcss); triage by whether the package ships in the Worker bundle.
+
+No workflow holds a secret: the uptime job reads the publishable key from the
+live `/api/config`, never from repository secrets.
+
 ### 10.3 Deploy the website to Cloudflare
 
 1. Build with all five env vars (§7).
@@ -418,7 +437,7 @@ cp dist-offline/* android-shell/www/
 cd android-shell && bunx cap sync android
 
 # 3. Bump versionCode/versionName in android-shell/android/app/build.gradle
-#    (current: versionCode 17, versionName "2.11")
+#    (current: versionCode 20, versionName "2.14")
 
 # 4. Sign and assemble (the set -a is required — plain `source` leaves
 #    RXPAD_KEYSTORE empty and gradle fails with "path may not be null"):
