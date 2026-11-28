@@ -19,6 +19,11 @@ const supabaseEnv = {
   "import.meta.env.VITE_SUPABASE_PROJECT_ID": JSON.stringify(
     process.env.VITE_SUPABASE_PROJECT_ID ?? "",
   ),
+  // Where the clinic artwork in public/branding is served from (same default as
+  // the offline build) so a prescription can pull it over the network.
+  "import.meta.env.VITE_ONLINE_URL": JSON.stringify(
+    process.env.VITE_ONLINE_URL ?? "https://ayonroy09-rxpad.royayon01.workers.dev",
+  ),
 };
 
 export default defineConfig({

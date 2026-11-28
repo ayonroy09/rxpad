@@ -158,7 +158,7 @@ Key source files by job:
 | Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-28 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
-| Deployed Worker version | `35bf4c90-331c-49cb-9aca-7ca66c15ad43`, built from the local `d51c263` tree | 2026-11-28 |
+| Deployed Worker version | `82db16ce-ac03-43fd-b1a2-c5b9360b46d5` (deployed 2026-11-28 15:14 UTC from the local tree that became this commit; supersedes `060047f4…` and `35bf4c90…`) | 2026-11-28 |
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |

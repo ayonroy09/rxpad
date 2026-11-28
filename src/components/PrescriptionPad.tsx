@@ -1,6 +1,6 @@
 import type { DoctorProfile, Medicine, Prescription } from "@/lib/rx-types";
 import { BrandImage } from "@/components/BrandImage";
-import { DEFAULT_CLINIC_LOGO } from "@/lib/branding-assets";
+import { DEFAULT_CLINIC_LOGO, clinicArtwork } from "@/lib/branding-assets";
 import { RxWatermark, type WatermarkVariant } from "@/components/RxWatermark";
 import { Barcode } from "@/components/Barcode";
 import { buildBarcodePayload } from "@/lib/patient-id";
@@ -68,7 +68,7 @@ export function PrescriptionPad({ doctor, rx, className }: Props) {
             loads, the artwork bundled with the app when it does not. */}
         <div className="flex w-[29mm] shrink-0 flex-col items-center justify-center border-r border-black/25 px-2 py-2 text-center">
           <BrandImage
-            src={doctor.logo_url || DEFAULT_CLINIC_LOGO}
+            src={clinicArtwork(doctor.logo_url, "logo")}
             fallback={DEFAULT_CLINIC_LOGO}
             alt="Clinic logo"
             className="max-h-[16mm] max-w-[23mm] object-contain"
@@ -235,7 +235,7 @@ export function PrescriptionPad({ doctor, rx, className }: Props) {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <BrandImage
-                src={doctor.logo_url || DEFAULT_CLINIC_LOGO}
+                src={clinicArtwork(doctor.logo_url, "logo")}
                 fallback={DEFAULT_CLINIC_LOGO}
                 alt=""
                 className="h-10 w-10 shrink-0 object-contain"

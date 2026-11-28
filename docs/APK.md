@@ -7,9 +7,9 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `3.0.1`, versionCode `21` |
-| File | `releases/rxpad-v3.0.1-release.apk` |
-| SHA-256 | `b87783142332bf6719e4c6e0a0c29761b4919f5a075debbe4e3098ff422e385f` |
+| Version | versionName `3.0.2`, versionCode `22` (rebuilt 2026-11-28 15:18 UTC with the artwork fix; GitHub release not yet created) |
+| File | `releases/rxpad-v3.0.2-release.apk` — the file on disk is still the 15:09 build; replace it with `cp android-shell/android/app/build/outputs/apk/release/app-release.apk releases/rxpad-v3.0.2-release.apk` before publishing |
+| SHA-256 | `afd3801d546a36937ee3e1dab5272bd2bd675db9da65ebbd4c8ff1bf54619ecf` (the 15:18 build; the stale 15:09 file in `releases/` hashes to `9493479c…c7548b`) |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
@@ -18,8 +18,16 @@ phone app never needs a network for its core job.
 On the phone, open
 <https://github.com/ayonroy09/rxpad/releases/tag/v3.0.1> (sign in to GitHub — the
 repository is private), download `rxpad-v3.0.1-release.apk`, and open it. Allow
-"install unknown apps" for the browser when Android asks.
+"install unknown apps" for the browser when Android asks. The 3.0.2 build is in
+the repo at `releases/rxpad-v3.0.2-release.apk` until its release is created.
 
+What changed in 3.0.2 (versionCode 22): the clinic logo and watermark come from
+the website, a doctor's own uploaded artwork still wins, and a saved URL that can
+no longer load — an expired signed link from the retired project, or a storage
+path that lost its per-user folder — is replaced with the server copy instead of
+leaving a broken image on the pad, the printed sheet or the PDF. The bundled
+artwork is the last resort when a device has no network. The app also knows its
+website address even when the build was given none.
 What changed in 3.0.1 (versionCode 21): the clinic admin lives inside the app —
 a real **Back** button, issue/revoke/restore license keys, manage logins and
 answer password resets; prescriptions print as real A4 PDFs instead of a raster

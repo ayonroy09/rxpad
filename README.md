@@ -71,7 +71,8 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 | Release | APK | Notes |
 | --- | --- | --- |
-| [v3.0.1](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.1) | `rxpad-v3.0.1-release.apk` | Current. versionCode 21 — clinic admin inside the app (keys, logins, password requests, with Back), Windows menu bar and real A4 PDFs |
+| `v3.0.2` (built, release pending) | `rxpad-v3.0.2-release.apk` | versionCode 22 — the clinic logo and watermark are pulled from the website, a doctor's own upload still wins, and a dead saved URL (expired signed link, path without the per-user folder) is replaced instead of showing a broken image; `v2/`-era traces gone |
+| [v3.0.1](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.1) | `rxpad-v3.0.1-release.apk` | Current download. versionCode 21 — clinic admin inside the app (keys, logins, password requests, with Back), Windows menu bar and real A4 PDFs |
 | [v2.14](https://github.com/ayonroy09/rxpad/releases/tag/v2.14) | `rxpad-v2.14-release.apk` | versionCode 20 — reads the Supabase settings from the website at runtime, so a key rotation never needs a new APK |
 | [v2.13](https://github.com/ayonroy09/rxpad/releases/tag/v2.13) | `rxpad-v2.13-release.apk` | versionCode 19 — one username field on the unlock screen: the reset form replaces sign-in while open |
 | [v2.12](https://github.com/ayonroy09/rxpad/releases/tag/v2.12) | `rxpad-v2.12-release.apk` | versionCode 18 — revoked licences lock the phone when online, forgot-password request |

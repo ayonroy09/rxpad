@@ -243,3 +243,33 @@ describe("clinic artwork fallback", () => {
     expect(DEFAULT_CLINIC_WATERMARK.length).toBeGreaterThan(0);
   });
 });
+
+describe("clinic artwork resolution", () => {
+  test("a dead stored URL resolves to the server copy instead of a broken image", async () => {
+    const { clinicArtwork, SERVER_CLINIC_LOGO, SERVER_CLINIC_WATERMARK } = await import(
+      "../../src/lib/branding-assets"
+    );
+    // Nothing uploaded yet: the clinic mark comes from the website.
+    expect(clinicArtwork(null, "logo")).toBe(SERVER_CLINIC_LOGO);
+    expect(clinicArtwork("", "watermark")).toBe(SERVER_CLINIC_WATERMARK);
+
+    // A signed URL from the retired project expired.
+    const expired =
+      "https://ayadimeuqxbaxbgkuqgc.supabase.co/storage/v1/object/sign/profile-assets/213dfe5d/logo.png?token=abc";
+    expect(clinicArtwork(expired, "logo")).toBe(SERVER_CLINIC_LOGO);
+
+    // A public path that lost its per-user folder is a 404 in the bucket.
+    const folderless =
+      "https://thqwipkpcblhwhaimxcd.supabase.co/storage/v1/object/public/profile-assets/clinic-logo.png";
+    expect(clinicArtwork(folderless, "logo")).toBe(SERVER_CLINIC_LOGO);
+    const folderlessWatermark =
+      "https://thqwipkpcblhwhaimxcd.supabase.co/storage/v1/object/public/profile-assets/clinic-watermark.png";
+    expect(clinicArtwork(folderlessWatermark, "watermark")).toBe(SERVER_CLINIC_WATERMARK);
+  });
+
+  test("artwork the doctor uploaded elsewhere is used as it was set", async () => {
+    const { clinicArtwork } = await import("../../src/lib/branding-assets");
+    const own = "https://clinic.example.org/mark.png";
+    expect(clinicArtwork(own, "logo")).toBe(own);
+  });
+});

@@ -20,7 +20,7 @@ The CI workflow `.github/workflows/windows.yml` produces two artifacts per build
 | `RxPad-Setup-<version>.exe` | NSIS installer, per-user (no admin rights), Start-menu shortcut, uninstaller | `%APPDATA%\RxPad` |
 | `RxPad-Portable-<version>.zip` | Unzip anywhere, run `RxPad.exe`; the zip contains `portable.txt` | `RxPad-data\` beside the exe |
 
-Tauri names the raw NSIS output after the product name (`Rx Pad_3.0.1_x64-setup.exe`);
+Tauri names the raw NSIS output after the product name (`Rx Pad_3.0.2_x64-setup.exe`);
 the workflow copies it to the space-free `RxPad-Setup-<version>.exe`, so the
 download URL and the README links need no escaping. The setup file is ~300 MB
 because it carries the full WebView2 offline installer.
@@ -34,6 +34,12 @@ The binaries were proven green by `windows-build` run `46152588311` on `216f1ba`
 and publishing the release rebuilds and attaches the same two files. Each release
 keeps the Android APK out of it: Android ships under the `v3.x` tags, and `v3.0.1`
 carries only the APK.
+
+3.0.2 (therapy artwork fix) is versioned in `windows-shell/src-tauri/tauri.conf.json`
+and `Cargo.toml`, and its installer and portable zip are built by the
+`windows-build` workflow on the push that carries the fix — a Linux workspace
+cannot produce a trustworthy `.exe`. Publish them as `windows-v3.0.2` once the run
+is green.
 
 Both install over a previous version without touching data. The uninstaller
 removes the program, not `%APPDATA%\RxPad`.
