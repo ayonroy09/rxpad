@@ -12,7 +12,16 @@
 - Secrets are never written into docs: publishable values appear as `sb_publishable_...` placeholders; passwords/seeds are referenced by location only.
 
 ## Offline licenses (2026-11-26)
-- Keys are Ed25519-signed offline (8-byte device payload + signature, Crockford base32) in `src/lib/license.ts`; apps verify with the public key embedded in `offline/license-public-key.ts` and `v2/src/license-public-key.ts`. The matching signing seed lives ONLY as the Cloudflare Worker secret `LICENSE_SIGNING_SEED` on Worker `ayonroy09-rxpad` (never in the repo, Vault or .env; unreadable after upload — rotate with `bun tools/keygen.ts` and rebuild everything).
-- Issue keys from the admin website (Licenses page), `POST /api/license`, or `LICENSE_SIGNING_SEED=... bun tools/license-keygen.ts RXBN-XXXX-XXXX [YYYY-MM-DD|never] [clinic|admin]`.
+- Keys are Ed25519-signed offline (8-byte device payload + signature, Crockford base32) in `src/lib/license.ts`; apps verify with the public key embedded in `offline/license-public-key.ts`. The matching signing seed lives ONLY as the Cloudflare Worker secret `LICENSE_SIGNING_SEED` on Worker `ayonroy09-rxpad` (never in the repo, Vault or .env; unreadable after upload — rotate with `bun tools/keygen.ts` and rebuild everything).
+- Issue keys from the admin website (Licenses page), `POST /api/license`, or `LICENSE_SIGNING_SEED=... bun tools/license-keygen.ts RXBN-XXXX-XXXX [YYYY-MM-DD|never] [clinic|admin]`. `tools/license-keygen.ts` imports `signLicense` from `src/lib/license.ts`: one licence module, no copies.
 - Issued-key records: `public.licenses` in the owner Supabase project (`supabase/migrations/20261126000000_create_licenses.sql`), admin-only RLS via `has_role`; the app never needs the service-role key.
-- The v2 app's master tab signs in to the same Supabase project as the website (admin@rx.local).
+
+## Legacy v2 removed (2026-11-28)
+- `v2/` (the abandoned Rx Pad 2.0 rewrite) is deleted: its app went in `51ddb9b`, its six leftover helpers and tests were dead duplicates of `src/lib/license.ts`, the Supabase client and `offline/license-public-key.ts`, and `v2/src/sheets.ts` fetched any URL a user pasted with no allow-list (SSRF, CWE-918).
+- Do not restore a second copy of the licence verifier, the Supabase client, the public key or a user-URL fetcher. The one licence module is `src/lib/license.ts`, pinned by `src/lib/__tests__/license.test.ts` (tampered, master-key and expiry cases).
+- GitHub release tags `v2.x` are APK version numbers, not the old `v2/` folder.
+
+## Automation with no human in the loop (2026-11-28)
+- `.github/workflows/ci.yml` gates every push/PR on install, `tsc --noEmit`, `bun test src offline/__tests__` and the offline build.
+- `.github/workflows/uptime.yml` runs daily: live pages must answer 200 and the key from `/api/config` must be accepted by Supabase `/auth/v1/settings` — the check that catches a rotated/dead publishable key.
+- `.github/dependabot.yml` opens weekly/monthly update PRs; no workflow holds a secret.
