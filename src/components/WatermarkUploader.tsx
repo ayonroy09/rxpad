@@ -45,16 +45,16 @@ export function WatermarkUploader({
       return;
     }
 
-    const { data, error: signedUrlError } = await supabase.storage
-      .from("profile-assets")
-      .createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-    if (signedUrlError || !data?.signedUrl) {
+    // Public URL, not a signed one: it never expires, so the watermark keeps
+    // loading on every device and is cached by the service worker.
+    const { data } = supabase.storage.from("profile-assets").getPublicUrl(path);
+    if (!data?.publicUrl) {
       setUploading(false);
-      toast.error(signedUrlError?.message ?? "Could not prepare the watermark image");
+      toast.error("Could not prepare the watermark image");
       return;
     }
 
-    onChange(data.signedUrl);
+    onChange(data.publicUrl);
     setUploading(false);
     toast.success("Custom watermark uploaded — save settings to use it");
   };

@@ -10,18 +10,19 @@
  * are visible, because every table has `auth.uid() = user_id` RLS.
  */
 import { planSync, pruneTombstones, type SyncRecord } from "@/lib/sync";
-import type { Prescription } from "@/lib/rx-types";
+import type { DoctorProfile, Prescription } from "@/lib/rx-types";
 import { db, getKv, setKv, type Patient } from "./db";
 import { ensureFreshSession, onlineConfigured, restCall, type OwnerSession } from "./online";
 
 const KV_DELETED_RX = "sync.deleted.prescriptions";
 const KV_DELETED_PT = "sync.deleted.patients";
+const KV_PROFILE_AT = "sync.profile.updated_at";
 const PAGE = 500;
 const PUSH_BATCH = 40;
 
 type DeletedMap = Record<string, string>;
 export type TableStats = { pushed: number; pulled: number };
-export type SyncStats = { prescriptions: TableStats; patients: TableStats };
+export type SyncStats = { prescriptions: TableStats; patients: TableStats; profilePulled: boolean };
 
 const isDeleted = <T extends SyncRecord>(r: T) => Boolean(r.deleted_at);
 
@@ -313,13 +314,38 @@ async function syncPatients(session: OwnerSession): Promise<TableStats> {
   return { pushed: pushRows.length, pulled: pulled.length };
 }
 
+// ------------------------------------------------------------------------ profile
+
+type RemoteProfile = Partial<DoctorProfile> & { user_id: string; updated_at: string };
+
+/**
+ * Pulls the owner's doctor profile (clinic logo, watermark, Bengali fields)
+ * from the website. The website is the master of the profile: when its
+ * `updated_at` is newer than the last pull we saw, the server row wins and the
+ * merge keeps any local value the server row leaves blank — the same rule as
+ * pullOwnerData at sign-in. One-way on purpose; nothing here pushes.
+ */
+async function syncProfile(session: OwnerSession): Promise<boolean> {
+  const remote = (await readAll<RemoteProfile>(session, "doctor_profiles", "*"))[0];
+  if (!remote) return false;
+  const lastAt = await getKv<string>(KV_PROFILE_AT);
+  if (lastAt && lastAt >= remote.updated_at) return false;
+  const local = ((await getKv<Partial<DoctorProfile>>("doctor")) ?? {}) as DoctorProfile;
+  const merged: DoctorProfile = { ...local, ...remote, user_id: local.user_id ?? session.user_id };
+  await setKv("doctor", merged);
+  await setKv(KV_PROFILE_AT, remote.updated_at);
+  return true;
+}
+
 // ------------------------------------------------------------------------ entry
 
-/** Syncs prescriptions and patients for one signed-in session. */
+/** Syncs prescriptions and patients, and pulls the profile, for one signed-in session. */
 export async function syncWithSession(session: OwnerSession): Promise<SyncStats> {
+  const profilePulled = await syncProfile(session);
   return {
     prescriptions: await syncPrescriptions(session),
     patients: await syncPatients(session),
+    profilePulled,
   };
 }
 
@@ -337,5 +363,6 @@ export function describeSync(stats: SyncStats): string {
   const pt = stats.patients;
   if (rx.pushed + rx.pulled) parts.push(`${rx.pushed} up, ${rx.pulled} down prescriptions`);
   if (pt.pushed + pt.pulled) parts.push(`${pt.pushed} up, ${pt.pulled} down patients`);
+  if (stats.profilePulled) parts.push("clinic profile updated");
   return parts.length ? `Synced ${parts.join("; ")}` : "Everything already in sync";
 }

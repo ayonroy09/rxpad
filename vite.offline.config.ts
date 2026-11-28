@@ -42,9 +42,22 @@ function offlineIndexHtml(): Plugin {
   };
 }
 
+// The app must know where its own website is. Without this value, owner
+// sign-in, profile sync (logo, watermark, doctor details) and the in-app admin
+// panel all refuse with "not configured", and the app looks empty. The public
+// site address is the default; VITE_ONLINE_URL overrides it for a staging build.
+const SITE_URL = process.env.VITE_ONLINE_URL || "https://ayonroy09-rxpad.royayon01.workers.dev";
+if (!process.env.VITE_SUPABASE_URL || !process.env.VITE_SUPABASE_PUBLISHABLE_KEY) {
+  console.warn(
+    "offline build: VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY missing — " +
+      "online sign-in will be disabled in this build.",
+  );
+}
+
 export default defineConfig({
   root: path.resolve(import.meta.dirname, "offline"),
   base: "./",
+  define: { "import.meta.env.VITE_ONLINE_URL": JSON.stringify(SITE_URL) },
   plugins: [react(), tailwindcss(), offlineIndexHtml()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   build: {

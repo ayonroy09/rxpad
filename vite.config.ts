@@ -1,10 +1,12 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - tanstackStart, viteReact, tailwindcss, tsConfigPaths, nitro (build-only using cloudflare as a default target),
-//     componentTagger (dev-only), VITE_* env injection, @ path alias, React/TanStack dedupe,
-//     error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+// Explicit TanStack Start config: TanStack Start + nitro (cloudflare-module
+// preset, .output/server + .output/public). No wrapper package supplies the
+// plugin chain, so the build has no third-party config dependency.
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import tsConfigPaths from "vite-tsconfig-paths";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { nitro } from "nitro/vite";
 
 // Supabase connection details come from the environment (.env, see .env.example).
 // Only the publishable (anon) key belongs here — it is public by design and
@@ -20,12 +22,27 @@ const supabaseEnv = {
 };
 
 export default defineConfig({
-  vite: {
-    define: supabaseEnv,
-  },
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
+  define: supabaseEnv,
+  // Served through the workspace preview host: accept it and any proxied Host.
+  server: { host: true, allowedHosts: true },
+  preview: { host: true, allowedHosts: true },
+  plugins: [
+    // TanStack's router/code-splitter plugin must run before the JSX transform.
+    tanstackStart({
+      importProtection: {
+        behavior: "error",
+        client: {
+          files: ["**/server/**"],
+          specifiers: ["server-only"],
+        },
+      },
+      // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
+      // nitro/vite builds from this
+      server: { entry: "server" },
+    }),
+    react(),
+    tailwindcss(),
+    tsConfigPaths({ projects: ["./tsconfig.json"] }),
+    nitro({ defaultPreset: "cloudflare-module" }),
+  ],
 });

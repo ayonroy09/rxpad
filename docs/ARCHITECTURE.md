@@ -75,7 +75,7 @@ plus a 64-byte signature, grouped and rendered as a shareable key.
 
 ## Build configs
 
-`vite.config.ts` (web) wraps `@lovable.dev/vite-tanstack-config`, which
-supplies the TanStack Start/nitro plugin chain, error-logger and
-sandbox-detection plugins. Do not add those plugins manually — they will be
-duplicated. The offline config is standalone and depends on none of that.
+`vite.config.ts` (web) is an explicit TanStack Start + nitro
+(cloudflare-module preset) config: it supplies the plugin chain that the app
+needs and nothing else. No wrapper package, so there is nothing to add
+manually. The offline config is standalone and depends on none of that.

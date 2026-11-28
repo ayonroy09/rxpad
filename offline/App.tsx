@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { askConfirm, registerConfirmHandler } from "./confirm";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import {
@@ -97,13 +98,25 @@ export function App() {
   const setDirty = useCallback((dirty: boolean) => {
     dirtyRef.current = dirty;
   }, []);
+  // In-app confirm dialog (window.confirm never shows in the Android/Windows shells).
+  const [confirmAsk, setConfirmAsk] = useState<{
+    message: string;
+    resolve: (v: boolean) => void;
+  } | null>(null);
+  useEffect(() => {
+    registerConfirmHandler((message) =>
+      new Promise<boolean>((resolve) => setConfirmAsk({ message, resolve })),
+    );
+    return () => registerConfirmHandler(null);
+  }, []);
   const allowLeave = useCallback(
-    () => !dirtyRef.current || confirm("Discard unsaved changes?"),
+    (): Promise<boolean> =>
+      dirtyRef.current ? askConfirm("Discard unsaved changes?") : Promise.resolve(true),
     [],
   );
   const navigate = useCallback(
-    (next: View) => {
-      if (!allowLeave()) return;
+    async (next: View) => {
+      if (!(await allowLeave())) return;
       setDirty(false);
       setView(next);
     },
@@ -114,7 +127,7 @@ export function App() {
   useEffect(() => {
     (window as unknown as { __rxBack?: () => boolean }).__rxBack = () => {
       if (view.name === "list") return false;
-      navigate({ name: "list" });
+      void navigate({ name: "list" });
       return true;
     };
     return () => {
@@ -269,8 +282,8 @@ export function App() {
       <main className="mx-auto max-w-5xl px-3 py-4">
         {view.name === "list" ? (
           <PatientList
-            onOpen={(id) => navigate({ name: "view", id })}
-            onNew={() => navigate({ name: "edit" })}
+            onOpen={(id) => void navigate({ name: "view", id })}
+            onNew={() => void navigate({ name: "edit" })}
           />
         ) : null}
         {view.name === "edit" ? (
@@ -279,16 +292,18 @@ export function App() {
             setDirty={setDirty}
             id={view.id}
             from={view.from}
-            onSaved={(id) => navigate({ name: "view", id })}
+            go={(next) => void navigate(next)}
+            onSaved={(id) => void navigate({ name: "view", id })}
           />
         ) : null}
-        {view.name === "view" ? <RxView id={view.id} go={navigate} /> : null}
+        {view.name === "view" ? <RxView id={view.id} go={(next) => void navigate(next)} /> : null}
         {view.name === "settings" ? (
           <SettingsPage
             setDirty={setDirty}
             license={license}
             device={device}
             setLicense={setLicense}
+            go={(next) => void navigate(next)}
             onLogout={async () => {
               await deactivate();
               setLicense(null);
@@ -297,13 +312,52 @@ export function App() {
         ) : null}
         {view.name === "admin" ? (
           <AdminPage
-            onBack={() => navigate({ name: "list" })}
+            onBack={() => void navigate({ name: "list" })}
             onOpenSite={() => {
-              if (allowLeave()) openSite(ONLINE_SIGN_IN_URL);
+              void allowLeave().then((ok) => {
+                if (ok) openSite(ONLINE_SIGN_IN_URL);
+              });
             }}
           />
         ) : null}
       </main>
+      {confirmAsk
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Confirm"
+            >
+              <div className="w-full max-w-sm rounded-lg border bg-card p-4 shadow-lg">
+                <p className="text-sm">{confirmAsk.message}</p>
+                <div className="mt-4 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    className={ghost}
+                    onClick={() => {
+                      confirmAsk.resolve(false);
+                      setConfirmAsk(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className={primary}
+                    onClick={() => {
+                      confirmAsk.resolve(true);
+                      setConfirmAsk(null);
+                    }}
+                  >
+                    Confirm
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
@@ -803,11 +857,13 @@ function MedicinePicker({ onPick }: { onPick: (m: OfflineMedicine) => void }) {
 function RxEditor({
   id,
   from,
+  go,
   onSaved,
   setDirty,
 }: {
   id?: string;
   from?: string;
+  go: (v: View) => void;
   onSaved: (id: string) => void;
   setDirty: (dirty: boolean) => void;
 }) {
@@ -900,6 +956,11 @@ function RxEditor({
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
       <div className="space-y-4">
+        <div className="no-print">
+          <button type="button" className={btn} onClick={() => go({ name: "list" })}>
+            <ArrowLeft className="h-4 w-4" /> Back
+          </button>
+        </div>
         <section className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 sm:grid-cols-3">
           <div className="col-span-2 sm:col-span-3">{field("Patient name", "patient_name")}</div>
           {field("Age", "age")}
@@ -1175,7 +1236,7 @@ function RxView({ id, go }: { id: string; go: (v: View) => void }) {
           type="button"
           className={btn}
           onClick={async () => {
-            if (confirm("Delete this prescription?")) {
+            if (await askConfirm("Delete this prescription?")) {
               await db.prescriptions.delete(id);
               await markPrescriptionDeleted(id);
               go({ name: "list" });
@@ -1313,12 +1374,14 @@ function DirectoryPicker({
 function SettingsPage({
   license,
   device,
+  go,
   onLogout,
   setDirty,
   setLicense,
 }: {
   license: LicenseInfo;
   device: string;
+  go: (v: View) => void;
   onLogout: () => void;
   setDirty: (dirty: boolean) => void;
   setLicense: (l: LicenseInfo | null) => void;
@@ -1418,7 +1481,7 @@ function SettingsPage({
     const file = e.target.files?.[0];
     e.target.value = ""; // allow picking the same file again
     if (!file) return;
-    if (!confirm("Restore backup? This may replace saved data and unsaved profile changes."))
+    if (!(await askConfirm("Restore backup? This may replace saved data and unsaved profile changes.")))
       return;
     try {
       const text = await file.text();
@@ -1444,6 +1507,11 @@ function SettingsPage({
   };
   return (
     <div className="space-y-4">
+      <div className="no-print">
+        <button type="button" className={btn} onClick={() => go({ name: "list" })}>
+          <ArrowLeft className="h-4 w-4" /> Back
+        </button>
+      </div>
       {license.plan === "admin" ? (
         <section className="rounded-lg border bg-card p-4">
           <h2 className="font-semibold">Owner account</h2>
@@ -1670,10 +1738,14 @@ function SettingsPage({
         <button
           type="button"
           onClick={() => {
-            if (confirm("Remove the license from this device and discard unsaved changes?")) {
-              setDirty(false);
-              onLogout();
-            }
+            void askConfirm(
+              "Remove the license from this device and discard unsaved changes?",
+            ).then((ok) => {
+              if (ok) {
+                setDirty(false);
+                onLogout();
+              }
+            });
           }}
           className="block text-xs text-destructive"
         >

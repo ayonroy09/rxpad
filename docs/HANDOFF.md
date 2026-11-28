@@ -31,9 +31,10 @@ The owner is a single person (the doctor). They hold:
 - the APK signing keystore (permanent, must never be lost),
 - the license-signing seed (exists only as a Cloudflare Worker secret).
 
-An earlier Supabase project `ayadimeuqxbaxbgkuqgc` (created by the original
-Lovable deployment) is **retired**; nothing reads or writes it. The app was
-migrated off it on 2026-11-26.
+An earlier Supabase project `ayadimeuqxbaxbgkuqgc` (from the original hosted
+prototype) is **retired**; nothing reads or writes it. The app was migrated off
+it on 2026-11-26, and its clinic artwork was copied into this project's
+`profile-assets` bucket on 2026-11-28.
 
 Live website: <https://ayonroy09-rxpad.royayon01.workers.dev>
 Admin login: username `admin` (mapped to email `admin@rx.local`); the
@@ -100,12 +101,20 @@ data to the repo — it lives in the database only.
 │                         build-directory-bundle.ts, offline-spa-fallback.ts
 ├── releases/             Signed APKs committed for the record.
 ├── docs/                 All documentation, including this file.
-├── drizzle/              Schema used by the original Lovable tooling.
+├── drizzle/              Legacy schema from the first prototype (unused).
 └── backups/              prescription-import.sql (migration aid).
 ```
 
 Removed, do not re-create:
 
+- Lovable traces (2026-11-28): the Vite wrapper package is gone from
+  `package.json`, `bunfig.toml` and `bun.lock` (the lockfile's registry URLs now
+  point at `registry.npmjs.org`), `src/lib/lovable-error-reporting.ts` and
+  `src/integrations/supabase/previewAuthStorage.ts` no longer post anything
+  anywhere and are **pending deletion** — this run's permission layer refuses
+  `rm`. Delete them with
+  `rm src/lib/lovable-error-reporting.ts src/integrations/supabase/previewAuthStorage.ts`
+  once you can; nothing imports them (`auth-storage.ts` is the storage helper).
 - `v2/` (root) — the abandoned "Rx Pad 2.0" rewrite pad. Deleted 2026-11-28.
   Its app was removed in `51ddb9b`; the six helpers left behind (`license`,
   `online-license`, `sheets`, `data`, `supabase`, `license-public-key`) were
@@ -258,11 +267,10 @@ the build (exit 1, with a corrective message) when the Supabase URL or
 publishable key are missing, so a Worker that throws on startup can no longer
 be built by accident.
 
-The vite config wraps `@lovable.dev/vite-tanstack-config`, which supplies the
-TanStack Start/nitro plugin chain plus error-logger and sandbox-detection
-plugins. Do **not** add those plugins manually in `vite.config.ts` or they
-will be duplicated. Replacing this package with an explicit config is a
-prerequisite for fully tool-independent builds (not yet done).
+`vite.config.ts` is an explicit TanStack Start + nitro (cloudflare-module
+preset) config. There is no wrapper package and no extra plugin to activate:
+adding plugins here changes the production bundle, so review the build output
+(`npm run build`) after any edit.
 
 ---
 
@@ -559,6 +567,17 @@ A template was once thought lost and was recovered from a prescription's
 branding snapshot — prescriptions store branding at save time, which is a
 usable recovery source.
 
+**Where the artwork lives (2026-11-28).** `doctor_profiles.logo_url` and
+`watermark_url` hold the **public** URL of the image in the owner project's
+`profile-assets` bucket (`/storage/v1/object/public/profile-assets/<user
+id>/clinic-logo.png`, `.../clinic-watermark.png`). Uploads in Settings store a
+public URL too, never a signed one, so nothing expires. Every build also
+bundles the same artwork (`src/assets/branding/`, via
+`src/lib/branding-assets.ts`) and `BrandImage` swaps to it when the remote file
+cannot load — that is what keeps the logo and watermark correct on an offline
+phone, in a printed sheet and inside the PDF. `public/branding/` keeps a static
+copy at `/branding/clinic-logo.png` for links.
+
 ### 10.10 Backups
 
 - Online data lives in Supabase; use Supabase's own backups plus, if needed,
@@ -581,7 +600,8 @@ usable recovery source.
 5. Every APK is signed with the permanent keystore; appId stays
    `com.rxpad.offline`.
 6. The `LICENSE_SIGNING_SEED` exists only as a Worker secret.
-7. Don't add the `@lovable.dev/vite-tanstack-config` plugins manually.
+7. The web build config is explicit: never re-add a third-party wrapper
+   package around `vite.config.ts`.
 8. Report a check as passing only after running it; render UI changes at
    390 px and 1280 px before calling them done.
 9. Documentation must describe what exists — never behaviour that does not
@@ -616,8 +636,6 @@ Full page: [TROUBLESHOOTING.md](TROUBLESHOOTING.md). The big ones:
   the phone.
 - The doctor-directory crawl job was still running; re-check
   `provider_directory` counts before quoting them.
-- `@lovable.dev/vite-tanstack-config` is still a dependency (§7); replacing
-  it with an explicit config is required for fully tool-independent builds.
 - Documentation link checking (`markdown-link-check`, config in
   `.markdown-link-check.json`) is not yet wired into CI; run it manually when
   editing `docs/`.

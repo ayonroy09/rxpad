@@ -15,6 +15,8 @@ import dnaWatermark from "@/assets/watermarks/dna.webp";
 import microscopeWatermark from "@/assets/watermarks/microscope.webp";
 import syringeWatermark from "@/assets/watermarks/syringe.webp";
 
+import { DEFAULT_CLINIC_WATERMARK } from "@/lib/branding-assets";
+import { BrandImage } from "@/components/BrandImage";
 export type WatermarkVariant =
   | "none"
   | "stethoscope"
@@ -86,7 +88,7 @@ export function RxWatermark({ variant, customUrl, size = 460, opacity = 0.28, cl
   if (!variant || variant === "none") return null;
   const src =
     variant === "custom"
-      ? customUrl
+      ? (customUrl ?? DEFAULT_CLINIC_WATERMARK)
       : WATERMARK_IMAGES[variant as Exclude<WatermarkVariant, "none">];
   if (!src) return null;
 
@@ -112,8 +114,9 @@ export function RxWatermark({ variant, customUrl, size = 460, opacity = 0.28, cl
         printColorAdjust: "exact",
       }}
     >
-      <img
+      <BrandImage
         src={src}
+        fallback={isCustom ? DEFAULT_CLINIC_WATERMARK : src}
         alt=""
         width={size}
         height={size}
