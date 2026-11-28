@@ -273,3 +273,21 @@ describe("clinic artwork resolution", () => {
     expect(clinicArtwork(own, "logo")).toBe(own);
   });
 });
+
+// The Windows menu bar sends ids over the `rx-menu` event. An id the app has no
+// action for is a dead menu item that wrongly says "Open a prescription first."
+describe("Windows menu", () => {
+  test("every id the Rust menu sends has an action in the app", async () => {
+    const { MENU_ACTIONS } = await import("../menu-actions");
+    const source = await Bun.file(
+      new URL("../../windows-shell/src-tauri/src/menu.rs", import.meta.url),
+    ).text();
+    const ids = [...source.matchAll(/with_id\("([a-z0-9-]+)"/g)]
+      .map((match) => match[1])
+      .filter((id) => !id.startsWith("site-") && id !== "about" && id !== "data-folder");
+    expect(ids).toContain("new");
+    expect(ids).toContain("print");
+    const unhandled = ids.filter((id) => !MENU_ACTIONS[id]);
+    expect(unhandled).toEqual([]);
+  });
+});

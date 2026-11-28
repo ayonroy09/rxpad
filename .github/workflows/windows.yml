@@ -39,10 +39,21 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Bake the public Supabase settings into the bundle
+        # The owner site's address and publishable settings are public, but they are
+        # read from the site at build time rather than committed here. Baking them
+        # stops the .exe opening with "Online sign-in is not configured in this
+        # build"; the app still re-reads <site>/api/config, so a rotated key heals.
+        shell: pwsh
+        run: |
+          $cfg = Invoke-RestMethod -Uri "https://ayonroy09-rxpad.royayon01.workers.dev/api/config"
+          if (-not $cfg.url -or -not $cfg.key) { throw "The site did not return the Supabase settings" }
+          "VITE_SUPABASE_URL=$($cfg.url)" >> $env:GITHUB_ENV
+          "VITE_SUPABASE_PUBLISHABLE_KEY=$($cfg.key)" >> $env:GITHUB_ENV
+
       - name: Assemble the offline bundle for the shell
         # The owner site's address is public and must be baked, or the .exe opens
-        # with "Online sign-in is not configured in this build". Supabase settings
-        # are NOT baked: the app fetches them from <site>/api/config at runtime.
+        # with "Online sign-in is not configured in this build".
         env:
           VITE_ONLINE_URL: https://ayonroy09-rxpad.royayon01.workers.dev
         run: bun tools/build-windows.ts --build
@@ -59,6 +70,13 @@ jobs:
       - name: Build RxPad.exe and the NSIS installer
         working-directory: windows-shell
         run: tauri build --bundles nsis
+
+      - name: Read the app version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content windows-shell/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: Package the portable zip
         shell: pwsh
@@ -90,6 +108,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           # The Android APK release stays "Latest"; Windows is a separate download.
+          make_latest: false
+          files: |
+            RxPad-Setup-*.exe
+            RxPad-Portable-*.zip
+
+      - name: Publish the Windows release (manual runs)
+        # A manual run ships its own `windows-v<version>` release, so publishing a
+        # fixed .exe needs no one-off `gh release create` from a workstation.
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-v${{ steps.ver.outputs.version }}
+          name: Rx Pad ${{ steps.ver.outputs.version }} for Windows
           make_latest: false
           files: |
             RxPad-Setup-*.exe

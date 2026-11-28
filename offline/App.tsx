@@ -69,6 +69,7 @@ import { clinicFieldsFromDirectory } from "@/lib/clinic-apply";
 import { encryptBackup, decryptBackup } from "@/lib/backup-crypto";
 import { importDirectoryPack, loadBundledDirectory } from "./db";
 import { LICENSE_PUBLIC_KEY } from "./license-public-key";
+import { MENU_ACTIONS } from "./menu-actions";
 
 type View =
   | { name: "list" }
@@ -143,23 +144,20 @@ export function App() {
       __rxRxActions?: Record<string, () => void>;
     };
     w.__rxOnMenu = (action) => {
-      if (action === "reload") {
+      const intent = MENU_ACTIONS[action];
+      if (!intent) {
+        toast.error("That menu item is not available in this window.");
+        return;
+      }
+      if (intent.kind === "reload") {
         window.location.reload();
         return;
       }
-      if (action === "new" || action === "patients" || action === "settings" || action === "admin") {
-        navigate(
-          action === "new"
-            ? { name: "edit" }
-            : action === "settings"
-              ? { name: "settings" }
-              : action === "admin"
-                ? { name: "admin" }
-                : { name: "list" },
-        );
+      if (intent.kind === "nav") {
+        navigate({ name: intent.view });
         return;
       }
-      const prescriptionAction = w.__rxRxActions?.[action];
+      const prescriptionAction = w.__rxRxActions?.[intent.action];
       if (prescriptionAction) prescriptionAction();
       else toast.error("Open a prescription first.");
     };

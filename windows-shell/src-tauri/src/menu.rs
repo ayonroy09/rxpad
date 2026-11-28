@@ -6,7 +6,7 @@ use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, Submen
 use tauri::{AppHandle, Manager, Runtime};
 
 pub fn main_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
-    let new_rx = MenuItemBuilder::with_id("new-rx", "New prescription")
+    let new_rx = MenuItemBuilder::with_id("new", "New prescription")
         .accelerator("Ctrl+N")
         .build(app)?;
     let save_pdf = MenuItemBuilder::with_id("save-pdf", "Save prescription as PDF…")
@@ -15,7 +15,7 @@ pub fn main_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let save_pdf_as = MenuItemBuilder::with_id("save-pdf-as", "Save PDF as…")
         .accelerator("Ctrl+Shift+S")
         .build(app)?;
-    let print = MenuItemBuilder::with_id("print-rx", "Print…")
+    let print = MenuItemBuilder::with_id("print", "Print…")
         .accelerator("Ctrl+P")
         .build(app)?;
     let exit = PredefinedMenuItem::quit(app, Some("Exit"))?;
