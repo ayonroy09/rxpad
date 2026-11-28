@@ -129,7 +129,7 @@ Key source files by job:
 | Item | Value | Checked |
 | --- | --- | --- |
 | GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
-| Head commit | `64eb42f` — "Licence revocation, account controls and password resets; APK 2.12" | 2026-11-28 |
+| Code commit (Worker built from this) | `64eb42f` — "Licence revocation, account controls and password resets; APK 2.12" | 2026-11-28 |
 | Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-28 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
