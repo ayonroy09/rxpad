@@ -64,9 +64,9 @@ function when(iso: string | null) {
 }
 
 function statusOf(row: LicenseRow) {
-  if (row.revoked_at) return { label: "Revoked", tone: "text-destructive" };
+  if (row.revoked_at) return { label: "Revoked", tone: "text-red-700" };
   if (row.expires_on && new Date(row.expires_on) < new Date())
-    return { label: "Expired", tone: "text-destructive" };
+    return { label: "Expired", tone: "text-red-700" };
   return { label: "Active", tone: "text-primary" };
 }
 

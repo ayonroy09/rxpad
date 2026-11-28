@@ -145,15 +145,15 @@ Key source files by job:
 | Item | Value | Checked |
 | --- | --- | --- |
 | GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
-| Code commit (Worker built from this) | `64eb42f` — "Licence revocation, account controls and password resets; APK 2.12" | 2026-11-28 |
+| Code commit (Worker built from this) | `d51c263` — "Native Windows menu, WebView2 print/PDF, in-app admin; 3.0.1" (local commit; **not yet pushed** to `origin/master`, which is at `0f18264`) | 2026-11-28 |
 | Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-28 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
-| Deployed Worker version | `f4a5f918-40b6-457d-b3ea-4d870de3a788` (rebuilt from `7ecc01b`, which changed only docs, `tools/` and tests) | 2026-11-28 |
+| Deployed Worker version | `35bf4c90-331c-49cb-9aca-7ca66c15ad43`, built from the local `d51c263` tree | 2026-11-28 |
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | **Rx Pad 3.0.1** tag `v3.0.1`, versionCode 21, versionName 3.0.1 | 2026-11-28 |
+| Latest release | **Rx Pad 2.14** tag `v2.14` — GitHub's Latest; `windows-v2.14` next to it. **3.0.1 is prepared but not published**: APK built and committed (`releases/rxpad-v3.0.1-release.apk`, versionCode 21), the Windows `.exe`/portable still need a CI run after the push | 2026-11-28 |
 | Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 

@@ -30,9 +30,11 @@ your own Cloudflare Worker, your own signed APK and Windows build.
 | **Windows** installer (`.exe`) | [![Download the Windows installer](https://img.shields.io/badge/%E2%AC%87%20Download%20EXE%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases) |
 | **Windows** portable (no install) | [![Download the Windows portable build](https://img.shields.io/badge/%E2%AC%87%20Download%20Portable%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases) |
 
-Both platforms are on <https://github.com/ayonroy09/rxpad/releases>: the APK is
-`rxpad-v3.0.1-release.apk`, the Windows installer `RxPad-Setup-3.0.1.exe` and the
-portable build `RxPad-Portable-3.0.1.zip`.
+Both platforms are on <https://github.com/ayonroy09/rxpad/releases>. Current
+files: the APK `rxpad-v3.0.1-release.apk` (built and committed; tag `v3.0.1` is
+published with the next push), the Windows installer `RxPad-Setup-3.0.1.exe` and
+the portable build `RxPad-Portable-3.0.1.zip` (produced by the `windows-build`
+workflow, attached to the `windows-v3.0.1` release).
 
 Android and Windows live in **separate releases**: Android under `v2.x` tags,
 Windows under `windows-v2.x` tags — <https://github.com/ayonroy09/rxpad/releases>.
@@ -81,7 +83,7 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
 `releases/rxpad-v3.0.1-release.apk` — SHA-256
-`a36a0d188dd3e354a72082b5d140c2518c17bb057048834af271e98cf86986a8`.
+`60de6d4177d49e8931cc4feba3d7253dcdb969a2294b4b5a19eb92ede104a3d2`.
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 
