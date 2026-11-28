@@ -480,6 +480,8 @@ runs it, and so does **Actions → windows-build → Run workflow**. Download
 `rxpad-windows-<run number>`: `RxPad-Setup-<version>.exe` (the installer) and
 `RxPad-Portable-<version>.zip`. A published `windows-v2.x` release gets the same
 two files attached, and is the download the README buttons point at.
+Published: `windows-v2.14` (2026-11-28) with `RxPad-Setup-2.14.0.exe` and
+`RxPad-Portable-2.14.0.zip`; commit `6421edf`.
 On Linux only `bun tools/build-windows.ts --build` (assembles `windows-shell/web`)
 and the bundle tests can run; the Rust compile needs Windows. Full detail:
 [WINDOWS.md](WINDOWS.md).

@@ -25,6 +25,13 @@ the workflow copies it to the space-free `RxPad-Setup-<version>.exe`, so the
 download URL and the README links need no escaping. The setup file is ~300 MB
 because it carries the full WebView2 offline installer.
 
+The published downloads are the `windows-v2.x` releases, e.g. the current build:
+[`windows-v2.14`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v2.14) →
+[installer](https://github.com/ayonroy09/rxpad/releases/download/windows-v2.14/RxPad-Setup-2.14.0.exe)
+and
+[portable](https://github.com/ayonroy09/rxpad/releases/download/windows-v2.14/RxPad-Portable-2.14.0.zip).
+Each release keeps the Android APK out of it: Android ships under the `v2.x` tags.
+
 Both install over a previous version without touching data. The uninstaller
 removes the program, not `%APPDATA%\RxPad`.
 
