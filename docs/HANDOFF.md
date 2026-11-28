@@ -105,13 +105,22 @@ data to the repo — it lives in the database only.
 
 Removed, do not re-create:
 
-- `PLAN.md` (root) — the "Rx Pad 2.0 full rewrite" plan for the old `v2/` app.
-  Deleted 2026-11-28. The `v2/` pad itself was deleted in `51ddb9b`, and the
-  plan's core decisions were reversed in practice: it had Supabase/accounts/
-  licensing out of scope and expected `v2/` to replace `src/` + `offline/`,
-  whereas the shipped app *is* `offline/` + `android-shell/` on Supabase. It
-  described files that no longer exist and linked from nowhere. Current work
-  and open items live in §13 of this file.
+- `v2/` (root) — the abandoned "Rx Pad 2.0" rewrite pad. Deleted 2026-11-28.
+  Its app was removed in `51ddb9b`; the six helpers left behind (`license`,
+  `online-license`, `sheets`, `data`, `supabase`, `license-public-key`) were
+  dead duplicates of shipped code, and `sheets.ts` fetched any URL a user
+  pasted (SSRF). Nothing imported them: `tools/license-keygen.ts` now imports
+  `signLicense` from `src/lib/license.ts`, whose behaviour is pinned by
+  `src/lib/__tests__/license.test.ts`. Do not restore a second copy of the
+  licence verifier, the Supabase client or the public key; one copy each lives
+  in `src/lib/`, `src/integrations/supabase/` and
+  `offline/license-public-key.ts`.
+- `PLAN.md` (root) — the "Rx Pad 2.0 full rewrite" plan for that `v2/` app.
+  Deleted 2026-11-28. Its core decisions were reversed in practice: it had
+  Supabase/accounts/licensing out of scope and expected `v2/` to replace
+  `src/` + `offline/`, whereas the shipped app *is* `offline/` +
+  `android-shell/` on Supabase. It described files that no longer exist and
+  linked from nowhere. Current work and open items live in §13 of this file.
 
 Key source files by job:
 
@@ -354,12 +363,13 @@ The commands that pass in this repository:
 
 ```bash
 bunx tsc --noEmit                              # main app types
-bun test src offline/__tests__                # main tests (82 passing as of 2026-11-28)
-cd v2 && bun test src                          # legacy v2 helpers' tests (15 passing as of 2026-11-28)
+bun test src offline/__tests__                 # main tests (70 passing as of 2026-11-28)
 ```
 
-`v2/` is a legacy stub: it holds six helpers and their tests, nothing runnable
-and no tsconfig, so `bunx tsc --noEmit` there fails — run `bun test src` only.
+There is no second test target: the `v2/` pad and its helper tests were deleted
+on 2026-11-28 (see §3), and `bun test src` covers the licence kernel, including
+the tampered-key, master-key and expiry cases in
+`src/lib/__tests__/license.test.ts`.
 
 UI work is not done until rendered at **390 px and 1280 px** and checked for
 overflow, clipped text, overlap and low contrast. The managed preview serves

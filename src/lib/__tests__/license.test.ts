@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import nacl from "tweetnacl";
-import { signLicense, verifyLicense, b32encode } from "../license";
+import { signLicense, verifyLicense, b32encode, MASTER_DEVICE } from "../license";
 
 const kp = nacl.sign.keyPair.fromSeed(new Uint8Array(32).fill(7));
 const pub = b32encode(kp.publicKey);
@@ -21,6 +21,35 @@ test("lifetime key verifies on its device and fails on another", () => {
   const key = signLicense(kp.secretKey, "1A2B3C4D", "clinic", null);
   expect(verifyLicense(pub, "1A2B3C4D", key).ok).toBe(true);
   expect(verifyLicense(pub, "DEADBEEF", key).ok).toBe(false);
+});
+
+test("a master key activates any device, but only as the plan that was signed", () => {
+  const master = signLicense(kp.secretKey, MASTER_DEVICE, "admin", null);
+  for (const device of ["00000000", "3F2A11BC"]) {
+    const result = verifyLicense(pub, device, master);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.info.plan).toBe("admin");
+  }
+  const clinic = signLicense(kp.secretKey, "1A2B3C4D", "clinic", null);
+  const forged = verifyLicense(pub, "1A2B3C4D", clinic.slice(0, 4) + "B" + clinic.slice(5));
+  expect(forged.ok).toBe(false);
+});
+
+test("a tampered or truncated key is rejected", () => {
+  const key = signLicense(kp.secretKey, "3F2A11BC", "clinic", null);
+  expect(verifyLicense(pub, "3F2A11BC", key.slice(0, key.length - 6)).ok).toBe(false);
+  const flipped = key.slice(0, 4) + (key[4] === "A" ? "B" : "A") + key.slice(5);
+  expect(verifyLicense(pub, "3F2A11BC", flipped).ok).toBe(false);
+  expect(verifyLicense(pub, "3F2A11BC", "NOT-A-KEY").ok).toBe(false);
+});
+
+test("an expiring key works before its date and is refused after it", () => {
+  const key = signLicense(kp.secretKey, "3F2A11BC", "clinic", "2026-06-01");
+  const before = verifyLicense(pub, "3F2A11BC", key, Date.parse("2026-05-01T00:00:00Z"));
+  expect(before.ok).toBe(true);
+  if (before.ok) expect(before.info.expiresOn).toBe("2026-06-01");
+  const after = verifyLicense(pub, "3F2A11BC", key, Date.parse("2026-07-01T00:00:00Z"));
+  expect(after.ok).toBe(false);
 });
 
 // A Worker deployed without SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY bindings

@@ -12,7 +12,7 @@
  * environment (same seed as tools/keygen.ts / tools/sign-datapack.ts).
  */
 import nacl from "tweetnacl";
-import { signLicense, normalizeDevice, formatDevice, type LicensePlan } from "../v2/src/license";
+import { signLicense, normalizeDevice, formatDevice, type LicensePlan } from "../src/lib/license";
 import { LICENSE_PUBLIC_KEY } from "../offline/license-public-key";
 
 function keypairFromSeed(seed: string) {
