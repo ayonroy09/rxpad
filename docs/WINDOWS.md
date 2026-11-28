@@ -26,20 +26,28 @@ download URL and the README links need no escaping. The setup file is ~300 MB
 because it carries the full WebView2 offline installer.
 
 The published downloads live on
-[the releases page](https://github.com/ayonroy09/rxpad/releases). The 3.0.1 build
-— native menu bar, WebView2 A4 PDF, clinic admin inside the app — is published in
-the [`windows-v3.0.1` release](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.1)
-as `RxPad-Setup-3.0.1.exe` (installer) and `RxPad-Portable-3.0.1.zip` (portable).
-The binaries were proven green by `windows-build` run `46152588311` on `216f1ba`,
-and publishing the release rebuilds and attaches the same two files. Each release
-keeps the Android APK out of it: Android ships under the `v3.x` tags, and `v3.0.1`
-carries only the APK.
+[the releases page](https://github.com/ayonroy09/rxpad/releases). 3.0.2 is the
+current one: [`windows-v3.0.2`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.2)
+as `RxPad-Setup-3.0.2.exe` and `RxPad-Portable-3.0.2.zip`. 3.0.1 — native menu
+bar, WebView2 A4 PDF, clinic admin inside the app — stays in
+[`windows-v3.0.1`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.1),
+proven green by `windows-build` run `46152588311` on `216f1ba`. Each Windows
+release keeps the Android APK out of it: Android ships under the `v3.x` tags, and
+`v3.0.2` carries only the APK.
 
-3.0.2 (therapy artwork fix) is versioned in `windows-shell/src-tauri/tauri.conf.json`
-and `Cargo.toml`, and its installer and portable zip are built by the
-`windows-build` workflow on the push that carries the fix — a Linux workspace
-cannot produce a trustworthy `.exe`. Publish them as `windows-v3.0.2` once the run
-is green.
+3.0.2 (clinic artwork fix) is versioned in `windows-shell/src-tauri/tauri.conf.json`
+and `Cargo.toml`, and published in `windows-v3.0.2`. Its binaries came from
+`windows-build` run `46159321440` (run 13) on `01d1ea3` — a Linux workspace cannot
+produce a trustworthy `.exe`:
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `RxPad-Setup-3.0.2.exe` | 301,435,613 B | `48c00adda8c1651c2b9825f2135fa18179bc1c5da42107bb02abb6a0717e8d07` |
+| `RxPad-Portable-3.0.2.zip` | 3,552,550 B | `7795c8915eaa4d35c7e666a80a3931dbe76dff2572dc29570707a25f51d27110` |
+
+Publishing that release also starts a fresh `windows-build` run, which rebuilds
+and re-attaches both files; either copy is the same commit. The hashes above are
+what `gh run download 46159321440` produced.
 
 Both install over a previous version without touching data. The uninstaller
 removes the program, not `%APPDATA%\RxPad`.

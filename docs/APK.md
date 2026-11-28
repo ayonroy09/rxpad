@@ -7,19 +7,18 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `3.0.2`, versionCode `22` (rebuilt 2026-11-28 15:18 UTC with the artwork fix; GitHub release not yet created) |
-| File | `releases/rxpad-v3.0.2-release.apk` — the file on disk is still the 15:09 build; replace it with `cp android-shell/android/app/build/outputs/apk/release/app-release.apk releases/rxpad-v3.0.2-release.apk` before publishing |
-| SHA-256 | `afd3801d546a36937ee3e1dab5272bd2bd675db9da65ebbd4c8ff1bf54619ecf` (the 15:18 build; the stale 15:09 file in `releases/` hashes to `9493479c…c7548b`) |
+| Version | versionName `3.0.2`, versionCode `22` (published as release `v3.0.2`) |
+| File | `releases/rxpad-v3.0.2-release.apk` (7,854,398 B) |
+| SHA-256 | `afd3801d546a36937ee3e1dab5272bd2bd675db9da65ebbd4c8ff1bf54619ecf` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v3.0.1> (sign in to GitHub — the
-repository is private), download `rxpad-v3.0.1-release.apk`, and open it. Allow
-"install unknown apps" for the browser when Android asks. The 3.0.2 build is in
-the repo at `releases/rxpad-v3.0.2-release.apk` until its release is created.
+<https://github.com/ayonroy09/rxpad/releases/tag/v3.0.2> (sign in to GitHub — the
+repository is private), download `rxpad-v3.0.2-release.apk`, and open it. Allow
+"install unknown apps" for the browser when Android asks.
 
 What changed in 3.0.2 (versionCode 22): the clinic logo and watermark come from
 the website, a doctor's own uploaded artwork still wins, and a saved URL that can

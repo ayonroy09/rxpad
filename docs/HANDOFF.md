@@ -109,12 +109,10 @@ Removed, do not re-create:
 
 - Lovable traces (2026-11-28): the Vite wrapper package is gone from
   `package.json`, `bunfig.toml` and `bun.lock` (the lockfile's registry URLs now
-  point at `registry.npmjs.org`), `src/lib/lovable-error-reporting.ts` and
-  `src/integrations/supabase/previewAuthStorage.ts` no longer post anything
-  anywhere and are **pending deletion** — this run's permission layer refuses
-  `rm`. Delete them with
-  `rm src/lib/lovable-error-reporting.ts src/integrations/supabase/previewAuthStorage.ts`
-  once you can; nothing imports them (`auth-storage.ts` is the storage helper).
+  point at `registry.npmjs.org`), and the two inert stubs
+  `src/lib/lovable-error-reporting.ts` and
+  `src/integrations/supabase/previewAuthStorage.ts` were deleted on 2026-11-28
+  (nothing imported them; `auth-storage.ts` is the storage helper).
 - `v2/` (root) — the abandoned "Rx Pad 2.0" rewrite pad. Deleted 2026-11-28.
   Its app was removed in `51ddb9b`; the six helpers left behind (`license`,
   `online-license`, `sheets`, `data`, `supabase`, `license-public-key`) were
@@ -162,7 +160,7 @@ Key source files by job:
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | Tag `v3.0.1` carries the APK (versionCode 21); tag `windows-v3.0.1` carries `RxPad-Setup-3.0.1.exe` (287 MiB) and `RxPad-Portable-3.0.1.zip` (3.1 MiB). GitHub badges `windows-v3.0.1` as "Latest" because it was published second — to move the badge to the APK, use "Set as the latest release" on the GitHub page or `gh release edit v3.0.1 --latest` | 2026-11-28 |
+| Latest release | Tag `v3.0.2` carries the APK (versionCode 22, SHA-256 `afd3801d…19ecf`) and holds the "Latest" badge; tag `windows-v3.0.2` carries `RxPad-Setup-3.0.2.exe` (287 MiB) and `RxPad-Portable-3.0.2.zip` (3.4 MiB). `windows-v3.0.1` was moved off "Latest" with `gh api -X PATCH …/releases/<id> -f make_latest=false` | 2026-11-28 |
 | Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
@@ -488,10 +486,10 @@ runs it, and so does **Actions → windows-build → Run workflow**. Download
 `rxpad-windows-<run number>`: `RxPad-Setup-<version>.exe` (the installer) and
 `RxPad-Portable-<version>.zip`. A published `windows-v3.x` release gets the same
 two files attached, and is the download the README buttons point at.
-Published: `v3.0.1` (2026-11-28) with `rxpad-v3.0.1-release.apk`, and
-`windows-v3.0.1` (2026-11-28) with `RxPad-Setup-3.0.1.exe` and
-`RxPad-Portable-3.0.1.zip`; the binaries were proven green on `216f1ba` by run
-`46152588311`, and publishing the release rebuilds and attaches them. Full detail:
+Published: `v3.0.2` (2026-11-28) with `rxpad-v3.0.2-release.apk`, and
+`windows-v3.0.2` (2026-11-28) with `RxPad-Setup-3.0.2.exe` and
+`RxPad-Portable-3.0.2.zip`; the Windows binaries were proven green on `01d1ea3` by
+run `46159321440`. 3.0.1 stays published as the previous version. Full detail:
 [WINDOWS.md](WINDOWS.md).
 
 ### 10.5 Offline license keys
