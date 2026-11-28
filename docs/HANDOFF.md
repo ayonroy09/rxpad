@@ -152,15 +152,15 @@ Key source files by job:
 | Item | Value | Checked |
 | --- | --- | --- |
 | GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
-| Code commit (Worker built from this) | `0bd00f3` — "Release 3.0.2: APK and Windows published, dead Lovable stubs removed" (2026-11-28). The deployed Worker `82db16ce…` serves the same bundle: this commit deletes two modules nothing imported and edits docs only, so no shipped code changed | 2026-11-28 |
+| Code commit (Worker built from this) | `8e759d9` — "Fix Android printing and online mode: laid-out print page, baked Supabase key, correct refresh grant, CORS on artwork (3.0.3)" (2026-11-28). The deployed Worker `1e9f5b40…` was built from this tree; the only shipped change is `public/_headers` (CORS on `/branding/*`) | 2026-11-28 |
 | Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-28 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
-| Deployed Worker version | `82db16ce-ac03-43fd-b1a2-c5b9360b46d5` (deployed 2026-11-28 15:14 UTC from the local tree that became this commit; supersedes `060047f4…` and `35bf4c90…`) | 2026-11-28 |
+| Deployed Worker version | `1e9f5b40-98d5-4bf3-a90b-29eaff35ab5d` (deployed 2026-11-28 ~16:0x UTC from commit `8e759d9`; supersedes `82db16ce…`, `060047f4…` and `35bf4c90…`). Verified live: `/branding/clinic-logo.png` returns `access-control-allow-origin: *`, `/api/config` returns 200 | 2026-11-28 |
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | Not yet published: `releases/rxpad-v3.0.3-release.apk` is built and signed (versionCode 23, 5,876,914 B, SHA-256 `baca1788…de1dd93`, cert `69e2d61d…fe294e4`) and awaits `gh release create v3.0.3`. Tag `v3.0.2` is still the newest release (APK versionCode 22, SHA-256 `afd3801d…19ecf`) with the "Latest" badge; tag `windows-v3.0.2` carries `RxPad-Setup-3.0.2.exe` (287 MiB) and `RxPad-Portable-3.0.2.zip` (3.4 MiB). `windows-v3.0.1` was moved off "Latest" with `gh api -X PATCH …/releases/<id> -f make_latest=false` | 2026-11-28 |
+| Latest release | `v3.0.3` (2026-11-28 16:03 UTC): `releases/rxpad-v3.0.3-release.apk` — versionCode 23, 5,876,914 B, SHA-256 `baca1788…de1dd93`, certificate `69e2d61d…fe294e4` (same key as 3.0.2), holds the "Latest" badge. Previous: tag `v3.0.2` (APK versionCode 22, SHA-256 `afd3801d…19ecf`); tag `windows-v3.0.2` carries `RxPad-Setup-3.0.2.exe` (287 MiB) and `RxPad-Portable-3.0.2.zip` (3.4 MiB). `windows-v3.0.1` was moved off "Latest" with `gh api -X PATCH …/releases/<id> -f make_latest=false` | 2026-11-28 |
 | Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
@@ -486,11 +486,14 @@ runs it, and so does **Actions → windows-build → Run workflow**. Download
 `rxpad-windows-<run number>`: `RxPad-Setup-<version>.exe` (the installer) and
 `RxPad-Portable-<version>.zip`. A published `windows-v3.x` release gets the same
 two files attached, and is the download the README buttons point at.
-Published: `v3.0.2` (2026-11-28) with `rxpad-v3.0.2-release.apk`, and
-`windows-v3.0.2` (2026-11-28) with `RxPad-Setup-3.0.2.exe` and
+Published: `v3.0.3` (2026-11-28 16:03 UTC) with `rxpad-v3.0.3-release.apk`
+(versionCode 23, SHA-256 `baca1788…de1dd93`, same signing certificate as 3.0.2) and
+it holds the "Latest" badge; `v3.0.2` (2026-11-28) with `rxpad-v3.0.2-release.apk`,
+and `windows-v3.0.2` (2026-11-28) with `RxPad-Setup-3.0.2.exe` and
 `RxPad-Portable-3.0.2.zip`; the Windows binaries were proven green on `01d1ea3` by
-run `46159321440`. 3.0.1 stays published as the previous version. Full detail:
-[WINDOWS.md](WINDOWS.md).
+run `46159321440`. The Windows pair still carries the pre-3.0.3 offline bundle and
+needs a rebuild from `8e759d9` to pick up the print and online fixes. 3.0.1 stays
+published as the previous version. Full detail: [WINDOWS.md](WINDOWS.md).
 
 ### 10.5 Offline license keys
 
