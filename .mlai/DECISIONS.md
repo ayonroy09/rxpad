@@ -25,3 +25,9 @@
 - `.github/workflows/ci.yml` gates every push/PR on install, `tsc --noEmit`, `bun test src offline/__tests__` and the offline build.
 - `.github/workflows/uptime.yml` runs daily: live pages must answer 200 and the key from `/api/config` must be accepted by Supabase `/auth/v1/settings` — the check that catches a rotated/dead publishable key.
 - `.github/dependabot.yml` opens weekly/monthly update PRs; no workflow holds a secret.
+
+## Windows releases (2026-11-28)
+- Android and Windows ship in separate releases: APK under `v2.x`, Windows under `windows-v2.x` (`windows-v2.14` published 2026-11-28). Windows releases are created with `--latest=false` so Android stays the repo's Latest.
+- Asset names are fixed and space-free: `RxPad-Setup-<version>.exe` and `RxPad-Portable-<version>.zip`. Tauri names the raw NSIS output after `productName` (`Rx Pad_2.14.0_x64-setup.exe`), so the workflow copies it before upload; the README download buttons and docs point at these names. Keep them in step when bumping the version.
+- Publishing a `windows-v2.x` release triggers `windows-build` on the tag, which rebuilds and re-uploads both assets (`overwrite_files` is on by default), so the release always carries a CI build rather than a hand-uploaded file.
+- The installer is ~300 MB because `webviewInstallMode` bundles the WebView2 offline installer; builds are unsigned, so SmartScreen shows an unknown publisher on first run.

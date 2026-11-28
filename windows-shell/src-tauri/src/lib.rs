@@ -258,10 +258,9 @@ fn set_window_title(app: AppHandle, title: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn open_data_folder(app: AppHandle) -> Result<(), String> {
+fn open_data_folder(_app: AppHandle) -> Result<(), String> {
     let paths = Paths::resolve();
     fs::create_dir_all(&paths.data).map_err(|e| e.to_string())?;
-    let _ = app; // keeping the handle in the command signature documents the window scope
     opener::open(&paths.data).map_err(|e| format!("Could not open the folder: {e}"))
 }
 

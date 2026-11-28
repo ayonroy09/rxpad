@@ -101,7 +101,8 @@ pub fn site_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let window = SubmenuBuilder::new(app, "Window").item(&close).build()?;
 
     MenuBuilder::new(app)
-        .items(&[&navigation, &window])
+        .item(&navigation)
+        .item(&window)
         .build()
 }
 

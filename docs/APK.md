@@ -7,9 +7,9 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `2.14`, versionCode `20` |
-| File | `releases/rxpad-v2.14-release.apk` |
-| SHA-256 | `40a6282f369a9099cfddf675c68b9bb0bbd6788782b81e417424f565570651fc` |
+| Version | versionName `3.0.1`, versionCode `21` |
+| File | `releases/rxpad-v3.0.1-release.apk` |
+| SHA-256 | `a36a0d188dd3e354a72082b5d140c2518c17bb057048834af271e98cf86986a8` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 

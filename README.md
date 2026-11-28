@@ -26,9 +26,13 @@ your own Cloudflare Worker, your own signed APK and Windows build.
 
 | Platform | Get it |
 | --- | --- |
-| **Android** (phone) | [![Download the Android APK](https://img.shields.io/badge/%E2%AC%87%20Download%20APK%20for%20Android-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/download/v2.14/rxpad-v2.14-release.apk) |
-| **Windows** installer (`.exe`) | [![Download the Windows installer](https://img.shields.io/badge/%E2%AC%87%20Download%20EXE%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/download/windows-v2.14/RxPad-Setup-2.14.0.exe) |
-| **Windows** portable (no install) | [![Download the Windows portable build](https://img.shields.io/badge/%E2%AC%87%20Download%20Portable%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/download/windows-v2.14/RxPad-Portable-2.14.0.zip) |
+| **Android** (phone) | [![Download the Android APK](https://img.shields.io/badge/%E2%AC%87%20Download%20APK%20for%20Android-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ayonroy09/rxpad/releases) |
+| **Windows** installer (`.exe`) | [![Download the Windows installer](https://img.shields.io/badge/%E2%AC%87%20Download%20EXE%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases) |
+| **Windows** portable (no install) | [![Download the Windows portable build](https://img.shields.io/badge/%E2%AC%87%20Download%20Portable%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases) |
+
+Both platforms are on <https://github.com/ayonroy09/rxpad/releases>: the APK is
+`rxpad-v3.0.1-release.apk`, the Windows installer `RxPad-Setup-3.0.1.exe` and the
+portable build `RxPad-Portable-3.0.1.zip`.
 
 Android and Windows live in **separate releases**: Android under `v2.x` tags,
 Windows under `windows-v2.x` tags — <https://github.com/ayonroy09/rxpad/releases>.
@@ -63,7 +67,8 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 | Release | APK | Notes |
 | --- | --- | --- |
-| [v2.14](https://github.com/ayonroy09/rxpad/releases/tag/v2.14) | `rxpad-v2.14-release.apk` | Current. versionCode 20 — reads the Supabase settings from the website at runtime, so a key rotation never needs a new APK |
+| [v3.0.1](https://github.com/ayonroy09/rxpad/releases) | `rxpad-v3.0.1-release.apk` | Current. versionCode 21 — clinic admin inside the app (keys, logins, password requests, with Back), Windows menu bar and real A4 PDFs |
+| [v2.14](https://github.com/ayonroy09/rxpad/releases/tag/v2.14) | `rxpad-v2.14-release.apk` | versionCode 20 — reads the Supabase settings from the website at runtime, so a key rotation never needs a new APK |
 | [v2.13](https://github.com/ayonroy09/rxpad/releases/tag/v2.13) | `rxpad-v2.13-release.apk` | versionCode 19 — one username field on the unlock screen: the reset form replaces sign-in while open |
 | [v2.12](https://github.com/ayonroy09/rxpad/releases/tag/v2.12) | `rxpad-v2.12-release.apk` | versionCode 18 — revoked licences lock the phone when online, forgot-password request |
 | [v2.11](https://github.com/ayonroy09/rxpad/releases/tag/v2.11) | `rxpad-v2.11-release.apk` | versionCode 17 — toast colours and focus scrolling fixed on top of 2.10 |
@@ -75,8 +80,8 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
-`releases/rxpad-v2.14-release.apk` — SHA-256
-`40a6282f369a9099cfddf675c68b9bb0bbd6788782b81e417424f565570651fc`.
+`releases/rxpad-v3.0.1-release.apk` — SHA-256
+`a36a0d188dd3e354a72082b5d140c2518c17bb057048834af271e98cf86986a8`.
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 

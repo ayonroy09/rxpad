@@ -20,17 +20,17 @@ The CI workflow `.github/workflows/windows.yml` produces two artifacts per build
 | `RxPad-Setup-<version>.exe` | NSIS installer, per-user (no admin rights), Start-menu shortcut, uninstaller | `%APPDATA%\RxPad` |
 | `RxPad-Portable-<version>.zip` | Unzip anywhere, run `RxPad.exe`; the zip contains `portable.txt` | `RxPad-data\` beside the exe |
 
-Tauri names the raw NSIS output after the product name (`Rx Pad_2.14.0_x64-setup.exe`);
+Tauri names the raw NSIS output after the product name (`Rx Pad_3.0.1_x64-setup.exe`);
 the workflow copies it to the space-free `RxPad-Setup-<version>.exe`, so the
 download URL and the README links need no escaping. The setup file is ~300 MB
 because it carries the full WebView2 offline installer.
 
-The published downloads are the `windows-v2.x` releases, e.g. the current build:
-[`windows-v2.14`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v2.14) →
-[installer](https://github.com/ayonroy09/rxpad/releases/download/windows-v2.14/RxPad-Setup-2.14.0.exe)
-and
-[portable](https://github.com/ayonroy09/rxpad/releases/download/windows-v2.14/RxPad-Portable-2.14.0.zip).
-Each release keeps the Android APK out of it: Android ships under the `v2.x` tags.
+The published downloads live on
+[the releases page](https://github.com/ayonroy09/rxpad/releases): the current
+Windows build is `RxPad-Setup-3.0.1.exe` (installer) and
+`RxPad-Portable-3.0.1.zip` (portable), published in a Windows release titled
+"Rx Pad 3.0.1 for Windows". Each release keeps the Android APK out of it: Android
+ships under the `v3.x` tags.
 
 Both install over a previous version without touching data. The uninstaller
 removes the program, not `%APPDATA%\RxPad`.

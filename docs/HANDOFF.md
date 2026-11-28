@@ -153,7 +153,7 @@ Key source files by job:
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | **Rx Pad 2.14** tag `v2.14`, versionCode 20, versionName 2.14 | 2026-11-28 |
+| Latest release | **Rx Pad 3.0.1** tag `v3.0.1`, versionCode 21, versionName 3.0.1 | 2026-11-28 |
 | Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
@@ -481,7 +481,10 @@ runs it, and so does **Actions → windows-build → Run workflow**. Download
 `RxPad-Portable-<version>.zip`. A published `windows-v2.x` release gets the same
 two files attached, and is the download the README buttons point at.
 Published: `windows-v2.14` (2026-11-28) with `RxPad-Setup-2.14.0.exe` and
-`RxPad-Portable-2.14.0.zip`; commit `6421edf`.
+`RxPad-Portable-2.14.0.zip`; commit `6421edf`. The 3.0.1 build (native menu bar,
+WebView2 A4 PDF, admin inside the app) is prepared on disk: version 3.0.1 in
+`Cargo.toml` and `tauri.conf.json`, assets `RxPad-Setup-3.0.1.exe` and
+`RxPad-Portable-3.0.1.zip`.
 On Linux only `bun tools/build-windows.ts --build` (assembles `windows-shell/web`)
 and the bundle tests can run; the Rust compile needs Windows. Full detail:
 [WINDOWS.md](WINDOWS.md).

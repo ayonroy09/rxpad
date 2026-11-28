@@ -83,13 +83,16 @@ describe("requestPasswordReset", () => {
   test("files a request with anon rights and the rx.local email", async () => {
     respond = () => new Response(null, { status: 201 });
     await requestPasswordReset("  Dr.Karim ", "Karim's phone");
-    expect(calls[0].url).toEndWith("/rest/v1/password_reset_requests");
-    expect(calls[0].body).toEqual({
+    // The reset posts to password_reset_requests; the app may first read the
+    // website's /api/config, so the request is found by its address, not by rank.
+    const call = calls.find((c) => c.url.endsWith("/rest/v1/password_reset_requests"));
+    expect(call).toBeDefined();
+    expect(call?.body).toEqual({
       request_email: "dr.karim@rx.local",
       message: "Karim's phone",
       device_code: null,
     });
-    const headers = calls[0].init?.headers as Record<string, string>;
+    const headers = call?.init?.headers as Record<string, string>;
     expect(headers.apikey).toBeTruthy();
     expect(headers.Authorization).toBeUndefined();
     expect(await getKv("owner-session")).toBeTruthy();
