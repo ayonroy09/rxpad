@@ -16,10 +16,14 @@ phone app never needs a network for its core job.
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v2.14> (sign in to GitHub — the
-repository is private), download `rxpad-v2.14-release.apk`, and open it. Allow
+<https://github.com/ayonroy09/rxpad/releases/tag/v3.0.1> (sign in to GitHub — the
+repository is private), download `rxpad-v3.0.1-release.apk`, and open it. Allow
 "install unknown apps" for the browser when Android asks.
 
+What changed in 3.0.1 (versionCode 21): the clinic admin lives inside the app —
+a real **Back** button, issue/revoke/restore license keys, manage logins and
+answer password resets; prescriptions print as real A4 PDFs instead of a raster
+snapshot.
 What changed in 2.13 (versionCode 19): opening **Forgot your password?** now
 replaces the owner sign-in form instead of stacking a second username field
 under it, so the unlock screen never shows two identical login boxes.

@@ -145,7 +145,7 @@ Key source files by job:
 | Item | Value | Checked |
 | --- | --- | --- |
 | GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
-| Code commit (Worker built from this) | `216f1ba` — "Fix Windows print handler signature and Manager import" (pushed to `origin/master` on 2026-11-28; the Worker was built from `d51c263`) | 2026-11-28 |
+| Code commit (Worker built from this) | `96d48ef` — "Docs: 3.0.1 built and green, release publication pending" (pushed to `origin/master` on 2026-11-28; the Worker was built from `d51c263`, and website code under `src/` has not changed since `b67666d`, so it is current) | 2026-11-28 |
 | Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-28 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
@@ -153,7 +153,7 @@ Key source files by job:
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | **Rx Pad 2.14** tag `v2.14` — GitHub's Latest; `windows-v2.14` next to it. **3.0.1 is built and green but not published**: APK in `releases/rxpad-v3.0.1-release.apk` (versionCode 21), Windows installer/portable produced by `windows-build` run 46152588311 on `216f1ba`; publishing is the `v3.0.1` and `windows-v3.0.1` releases | 2026-11-28 |
+| Latest release | **Rx Pad 3.0.1** tag `v3.0.1` — GitHub's Latest, carries the APK (versionCode 21); tag `windows-v3.0.1` carries `RxPad-Setup-3.0.1.exe` and `RxPad-Portable-3.0.1.zip` | 2026-11-28 |
 | Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
@@ -480,13 +480,10 @@ runs it, and so does **Actions → windows-build → Run workflow**. Download
 `rxpad-windows-<run number>`: `RxPad-Setup-<version>.exe` (the installer) and
 `RxPad-Portable-<version>.zip`. A published `windows-v2.x` release gets the same
 two files attached, and is the download the README buttons point at.
-Published: `windows-v2.14` (2026-11-28) with `RxPad-Setup-2.14.0.exe` and
-`RxPad-Portable-2.14.0.zip`; commit `6421edf`. The 3.0.1 build (native menu bar,
-WebView2 A4 PDF, admin inside the app) compiles green on `216f1ba` (run
-46152588311) with assets `RxPad-Setup-3.0.1.exe` and `RxPad-Portable-3.0.1.zip`;
-create the `windows-v3.0.1` release and the workflow attaches them.
-On Linux only `bun tools/build-windows.ts --build` (assembles `windows-shell/web`)
-and the bundle tests can run; the Rust compile needs Windows. Full detail:
+Published: `v3.0.1` (2026-11-28) with `rxpad-v3.0.1-release.apk`, and
+`windows-v3.0.1` (2026-11-28) with `RxPad-Setup-3.0.1.exe` and
+`RxPad-Portable-3.0.1.zip`; the binaries were proven green on `216f1ba` by run
+`46152588311`, and publishing the release rebuilds and attaches them. Full detail:
 [WINDOWS.md](WINDOWS.md).
 
 ### 10.5 Offline license keys
