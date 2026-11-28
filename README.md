@@ -14,8 +14,9 @@ one codebase:
   fallback. Settings searches the bundled 3,004-row clinic and hospital
   directory and fills the English fields, plus Bangla when the directory
   genuinely knows the name — never machine transliteration.
-- **v2 pad** (`v2/`) — the newer React + Vite pad used by the offline app
-  (auto-completing clinic, logo watermark, Bangla/English UI).
+- **Legacy v2 pad** (`v2/`) — the previous React + Vite pad. **Obsolete:** it is
+  not built, shipped or tested for release any more; `offline/` replaced it.
+  Kept only for reference, and removed from the release path.
 
 All three are meant to be run and hosted by their owner: your own Supabase
 project, your own Cloudflare Worker, your own signed APK.
@@ -59,7 +60,7 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
 `releases/rxpad-v2.12-release.apk` — SHA-256
-`969a73733c75014d20fff60f1860f6e6e9bd4bf5da8245ebc1fd3010fc5792e1`.
+`8bec7fd337001381786e2626e36b02ec63467690b1aab27c68082224e3c3c313`.
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 
@@ -86,7 +87,7 @@ exist for accounts with the `admin` role.
 The offline app:
 
 ```bash
-cd v2 && bun install && bun run dev     # pad preview on http://localhost:5173
+bun run build -- --config vite.offline.config.ts   # builds dist-offline/
 ```
 
 ## Configuration
@@ -121,9 +122,11 @@ the client or in a build.
 
 ```bash
 bun test src                    # main app unit tests
-cd v2 && bun test src           # pad tests
+bun test offline/__tests__      # offline pad tests
 bun run lint                    # ESLint + Prettier
 ```
+
+`v2/` (legacy pad) is not part of the current build or release path.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 

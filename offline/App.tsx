@@ -255,6 +255,7 @@ function Activation({
   const [forgotUser, setForgotUser] = useState("");
   const [forgotNote, setForgotNote] = useState("");
   const [forgotBusy, setForgotBusy] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
   const sendResetRequest = async () => {
     setForgotBusy(true);
     try {
@@ -301,42 +302,51 @@ function Activation({
             onDone(l);
           }}
         />
-        <details className="rounded-lg border bg-muted/40 p-3">
-          <summary className="cursor-pointer text-sm font-medium">Forgot your password?</summary>
-          <div className="mt-3 space-y-2">
-            <label className="block text-sm font-medium">
-              Username
-              <input
-                value={forgotUser}
-                onChange={(e) => setForgotUser(e.target.value)}
-                autoCapitalize="none"
-                className={`${input} mt-1`}
-              />
-            </label>
-            <label className="block text-sm font-medium">
-              Message (optional)
-              <textarea
-                value={forgotNote}
-                onChange={(e) => setForgotNote(e.target.value)}
-                rows={2}
-                placeholder="e.g. This is Dr. Karim's phone"
-                className={`${input} mt-1`}
-              />
-            </label>
-            <button
-              type="button"
-              disabled={forgotBusy || !forgotUser.trim()}
-              onClick={sendResetRequest}
-              className={`${primary} w-full`}
-            >
-              {forgotBusy ? "Sending…" : "Send reset request"}
-            </button>
-            <p className="text-xs text-muted-foreground">
-              The clinic owner (admin) sees this on the website's Logins page, sets a new password
-              and sends it to you. Your clinic data stays on this phone.
-            </p>
-          </div>
-        </details>
+        <div className="rounded-lg border bg-muted/40 p-3">
+          <button
+            type="button"
+            aria-expanded={showForgot}
+            onClick={() => setShowForgot((v) => !v)}
+            className="text-sm font-medium"
+          >
+            Forgot your password?
+          </button>
+          {showForgot ? (
+            <div className="mt-3 space-y-2">
+              <label className="block text-sm font-medium">
+                Username
+                <input
+                  value={forgotUser}
+                  onChange={(e) => setForgotUser(e.target.value)}
+                  autoCapitalize="none"
+                  className={`${input} mt-1`}
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Message (optional)
+                <textarea
+                  value={forgotNote}
+                  onChange={(e) => setForgotNote(e.target.value)}
+                  rows={2}
+                  placeholder="e.g. This is Dr. Karim's phone"
+                  className={`${input} mt-1`}
+                />
+              </label>
+              <button
+                type="button"
+                disabled={forgotBusy || !forgotUser.trim()}
+                onClick={sendResetRequest}
+                className={`${primary} w-full`}
+              >
+                {forgotBusy ? "Sending…" : "Send reset request"}
+              </button>
+              <p className="text-xs text-muted-foreground">
+                The clinic owner (admin) sees this on the website's Logins page, sets a new password
+                and sends it to you. Your clinic data stays on this phone.
+              </p>
+            </div>
+          ) : null}
+        </div>
         <details className="rounded-lg border bg-muted/40 p-3">
           <summary className="cursor-pointer text-sm font-medium">
             Set up without internet — use a license key
