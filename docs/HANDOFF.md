@@ -6,8 +6,8 @@ recurring workflow and every invariant, in enough detail to work without
 asking the owner anything. Companion pages in `docs/` go deeper on each
 system; this page is the map and the rulebook.
 
-Started 2026-11-26; the live values were last re-checked 2026-11-27 against
-commit `17f2a88` on `master`. Where a fact can change (row counts, versions,
+Started 2026-11-26; the live values were last re-checked 2026-11-28 against
+commit `a03443e` on `master`. Where a fact can change (row counts, versions,
 deployed builds), the date it was checked is stated.
 
 ---
