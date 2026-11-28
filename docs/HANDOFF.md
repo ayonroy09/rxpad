@@ -103,6 +103,16 @@ data to the repo — it lives in the database only.
 └── backups/              prescription-import.sql (migration aid).
 ```
 
+Removed, do not re-create:
+
+- `PLAN.md` (root) — the "Rx Pad 2.0 full rewrite" plan for the old `v2/` app.
+  Deleted 2026-11-28. The `v2/` pad itself was deleted in `51ddb9b`, and the
+  plan's core decisions were reversed in practice: it had Supabase/accounts/
+  licensing out of scope and expected `v2/` to replace `src/` + `offline/`,
+  whereas the shipped app *is* `offline/` + `android-shell/` on Supabase. It
+  described files that no longer exist and linked from nowhere. Current work
+  and open items live in §13 of this file.
+
 Key source files by job:
 
 | File | What it does |
