@@ -21,6 +21,7 @@ repository ships three products:
 | --- | --- | --- | --- |
 | **Website / online portal** | `src/` | TanStack Start (React 19) → Cloudflare Worker, data in Supabase | Yes |
 | **Offline Android app** | `offline/` in an `android-shell/` Capacitor 6 wrapper | IndexedDB, bundled medicine + directory data | Never |
+| **Offline Windows app** | `windows-shell/` (Tauri 2) around the same `dist-offline/` bundle | WebView2 + IndexedDB, same data model | Never |
 
 The owner is a single person (the doctor). They hold:
 
@@ -314,6 +315,16 @@ TanStack Start (React 19) deployed as a Cloudflare Worker. Sign-in takes a
 | `/settings` | doctor profile, degrees, chamber details, Bangla fields, profile templates |
 
 
+### 9.2 Windows app (`windows-shell/`)
+
+Tauri 2 shell around the same `dist-offline/` bundle, for Windows 10/11. It
+exposes `window.RxNative` — the same contract as `MainActivity.java` — prints
+with `window.print()` on the app's own document (so the Bangla webfont resolves
+same-origin), and writes PDFs and backups through Rust. Installed copies keep
+data in `%APPDATA%\RxPad`; the portable zip keeps it in `RxPad-data\` beside the
+exe, which is what `portable.txt` selects. Full detail:
+[WINDOWS.md](WINDOWS.md).
+
 ### 9.3 Offline app (`offline/` + `android-shell/`)
 
 - `offline/` is built with `vite.offline.config.ts` into `dist-offline/`,
@@ -459,6 +470,17 @@ Keystore rules: absolute path via `RXPAD_KEYSTORE`, password via
 Sign **every** build with this permanent keystore so updates install over old
 versions. Gradle signing uses absolute paths — relative paths resolve from the
 `app/` module and fail.
+
+### 10.4a Build the Windows app (CI only)
+
+`.github/workflows/windows.yml` builds on `windows-latest`; never hand-build a
+release. A push to `master` touching `windows-shell/`, `offline/`, `src/lib/rx-pdf.ts`,
+`src/lib/print-rx.ts`, `src/components/PrescriptionPad/` or `tools/build-windows.ts`
+runs it, and so does **Actions → windows-build → Run workflow**. Download
+`rxpad-windows-<run number>`: the NSIS installer and `RxPad-Portable-<version>.zip`.
+On Linux only `bun tools/build-windows.ts --build` (assembles `windows-shell/web`)
+and the bundle tests can run; the Rust compile needs Windows. Full detail:
+[WINDOWS.md](WINDOWS.md).
 
 ### 10.5 Offline license keys
 

@@ -3,6 +3,7 @@ import { printInAndroidApp } from "@/lib/rx-pdf";
 type AndroidBridge = {
   printHtml?: (html: string, name: string) => void;
   saveFile?: (name: string, text: string) => string;
+  saveFileAsync?: (name: string, text: string) => Promise<string>;
   deviceSeed?: () => string;
   openExternal?: (url: string) => void;
 };
@@ -24,8 +25,17 @@ export async function printPage(name: string) {
   }, 50);
 }
 
-export function saveTextFile(name: string, text: string): string {
+export async function saveTextFile(name: string, text: string): Promise<string> {
   const b = bridge();
+  // The Windows shell can only answer asynchronously; a failed write has to reach the
+  // toast instead of a path that was never written.
+  if (b?.saveFileAsync) {
+    try {
+      return await b.saveFileAsync(name, text);
+    } catch (err) {
+      return `Could not save ${name}: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
   if (b?.saveFile) return b.saveFile(name, text);
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   const a = document.createElement("a");

@@ -1314,7 +1314,7 @@ function SettingsPage({
       const plain = await exportBackup();
       const ext = backupPass.trim() ? "rxbak" : "json";
       const text = backupPass.trim() ? await encryptBackup(plain, backupPass.trim()) : plain;
-      const where = saveTextFile(
+      const where = await saveTextFile(
         `rxpad-backup-${format(new Date(), "yyyy-MM-dd-HHmm")}.${ext}`,
         text,
       );

@@ -1,7 +1,8 @@
 # Architecture
 
-Rx Pad (RxBN) is one codebase that ships two apps: an online web app backed by
-Supabase and an offline Android app that runs with no network at all.
+Rx Pad (RxBN) is one codebase that ships the same app on three surfaces: an
+online web app backed by Supabase, an offline Android app, and an offline
+Windows app, the last two both running with no network at all.
 
 ```mermaid
 flowchart LR

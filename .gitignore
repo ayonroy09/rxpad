@@ -51,3 +51,8 @@ android-shell/android/captures/
 google-services.json
 
 backups/
+
+# Windows shell (Tauri): generated frontend and Rust build output
+windows-shell/web/
+windows-shell/src-tauri/target/
+windows-shell/src-tauri/gen/schemas/

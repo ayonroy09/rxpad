@@ -1,0 +1,156 @@
+# Rx Pad for Windows
+
+The same offline app as the Android build (`dist-offline/`), wrapped in a
+Tauri 2 shell that runs on Windows 10/11. Everything that works with no network
+on the phone works here: prescriptions, patients, visits, the medicine catalog,
+the clinic directory, Bangla fields, signed data packs, encrypted `.rxbak`
+backups, PDFs, printing and license activation.
+
+There is no server, no installer script that phones home, and no account needed
+to use the pad.
+
+---
+
+## 1. What ships
+
+The CI workflow `.github/workflows/windows.yml` produces two artifacts per build:
+
+| Artifact | What it is | Where data lives |
+| --- | --- | --- |
+| `Rx Pad_<version>_x64-setup.exe` | NSIS installer, per-user (no admin rights), Start-menu shortcut, uninstaller | `%APPDATA%\RxPad` |
+| `RxPad-Portable-<version>.zip` | Unzip anywhere, run `RxPad.exe`; the zip contains `portable.txt` | `RxPad-data\` beside the exe |
+
+Both install over a previous version without touching data. The uninstaller
+removes the program, not `%APPDATA%\RxPad`.
+
+## 2. Layout of the code
+
+```
+windows-shell/
+  src-tauri/
+    src/lib.rs              Rust: paths, device seed, save commands, owner-site window
+    src/main.rs             Windows entry point (no console window in release)
+    tauri.conf.json         product name, NSIS bundling, WebView2 offline installer
+    capabilities/           what the two windows are allowed to call
+    icons/                  app icon (also the APK launcher icon)
+  shell/rx-native.js        window.RxNative — the bridge the web app already speaks
+  PORTABLE-README.txt       shipped inside the portable zip
+tools/build-windows.ts      copies dist-offline → windows-shell/web and injects the bridge
+```
+
+`windows-shell/web/` and `src-tauri/target/` are generated and git-ignored.
+
+## 3. How the web app and the shell meet
+
+The app never calls Tauri directly. It calls `window.RxNative`, which the Android
+shell also provides, and the shim defines that object only when
+`window.__TAURI__` exists. In a plain browser the shim does nothing, so the same
+bundle keeps its browser behaviour in the preview.
+
+| Bridge method | Android (`MainActivity.java`) | Windows (`lib.rs` + shim) |
+| --- | --- | --- |
+| `deviceSeed()` | Android ID, synchronous | `MachineGuid` from the registry, injected into the page before app scripts so it can stay synchronous; falls back to a persisted id in the data folder |
+| `saveFile(...)` | Java writes to Downloads | kept for compatibility; the app now prefers `saveFileAsync` |
+| `saveFileAsync(...)` | — | Rust writes the backup, resolves the real path or rejects |
+| `printHtml(html, name)` | prints a standalone A4 page in an offscreen WebView | prints the app's own print-only layout with `window.print()` |
+| `savePdfBase64Async(...)` | writes and opens the PDF | Rust decodes/writes it, opens it with the default viewer |
+| `showSite(url)` | second WebView window | second Tauri window, https only |
+| `openExternal(url)` | browser intent | default browser |
+
+`deviceSeed` feeding the licence is what makes licensing identical: the device
+code in the app is a hash of the seed, and `MachineGuid` survives app updates
+and reinstalls (a wiped Windows profile does not).
+
+### Why printing uses `window.print()`
+
+`src/lib/print-rx.ts` builds a standalone HTML page that links the app's
+stylesheets by absolute URL. Printing that page from a `data:`/`file:` document
+would drop the `@font-face` for Noto Sans Bengali — prescriptions would print
+with boxes instead of Bangla. Instead the shim adds `printing-rx` to `<body>`
+(the app's own print CSS, `src/styles.css` → `@media print`) and calls
+`window.print()` on the app document, so every font and stylesheet is same-origin.
+
+## 4. Building
+
+On Windows, with Rust + Node + Bun installed:
+
+```powershell
+bun install
+bun tools/build-windows.ts --build      # dist-offline → windows-shell/web
+cd windows-shell
+npm install --global @tauri-apps/cli@^2
+tauri build --bundles nsis              # NSIS installer + RxPad.exe
+```
+
+Output: `windows-shell/src-tauri/target/release/RxPad.exe` and the installer in
+`target/release/bundle/nsis/`.
+
+The normal path is CI: pushing to `master` with changes under `windows-shell/`,
+`offline/`, `src/lib/rx-pdf.ts`, `src/lib/print-rx.ts` or `tools/build-windows.ts`
+runs the workflow on `windows-latest`. Manual runs: **Actions → windows-build →
+Run workflow**. Publishing a GitHub Release attaches both artifacts to it.
+
+The workflow uploads `rxpad-windows-<run number>` as a downloadable artifact
+(30-day retention), so an APK-style release tag is not required to get a build.
+
+## 5. Decisions and their reasons
+
+- **Tauri 2, not Electron.** The app is pure web technology; WebView2 is already
+  on Windows 10/11. Tauri ships a ~5–10 MB exe instead of ~150 MB of bundled
+  Chromium, and gives a second native window for the owner site.
+- **WebView2 `offlineInstaller`.** Built into the setup exe (~130 MB), so the
+  installer works on a clinic PC that has never been online. Switching to
+  `downloadBootstrapper` in `tauri.conf.json` makes a ~10 MB installer that needs
+  internet once, if that trade is ever preferred.
+- **Per-user NSIS install.** No admin rights, installs over old versions.
+  Signing is not configured yet: Windows SmartScreen may warn on first run
+  ("unknown publisher"). A self-signed certificate does not fix that; either an
+  EV/Azure Trusted Signing certificate or an unsigned build with a SHA-256 in
+  the release notes is the honest choice.
+- **No auto-update yet.** Update by running the new setup exe; data is kept.
+- **Single instance.** `tauri-plugin-single-instance` focuses the open window, so
+  two copies never share one WebView2 profile.
+- **Desktop layout.** Nothing was changed for desktop: the app already centres
+  its content with `max-w-5xl`, so a 1180×840 window (minimum 880×620) shows the
+  same phone-shaped pad without stretching it.
+
+## 6. Data, backups, PDFs
+
+- Installed: `%APPDATA%\RxPad` holds IndexedDB/localStorage (`webview\`), the
+  fallback device id (`device.id`) and nothing else.
+- PDFs and backups: `Documents\RxPad\` (portable: `RxPad-data\Documents\`).
+  A backup is a `.json`, or `.rxbak` when a passphrase is set.
+- The portable folder must stay on a local disk or USB stick. WebView2 does not
+  support its data folder on network shares or FAT32.
+- Restoring works the same as on Android: Settings → Backups → Restore.
+
+## 7. Owner sign-in and licensing
+
+"Owner Sign In Online" opens the deployed website in a **second in-app window**;
+the data pull and licence issue happen over REST (`offline/online.ts`), not in
+that window. After sign-in a key is issued for this PC's device code and stored;
+a license key can also be typed in Settings. Revoking a key on the website stops
+that PC on its next check.
+
+## 8. Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| Window opens, page blank | WebView2 missing or its folder unwritable (network share/FAT32) — install WebView2 Evergreen, move the folder to a local disk |
+| Portable copy uses `%APPDATA%` | `portable.txt` was deleted or the exe was moved away from it |
+| Second launch does nothing | Single-instance is working: the first window is focused |
+| Bangla prints as boxes | Printing only works from inside the app; the PDF button is the reliable path |
+| Installer warns about publisher | Unsigned build — see §5 |
+| Data vanished after update | Installed and portable builds keep data in different places; run the same kind of build |
+
+## 9. Verified, and not yet verified
+
+Verified in the repository: `bun test src offline/__tests__` (70 pass),
+`bunx tsc --noEmit` (exit 0), `bun tools/build-windows.ts --build` assembles 8
+pages/4.4 MB with the bridge in every page, and the workflow/config/TOML/JSON
+files parse.
+
+Not verified here: the Rust compile and the actual `.exe`. This workspace is
+Linux with crates.io blocked, so the first real proof is the `windows-build`
+workflow run on `windows-latest`; a clinic-PC pass (Bangla print, PDF, backup,
+install-over-old-version) is still the owner's acceptance test.

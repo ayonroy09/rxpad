@@ -14,9 +14,13 @@ one codebase:
   fallback. Settings searches the bundled 3,004-row clinic and hospital
   directory and fills the English fields, plus Bangla when the directory
   genuinely knows the name — never machine transliteration.
+- **Windows app** (`windows-shell/`) — Tauri 2 shell around the same offline app
+  for Windows 10/11: a per-user installer and a portable zip, same licence,
+  same data, printing and PDFs included. Built by CI, never by hand.
+  See [docs/WINDOWS.md](docs/WINDOWS.md).
 
-All three are meant to be run and hosted by their owner: your own Supabase
-project, your own Cloudflare Worker, your own signed APK.
+All of it is meant to be run and hosted by its owner: your own Supabase project,
+your own Cloudflare Worker, your own signed APK and Windows build.
 
 > **Personal project.** This is the owner's private, non-commercial software,
 > licensed under a personal proprietary license — see
@@ -36,6 +40,7 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 | [docs/DEPLOY-CLOUDFLARE.md](docs/DEPLOY-CLOUDFLARE.md) | Putting the website on the internet for free |
 | [docs/SUPABASE.md](docs/SUPABASE.md) | The database: project, tables, roles, variables |
 | [docs/APK.md](docs/APK.md) | Installing, building and publishing the Android app |
+| [docs/WINDOWS.md](docs/WINDOWS.md) | The Windows app: installer, portable zip, build, bridge and printing |
 | [docs/LICENSES.md](docs/LICENSES.md) | Accounts and offline activation keys |
 | [docs/SYNC.md](docs/SYNC.md) | How prescriptions and patients sync between phone and website |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | When something broke: real failures and fixes |

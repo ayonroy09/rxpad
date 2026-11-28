@@ -43,7 +43,11 @@ commit" happen; both have happened in this project.
    so there is no second test target. UI work also needs a render at 390 px and
    1280 px.
 2. **GitHub.** Commit, push to `master`, and publish a release when the APK
-   changes (`.apk` in `releases/`, SHA-256 in the release notes).
+   changes (`.apk` in `releases/`, SHA-256 in the release notes). A push that
+   touches `windows-shell/`, `offline/`, `src/lib/rx-pdf.ts`, `src/lib/print-rx.ts`
+   or `tools/build-windows.ts` also runs `.github/workflows/windows.yml`; check
+   that run is green before calling the change done, and attach its two artifacts
+   to the release when the Windows app changes (see `docs/WINDOWS.md`).
 3. **Cloudflare.** Rebuild with all five Supabase env vars and deploy; then
    load `/`, `/auth`, `/licenses`, `/credentials`, `/settings` and confirm 200,
    and confirm the new code is in the served bundle (fetch the hashed asset and

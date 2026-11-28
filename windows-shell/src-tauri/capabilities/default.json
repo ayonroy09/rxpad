@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Rx Pad main window and the in-app owner-site window: core APIs plus the app's own commands.",
+  "windows": ["main", "site"],
+  "permissions": ["core:default"]
+}
