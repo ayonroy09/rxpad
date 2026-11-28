@@ -13,6 +13,7 @@ import {
   RotateCcw,
   ShieldCheck,
   ShieldOff,
+  Trash2,
   UserRound,
   Users,
   X,
@@ -20,6 +21,7 @@ import {
 import { toast } from "sonner";
 import {
   createLogin,
+  deleteKey,
   isClinicAdmin,
   issueKey,
   loadAdminSnapshot,
@@ -44,6 +46,8 @@ const primary =
   "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 const ghost =
   "inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+const danger =
+  "inline-flex items-center justify-center gap-2 rounded-md bg-destructive px-3 py-2 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 const input =
   "w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
@@ -365,6 +369,7 @@ function Licenses({
   const [note, setNote] = useState("");
   const [issued, setIssued] = useState<IssueResult | null>(null);
   const [reasonFor, setReasonFor] = useState<string | null>(null);
+  const [deleteFor, setDeleteFor] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const rows = data?.licenses ?? [];
 
@@ -437,7 +442,13 @@ function Licenses({
       </section>
 
       <section className="rounded-lg border bg-card shadow-sm">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">Keys ({rows.length})</h2>
+        <div className="border-b px-4 py-3">
+          <h2 className="text-sm font-semibold">Keys ({rows.length})</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Revoke switches a key off and Restore brings it back. Delete removes it for good. A{" "}
+            <span className="font-mono">*</span> master key licenses every device.
+          </p>
+        </div>
         {rows.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted-foreground">
             No keys yet. A phone that signs in from the app also gets its key listed here.
@@ -518,6 +529,36 @@ function Licenses({
                     ) : (
                       <button type="button" className={btn} onClick={() => setReasonFor(row.id)}>
                         <ShieldOff className="size-4" /> Revoke
+                      </button>
+                    )}
+                    {deleteFor === row.id ? (
+                      <span className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          className={danger}
+                          disabled={busy === row.id}
+                          onClick={async () => {
+                            await run(row.id, () => deleteKey(row), `${row.device_code} deleted`);
+                            setDeleteFor(null);
+                          }}
+                        >
+                          Delete for good
+                        </button>
+                        <button type="button" className={ghost} onClick={() => setDeleteFor(null)}>
+                          <X className="size-4" />
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className={ghost}
+                        aria-label={`Delete ${row.device_code} permanently`}
+                        onClick={() => {
+                          setReasonFor(null);
+                          setDeleteFor(row.id);
+                        }}
+                      >
+                        <Trash2 className="size-4" /> Delete
                       </button>
                     )}
                   </div>

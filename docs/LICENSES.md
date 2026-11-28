@@ -43,22 +43,36 @@ npx wrangler secret list --name ayonroy09-rxpad
 ]
 ```
 
-## Revoke a key (take a phone back)
+## Revoke, restore or delete a key
 
-Open **License keys**, find the device row, click **Revoke**, type a reason
-(optional) and confirm. Every active key for that device code is marked
-`revoked_at`; the row turns red and shows the date and reason. **Restore** on a
-revoked row brings it back.
+Three different things, deliberately kept apart:
 
-How the revocation reaches the phone:
+| Action | What it does | Undo |
+| --- | --- | --- |
+| **Revoke** | Marks the key revoked with a reason. The phone locks at its next connection. | **Restore** |
+| **Delete** | Removes the row for good (`admin_delete_license`). | none |
+| **Master key** | A key whose device is `*` / `MASTER (any device)`. While it is active, an **admin** account is licensed on every device. | Revoke/Delete |
+
+Open **License keys** (website) or **Admin › Licenses** (inside the app), find the
+device row, click **Revoke**, type a reason (optional) and confirm. **Restore** on
+a revoked row brings it back. **Delete** asks once and then removes the row
+permanently; the phone simply licenses itself again on its next sign-in, unless
+it was revoked.
+
+How the state reaches the phone:
 
 - The app asks the site for its license state when it starts with a signed-in
   owner session, and on **Settings › Check license status**.
-- **Pull my data** asks first: if the device is revoked it clears the stored
-  key and shows “This device's license was revoked by the administrator.”
+- **Pull my data** asks first: a revoked device clears its stored key and shows
+  “This phone's license was revoked…”
+- A master key is read first for an admin: if the owner's master key is active, a
+  revoked device row no longer locks the owner out. Revoking an old device key
+  and issuing a new master key is therefore a safe sequence, in either order.
+  (`license_status`, `supabase/migrations/20261128190000_license_master_and_delete.sql`.)
 - The server refuses to sign or hand back a key for a revoked device
   (`POST /api/license` → 403 `{"code":"revoked"}`), so a fresh sign-in cannot
-  undo a revocation.
+  undo a revocation for a clinic phone — the master-key rule applies to admins
+  only.
 
 Limit, by design: a key is verified offline with the embedded public key, so a
 phone that never connects again keeps working until the key expires. Revocation
@@ -151,5 +165,7 @@ signs with the Worker's `LICENSE_SIGNING_SEED`, so the app never holds the seed.
 
 The app's **Pull my data** uses this: it reads the `licenses` table with the
 signed-in user's token (formatted label, `MASTER (any device)`, and legacy raw
-hex), and when no row matches it asks `/api/license` for this device's key and
-activates immediately (`offline/online.ts`).
+hex), keeps only rows that are **not revoked and not expired**, prefers an
+active master key, and when nothing active is there it asks `/api/license` for
+this device's key and activates immediately (`offline/online.ts`,
+`pickLicenseRow` in `src/lib/license.ts`).

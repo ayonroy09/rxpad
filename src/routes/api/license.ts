@@ -108,7 +108,9 @@ export const Route = createFileRoute("/api/license")({
         const { row, error } = await readState(auth.supabase, label);
         if (error) return json({ error: error.message }, 500);
         return json({
-          device: label,
+          // For the owner an active master key governs the device, so report the
+          // row that actually decided the status instead of the label we asked for.
+          device: row?.device_code ?? label,
           status: stateOf(row),
           plan: row?.plan ?? null,
           expiresOn: row?.expires_on ?? null,

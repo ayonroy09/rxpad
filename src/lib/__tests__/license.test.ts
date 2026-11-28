@@ -83,3 +83,56 @@ test("a signed-in clinic account licenses its own device, never the admin plan",
   expect(resolveLicensePlan("admin", true)).toBe("admin");
   expect(resolveLicensePlan(undefined, true)).toBe("clinic");
 });
+
+test("an active master key licenses a device whose own key was revoked", async () => {
+  const { pickLicenseRow, formatDevice } = await import("../license");
+  const device = "1A2B3C4D";
+  const rows = [
+    { device_code: formatDevice(device), license_key: "OLD", revoked_at: "2026-11-27T10:00:00Z", issued_at: "2026-11-27T10:00:00Z" },
+    { device_code: "MASTER (any device)", license_key: "MASTER", revoked_at: null, issued_at: "2026-11-28T08:00:00Z" },
+  ];
+  expect(pickLicenseRow(rows, device)?.license_key).toBe("MASTER");
+});
+
+test("revoked and expired rows never license a phone", async () => {
+  const { pickLicenseRow, formatDevice } = await import("../license");
+  const device = "1A2B3C4D";
+  const today = "2026-11-28";
+  expect(
+    pickLicenseRow(
+      [{ device_code: formatDevice(device), license_key: "OLD", revoked_at: "2026-11-27T10:00:00Z" }],
+      device,
+      today,
+    ),
+  ).toBeUndefined();
+  expect(
+    pickLicenseRow(
+      [{ device_code: formatDevice(device), license_key: "OLD", expires_on: "2026-11-01" }],
+      device,
+      today,
+    ),
+  ).toBeUndefined();
+  expect(
+    pickLicenseRow(
+      [{ device_code: formatDevice(device), license_key: "LIVE", expires_on: today }],
+      device,
+      today,
+    )?.license_key,
+  ).toBe("LIVE");
+});
+
+test("the device's own active key wins over the master key, legacy hex labels still match", async () => {
+  const { pickLicenseRow } = await import("../license");
+  const device = "1A2B3C4D";
+  const rows = [
+    { device_code: "MASTER (any device)", license_key: "MASTER", issued_at: "2026-11-28T08:00:00Z" },
+    { device_code: "1A2B3C4D", license_key: "OWN", issued_at: "2026-11-20T08:00:00Z" },
+  ];
+  expect(pickLicenseRow(rows, device)?.license_key).toBe("OWN");
+  expect(
+    pickLicenseRow(
+      [{ device_code: device, license_key: "LEGACY", issued_at: "2026-11-20T08:00:00Z" }],
+      device,
+    )?.license_key,
+  ).toBe("LEGACY");
+});

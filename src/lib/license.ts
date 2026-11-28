@@ -129,6 +129,44 @@ export function signLicense(
   return { ok: true, info: { device, plan: payload[4] === 1 ? "admin" : "clinic", expiresOn } };
 }
 
+/** How the server labels a master key in the `licenses` table. */
+export const MASTER_LABEL = "MASTER (any device)";
+
+/** A row of `public.licenses`, as much of it as choosing a key needs. */
+export type LicenseRow = {
+  device_code?: string | null;
+  license_key?: string | null;
+  plan?: string | null;
+  expires_on?: string | null;
+  revoked_at?: string | null;
+  issued_at?: string | null;
+};
+
+/** True while a row licenses a phone: nothing revoked it and its expiry has not passed. */
+export function licenseRowActive(row: LicenseRow, today = new Date().toISOString().slice(0, 10)) {
+  if (row.revoked_at) return false;
+  if (row.expires_on && row.expires_on < today) return false;
+  return true;
+}
+
+/**
+ * The key a phone should activate with, out of the rows the server returned.
+ * An active master key wins (the owner's phone is licensed everywhere), then an
+ * active key for this device, newest first. Revoked and expired rows never win:
+ * reusing one is exactly how a freshly issued master key stayed unusable.
+ */
+export function pickLicenseRow<T extends LicenseRow>(
+  rows: T[],
+  deviceHex: string,
+  today?: string,
+): T | undefined {
+  const own = new Set([formatDevice(deviceHex), deviceHex.toUpperCase(), deviceHex]);
+  const rank = (row: T) => (own.has(row.device_code ?? "") ? 0 : row.device_code === MASTER_LABEL ? 1 : 2);
+  return rows
+    .filter((row) => Boolean(row.license_key) && licenseRowActive(row, today))
+    .sort((a, b) => rank(a) - rank(b) || (b.issued_at ?? "").localeCompare(a.issued_at ?? ""))[0];
+}
+
 /**
  * Who may license what. Any signed-in account can license its own device on the
  * clinic plan (that is how app sign-in unlocks the pad); only an admin may ask

@@ -187,6 +187,15 @@ export async function restoreKey(row: LicenseRow): Promise<void> {
   );
 }
 
+/**
+ * Removes the row for good. Revoke is the reversible one; delete is not.
+ * A phone that still holds the key licenses itself again on its next sign-in.
+ */
+export async function deleteKey(row: LicenseRow): Promise<void> {
+  const session = await adminSession();
+  await rpc<void>(session, "admin_delete_license", { _id: row.id });
+}
+
 export async function setPassword(email: string, password: string): Promise<void> {
   const session = await adminSession();
   await rpc(session, "admin_set_password", { _email: email, _new_password: password });

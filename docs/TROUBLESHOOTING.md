@@ -171,13 +171,29 @@ older upload appeared there because it was published later. Open the wrong
 release → *Edit* → tick **Set as a pre-release**, then set the correct release
 as latest. Keep one release per version and bump `versionCode` each time.
 
-## The phone says "This device's license was revoked"
+## The phone says "This phone's license was revoked"
 
 That is the intended behaviour: an admin clicked **Revoke** on the device in
-*License keys*. Ask them to click **Restore** on the same row. The phone clears
-its stored key the moment it sees the revocation, so it needs to sign in again
-(or take a new key) after the restore. A phone that never connects keeps
-working until its key expires — revocation is enforced online.
+*License keys*. Ask them to click **Restore** on the same row, or to **Delete**
+it and issue a fresh key. The phone clears its stored key the moment it sees the
+revocation, so it needs to sign in again (or take a new key) afterwards. A phone
+that never connects keeps working until its key expires — revocation is enforced
+online.
+
+**If you are the owner and this happens after you issued a master key**, it was
+a bug, fixed 2026-11-28: `license_status` only ever read the device row, so
+revoking every old key locked your own phone even though the new active master
+key covers it. The function now returns an active master key first for an admin
+account. Check which row governs a device (read-only, from the Supabase SQL
+editor):
+
+```sql
+select * from public.license_status('RXBN-XXXX-XXXX');
+```
+
+A fixed project returns `MASTER (any device)` with `revoked_at` null for an
+admin caller. If it returns a revoked row, the migration
+`20261128190000_license_master_and_delete.sql` has not been applied.
 
 If a key was issued through the app but the row is missing from *License keys*,
 the build predates `claim_license`: upgrade the website (and the APK) rather

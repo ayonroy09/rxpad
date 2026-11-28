@@ -1,5 +1,5 @@
 import { toEmail } from "@/lib/credentials";
-import { formatDevice } from "@/lib/license";
+import { MASTER_LABEL, formatDevice, pickLicenseRow, type LicenseRow } from "@/lib/license";
 import type { DoctorProfile } from "@/lib/rx-types";
 import { getKv, setKv } from "./db";
 import { onlineBaseUrl } from "./online-url";
@@ -37,7 +37,7 @@ export function onlineSiteUrl(): string {
 
 /** Shown when the server says this device's key was taken away by an admin. */
 export const LICENSE_REVOKED_MESSAGE =
-  "This device's license was revoked by the administrator. Ask them to restore it, then sign in again.";
+  "This phone's license was revoked. Sign in with the owner account (an active master key licenses every device) or paste a new key, then try again.";
 
 export type LicenseState = {
   device: string;
@@ -371,7 +371,9 @@ export async function pullOwnerData(
   if (!session) throw new Error("Not signed in");
 
   // Ask the server first: a revoked device must not reuse the key it already
-  // holds, even though the key itself still verifies offline.
+  // holds, even though the key itself still verifies offline. The server reads
+  // an admin's active master key, so the owner is never locked out by an old
+  // device row that was revoked before the master key was issued.
   const state = await licenseStatus(device);
   if (state?.status === "revoked") {
     await deactivate();
@@ -380,17 +382,15 @@ export async function pullOwnerData(
 
   // issueLicense stores device_code as the formatted label (RXBN-XXXX-XXXX) and
   // a master key as "MASTER (any device)". Older rows kept the raw hex, so
-  // match all three.
-  const labels = [formatDevice(device), "MASTER (any device)", device].map((l) =>
-    encodeURIComponent(l),
-  );
-  const rows = await restGet<{ license_key: string; plan: string }>(
+  // match all three. Only unrevoked, unexpired rows may license the app:
+  // reactivating with a revoked key is what kept a new master key unusable.
+  const labels = [formatDevice(device), MASTER_LABEL, device].map((l) => encodeURIComponent(l));
+  const rows = await restGet<LicenseRow>(
     session,
     "licenses",
-    `select=license_key,plan&order=issued_at.desc&or=(${labels.map((l) => `device_code.eq.${l}`).join(",")})`,
+    `select=device_code,license_key,plan,expires_on,revoked_at,issued_at&order=issued_at.desc&or=(${labels.map((l) => `device_code.eq.${l}`).join(",")})`,
   );
-  let key: { license_key: string; plan: string } | undefined =
-    rows.find((r) => r.plan === "admin") ?? rows[0];
+  let key = pickLicenseRow(rows, device);
   if (!key?.license_key) {
     // No key on the server for this device yet: sign-in is the authorization,
     // so the website issues one now instead of leaving the app unlicensed.

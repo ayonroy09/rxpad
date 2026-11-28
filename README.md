@@ -93,6 +93,27 @@ Every release must be signed with the same key (SHA-256
 
 Installation and signing: [docs/APK.md](docs/APK.md).
 
+## Download the Windows app
+
+Windows builds live in their own `windows-` releases, each with two files: an
+installer for this PC (`RxPad-Setup-<version>.exe`, installs per user, no admin
+rights needed) and a portable folder (`RxPad-Portable-<version>.zip`, unpack and
+run, no install). Only a Windows runner produces them — the `windows-build`
+workflow.
+
+| Release | Published | Installer | Portable | What changed |
+| --- | --- | --- | --- | --- |
+| [windows-v3.0.3](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3) | 2026-11-28 | `RxPad-Setup-3.0.3.exe` (287.4 MiB) | `RxPad-Portable-3.0.3.zip` (3.3 MiB) | File › New prescription and Print… now reach the app (menu ids shared with `offline/menu-actions.ts`), the site address and key are baked in at build time so online sign-in does not wait on a settings fetch, and a manual run publishes the release itself |
+| [windows-v3.0.2](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.2) | 2026-11-28 | `RxPad-Setup-3.0.2.exe` (287.4 MiB) | `RxPad-Portable-3.0.2.zip` (3.3 MiB) | Clinic logo and watermark load from the website; the shell's content policy no longer blocks remote images |
+| [windows-v3.0.1](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.1) | 2026-11-28 | `RxPad-Setup-3.0.1.exe` (287.2 MiB) | `RxPad-Portable-3.0.1.zip` (3.1 MiB) | Clinic admin inside the app with a real Back button, native Windows menu bar, native save dialog, real A4 PDF through WebView2 |
+| [windows-v2.14](https://github.com/ayonroy09/rxpad/releases/tag/windows-v2.14) | 2026-11-28 | `RxPad-Setup-2.14.0.exe` (287.1 MiB) | `RxPad-Portable-2.14.0.zip` (3 MiB) | First Windows build: Tauri shell, one `RxNative` bridge, owner-site address baked in at build time |
+
+The installer carries the offline WebView2 runtime (about 287 MiB); the portable
+zip is small because it uses the WebView2 already on the PC. Every build is
+versioned together with the Android app, and each `windows-v*` release is
+published by the workflow — no manual upload. Build notes and bridge details:
+[docs/WINDOWS.md](docs/WINDOWS.md).
+
 ## Requirements
 
 - [Bun](https://bun.sh) 1.4+

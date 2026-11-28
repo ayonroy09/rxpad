@@ -150,7 +150,8 @@ Applied this way: `20261127120000_device_sync.sql` and
 | Object | What it does |
 | --- | --- |
 | `licenses.revoked_at`, `revoked_by`, `revoke_reason` | a key can be taken away; active keys per device are unique-ish by index |
-| `license_status(_device)` | `active` / `revoked` / `expired` / `none` for a device, never the key; any signed-in caller |
+| `license_status(_device)` | the row that governs a device (`active` / `revoked` / `expired` / `none`, never the key); for an admin an active master key wins over a revoked device row; any signed-in caller |
+| `admin_delete_license(id)` | removes a license row for good; admin only (revoke stays reversible) |
 | `claim_license(device, key, plan, note)` | records a key the app asked for and returns the existing active one, so self-service keys are revocable |
 | `admin_license_directory()` | licenses joined with the issuing account's email, admin only |
 | `admin_user_directory()` | one row per login with `active`, `last_sign_in_at`, `is_self` |
@@ -161,6 +162,9 @@ Applied this way: `20261127120000_device_sync.sql` and
 
 `licenses` also gained an admin **UPDATE** policy so the Licenses page can
 revoke and restore. Before this migration a license could only be created.
+Deleting goes through `admin_delete_license(id)` (security definer, admin only)
+rather than a DELETE policy, so both the website and the in-app admin use one
+path (`20261128190000_license_master_and_delete.sql`).
 
 Anonymous inserts into `password_reset_requests` stay allowed by design: the
 app's “Forgot your password?” sends a request while locked out.

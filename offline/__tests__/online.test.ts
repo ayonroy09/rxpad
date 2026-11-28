@@ -113,8 +113,9 @@ describe("requestPasswordReset", () => {
 });
 
 test("the revoked message tells the doctor what to do", () => {
-  expect(LICENSE_REVOKED_MESSAGE).toMatch(/revoked by the administrator/);
-  expect(LICENSE_REVOKED_MESSAGE).toMatch(/restore/);
+  expect(LICENSE_REVOKED_MESSAGE).toMatch(/license was revoked/);
+  expect(LICENSE_REVOKED_MESSAGE).toMatch(/Sign in with the owner account/);
+  expect(LICENSE_REVOKED_MESSAGE).toMatch(/paste a new key/);
 });
 
 describe("the owner site address", () => {

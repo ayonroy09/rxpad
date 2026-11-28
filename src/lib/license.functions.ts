@@ -127,3 +127,19 @@ export const restoreLicense = createServerFn({ method: "POST" })
     if (!(rows ?? []).length) throw new Error("License not found.");
     return { restored: true };
   });
+
+/**
+ * Remove a key for good. Revoke switches a key off and can be undone with
+ * Restore; delete cannot. The device simply licenses itself again on its next
+ * sign-in (unless it was revoked, which still locks it).
+ */
+export const deleteLicense = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => d)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const sb = context.supabase as SupabaseClient<any>;
+    const { error } = await sb.rpc("admin_delete_license", { _id: data.id });
+    if (error) throw new Error(error.message);
+    return { deleted: true };
+  });

@@ -174,7 +174,7 @@ Row counts via the admin REST path (see §6 to reproduce):
 | `patients` | 0 | 2026-11-28 |
 | `doctor_profiles` | 1 | 2026-11-28 |
 | `doctor_profile_templates` | 1 (the Niramoy Clinic template) | 2026-11-28 |
-| `licenses` | 5 (test row `RXBN-0000-0000`, admin plan); rows can now be revoked/restored | 2026-11-28 |
+| `licenses` | 7 (2 active: master admin + `RXBN-09B5-A103` clinic; 5 revoked); revoke is reversible, delete is not | 2026-11-28 |
 
 ---
 
@@ -315,7 +315,7 @@ TanStack Start (React 19) deployed as a Cloudflare Worker. Sign-in takes a
 | `/new` | the pad: patient, medicines with autocomplete, advice, printing |
 | `/p/<id>` | one saved prescription: view, print, PDF |
 | `/admin` | **Data Centre**: counts + importers for medicines, facilities, doctors |
-| `/licenses` | **License keys**: issue, revoke and restore offline activation keys |
+| `/licenses` | **License keys**: issue, revoke, restore and delete offline activation keys |
 | `/credentials` | **Logins**: create/reset/disable logins, change role, sign out, reset inbox |
 | `/account` | **My account**: change your own password, sign out of every device |
 | `/settings` | doctor profile, degrees, chamber details, Bangla fields, profile templates |
@@ -556,10 +556,17 @@ Ed25519-signed data packs:
   reset ends the target's other sessions.
 - `/account` lets any signed-in person change their own password (proving the
   current one) and sign out everywhere.
-- Revoking a phone is on `/licenses`: `licenses.revoked_at` + `revoke_reason`,
-  written through an admin UPDATE policy; the app reads
-  `license_status(_device)` on start and on pull and clears its key when the
-  answer is `revoked`.
+- Revoking a phone is on `/licenses` (and Admin › Licenses inside the app):
+  `licenses.revoked_at` + `revoke_reason`, written through an admin UPDATE
+  policy; **Restore** clears them. **Delete** calls `admin_delete_license(id)`
+  and removes the row for good. The app reads `license_status(_device)` on start
+  and on pull and clears its key when the answer is `revoked`.
+- `license_status` answers with the row that *governs* the caller. For an admin
+  an active master key (`MASTER (any device)`) wins over a revoked device row,
+  so revoking every old key and then issuing a master key cannot lock the owner
+  out — in either order. Doctors only ever get their own row, so revoking a
+  clinic phone still locks it (`20261128190000_license_master_and_delete.sql`,
+  proven on the live database 2026-11-28).
 
 ### 10.9 Profile templates (clinic branding)
 

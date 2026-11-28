@@ -3,8 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { KeyRound, Copy, Ban, RotateCcw } from "lucide-react";
+import { KeyRound, Copy, Ban, RotateCcw, Trash2 } from "lucide-react";
 import {
+  deleteLicense,
   getLicenseOverview,
   issueLicense,
   restoreLicense,
@@ -40,6 +41,7 @@ function LicensesPage() {
   const issueFn = useServerFn(issueLicense);
   const revokeFn = useServerFn(revokeLicense);
   const restoreFn = useServerFn(restoreLicense);
+  const deleteFn = useServerFn(deleteLicense);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["licenses"], queryFn: () => overviewFn(), retry: false });
   const [device, setDevice] = useState("");
@@ -50,6 +52,7 @@ function LicensesPage() {
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [revoking, setRevoking] = useState<LicenseRow | null>(null);
+  const [deleting, setDeleting] = useState<LicenseRow | null>(null);
   const [reason, setReason] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
 
@@ -103,6 +106,20 @@ function LicensesPage() {
       qc.invalidateQueries({ queryKey: ["licenses"] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not restore");
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const remove = async (row: LicenseRow) => {
+    setActionBusy(true);
+    try {
+      await deleteFn({ data: { id: row.id } });
+      toast.success(`${row.device_code} deleted for good`);
+      setDeleting(null);
+      qc.invalidateQueries({ queryKey: ["licenses"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not delete");
     } finally {
       setActionBusy(false);
     }
@@ -222,6 +239,12 @@ function LicensesPage() {
             {q.data?.active ?? 0} active · {q.data?.revoked ?? 0} revoked
           </span>
         </div>
+        <p className="border-b px-4 py-2 text-xs text-muted-foreground">
+          <strong className="font-medium text-foreground">Revoke</strong> switches a key off and can
+          be undone. <strong className="font-medium text-foreground">Delete</strong> removes it for
+          good. An active <span className="font-mono">*</span> key licenses every device, so revoking
+          one phone's old key never locks you out of your own.
+        </p>
         <div className="divide-y text-sm">
           {licenses.map((l) => (
             <div key={l.id} className="grid gap-2 px-4 py-3 sm:grid-cols-[1fr_auto]">
@@ -262,6 +285,7 @@ function LicensesPage() {
                   <button
                     onClick={() => {
                       setRevoking(l);
+                      setDeleting(null);
                       setReason("");
                     }}
                     className="inline-flex items-center gap-1 text-destructive"
@@ -269,7 +293,40 @@ function LicensesPage() {
                     <Ban className="h-4 w-4" /> Revoke
                   </button>
                 )}
+                <button
+                  onClick={() => {
+                    setDeleting(l);
+                    setRevoking(null);
+                  }}
+                  className="inline-flex items-center gap-1 text-muted-foreground hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" /> Delete
+                </button>
               </div>
+              {deleting?.id === l.id ? (
+                <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 sm:col-span-2">
+                  <p className="text-sm">
+                    Delete <span className="font-mono">{l.device_code}</span> for good? This cannot
+                    be undone. A phone that still holds the key re-licenses itself on its next
+                    sign-in.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      onClick={() => remove(l)}
+                      disabled={actionBusy}
+                      className="rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-destructive-foreground disabled:opacity-50"
+                    >
+                      {actionBusy ? "Deleting…" : "Delete permanently"}
+                    </button>
+                    <button
+                      onClick={() => setDeleting(null)}
+                      className="rounded-md border px-3 py-1.5 text-sm"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               {revoking?.id === l.id ? (
                 <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 sm:col-span-2">
                   <p className="text-sm">

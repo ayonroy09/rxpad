@@ -1,6 +1,6 @@
 [package]
 name = "rxpad-desktop"
-version = "3.0.3"
+version = "3.0.4"
 description = "Rx Pad — offline prescription pad for Windows"
 authors = ["Rx Pad"]
 edition = "2021"
