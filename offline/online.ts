@@ -10,10 +10,10 @@ import { deactivate } from "./licensing";
 type EnvRecord = Record<string, string | undefined>;
 const env = ((import.meta as { env?: EnvRecord }).env ?? {}) as EnvRecord;
 const testEnv = globalThis as unknown as { __rxpadTestEnv?: EnvRecord };
-const SUPABASE_URL = String(
+let SUPABASE_URL = String(
   testEnv.__rxpadTestEnv?.VITE_SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? "",
 ).replace(/\/$/, "");
-const SUPABASE_KEY = String(
+let SUPABASE_KEY = String(
   testEnv.__rxpadTestEnv?.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
 );
 // The owner's website. Pull asks it to issue this device's license key when the
@@ -38,6 +38,46 @@ export type LicenseState = {
 };
 
 export const onlineConfigured = () => Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+const KV_CONFIG = "online-config";
+let configChecked = false;
+
+/**
+ * Public Supabase settings, refreshed from the website once per launch.
+ *
+ * The build bakes a copy, but the publishable key can be rotated on the server
+ * at any time. When the phone can reach the website it uses the current values
+ * (cached for the next offline launch), so an installed app keeps working
+ * through a rotation without anyone rebuilding the APK.
+ */
+async function ensureOnlineConfig(): Promise<void> {
+  if (configChecked) return;
+  configChecked = true;
+  try {
+    const cached = await getKv<{ url?: string; key?: string }>(KV_CONFIG);
+    if (cached?.key) {
+      SUPABASE_URL = String(cached.url || SUPABASE_URL).replace(/\/$/, "");
+      SUPABASE_KEY = String(cached.key);
+    }
+  } catch {
+    /* no cache yet */
+  }
+  if (!ONLINE_URL) return;
+  try {
+    const res = await fetch(`${ONLINE_URL}/api/config`, {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { url?: string; key?: string };
+    if (!data.key) return;
+    SUPABASE_URL = String(data.url || SUPABASE_URL).replace(/\/$/, "");
+    SUPABASE_KEY = String(data.key);
+    await setKv(KV_CONFIG, { url: SUPABASE_URL, key: SUPABASE_KEY });
+  } catch {
+    /* offline: keep the baked or cached values */
+  }
+}
+
 
 export type OwnerSession = {
   access_token: string;
@@ -82,6 +122,7 @@ async function authPost(body: Record<string, unknown>): Promise<Response> {
 }
 
 export async function ownerSignIn(username: string, password: string): Promise<OwnerSession> {
+  await ensureOnlineConfig();
   if (!onlineConfigured()) throw new Error("Online sign-in is not configured in this build");
   const email = toEmail(username);
   if (!email) throw new Error("Type your username first");
@@ -257,6 +298,7 @@ export async function pullOwnerData(
   device: string,
   activate: (device: string, key: string) => Promise<unknown>,
 ): Promise<PullResult> {
+  await ensureOnlineConfig();
   const session = await ensureFreshSession();
   if (!session) throw new Error("Not signed in");
 

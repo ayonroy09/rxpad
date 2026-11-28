@@ -18,6 +18,7 @@ import { Route as AuthenticatedCredentialsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedLicensesRouteImport } from './routes/_authenticated/licenses'
 import { Route as AuthenticatedNewRouteImport } from './routes/_authenticated/new'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as ApiConfigRouteImport } from './routes/api/config'
 import { Route as ApiLicenseRouteImport } from './routes/api/license'
 import { Route as AuthenticatedPIdRouteImport } from './routes/_authenticated/p.$id'
 
@@ -66,6 +67,11 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiConfigRoute = ApiConfigRouteImport.update({
+  id: '/api/config',
+  path: '/api/config',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLicenseRoute = ApiLicenseRouteImport.update({
   id: '/api/license',
   path: '/api/license',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/licenses': typeof AuthenticatedLicensesRoute
   '/new': typeof AuthenticatedNewRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/config': typeof ApiConfigRoute
   '/api/license': typeof ApiLicenseRoute
   '/p/$id': typeof AuthenticatedPIdRoute
 }
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/licenses': typeof AuthenticatedLicensesRoute
   '/new': typeof AuthenticatedNewRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/config': typeof ApiConfigRoute
   '/api/license': typeof ApiLicenseRoute
   '/': typeof AuthenticatedIndexRoute
   '/p/$id': typeof AuthenticatedPIdRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/_authenticated/licenses': typeof AuthenticatedLicensesRoute
   '/_authenticated/new': typeof AuthenticatedNewRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/api/config': typeof ApiConfigRoute
   '/api/license': typeof ApiLicenseRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/p/$id': typeof AuthenticatedPIdRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/licenses'
     | '/new'
     | '/settings'
+    | '/api/config'
     | '/api/license'
     | '/p/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/licenses'
     | '/new'
     | '/settings'
+    | '/api/config'
     | '/api/license'
     | '/'
     | '/p/$id'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/_authenticated/licenses'
     | '/_authenticated/new'
     | '/_authenticated/settings'
+    | '/api/config'
     | '/api/license'
     | '/_authenticated/'
     | '/_authenticated/p/$id'
@@ -158,6 +170,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiConfigRoute: typeof ApiConfigRoute
   ApiLicenseRoute: typeof ApiLicenseRoute
 }
 
@@ -226,6 +239,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/config': {
+      id: '/api/config'
+      path: '/api/config'
+      fullPath: '/api/config'
+      preLoaderRoute: typeof ApiConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/license': {
       id: '/api/license'
       path: '/api/license'
@@ -271,6 +291,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiConfigRoute: ApiConfigRoute,
   ApiLicenseRoute: ApiLicenseRoute,
 }
 export const routeTree = rootRouteImport

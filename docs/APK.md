@@ -7,17 +7,17 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `2.13`, versionCode `19` |
-| File | `releases/rxpad-v2.13-release.apk` |
-| SHA-256 | `ff658dcb4005303d66d00cda8a6ec0e64dfc725408063118ec7c36f0a2a4c00e` |
+| Version | versionName `2.14`, versionCode `20` |
+| File | `releases/rxpad-v2.14-release.apk` |
+| SHA-256 | `40a6282f369a9099cfddf675c68b9bb0bbd6788782b81e417424f565570651fc` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v2.13> (sign in to GitHub — the
-repository is private), download `rxpad-v2.13-release.apk`, and open it. Allow
+<https://github.com/ayonroy09/rxpad/releases/tag/v2.14> (sign in to GitHub — the
+repository is private), download `rxpad-v2.14-release.apk`, and open it. Allow
 "install unknown apps" for the browser when Android asks.
 
 What changed in 2.13 (versionCode 19): opening **Forgot your password?** now

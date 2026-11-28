@@ -41,6 +41,41 @@ In order of likelihood:
 Anon reads of these tables correctly return an empty range (`*/0`) because RLS
 filters them; a count of 0 without being signed in is not a bug.
 
+## "Invalid API key" on sign-in (website or app)
+
+The Supabase **publishable key was rotated** (Supabase dashboard › Settings › API
+Keys). Nothing is wrong with the account, the database or the password: every
+request is rejected with `{"message":"Invalid API key"}` before the credentials
+are looked at.
+
+The permanent design: the Worker is the only place that needs to know the key.
+
+- `GET /api/config` (`src/routes/api/config.ts`) returns `{ url, key }` from the
+  Worker's environment — `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` are read
+  first, the build-time values are the fallback (`src/lib/server-env.ts`).
+- The app (`offline/online.ts` › `ensureOnlineConfig`) fetches that endpoint once
+  per launch, caches it, and falls back to the baked copy when offline. An
+  installed APK therefore keeps working through a rotation with no rebuild.
+
+To rotate the key, one command, no code change and no new APK:
+
+```bash
+# 1. copy the new publishable key from Supabase › Settings › API Keys
+cd .output/server        # after `bun run build` if .output is missing
+CLOUDFLARE_ACCOUNT_ID=ad3734549b3ea0f01c3bc2edd11dc22f \
+  npx wrangler secret put SUPABASE_PUBLISHABLE_KEY   # paste the key
+# 2. same for SUPABASE_URL if the project changed
+# 3. prove it
+curl -s https://ayonroy09-rxpad.royayon01.workers.dev/api/config
+```
+
+Check what the live site is actually serving (the usual cause of "it still
+fails"): `curl -s https://ayonroy09-rxpad.royayon01.workers.dev/api/config` and
+compare `key` with the dashboard. If the endpoint is missing, the deployed build
+predates this fix — rebuild and redeploy the Worker (`docs/DEPLOY-CLOUDFLARE.md`).
+
+A browser tab that was already open keeps the old key until it is reloaded.
+
 ## The APK will not install over the old one
 
 Android refuses an update when the new APK has a lower `versionCode` or a
