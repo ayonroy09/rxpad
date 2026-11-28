@@ -199,6 +199,7 @@ export function AdminPage({
                 type="button"
                 onClick={() => setTab(id)}
                 aria-current={tab === id ? "page" : undefined}
+                aria-label={label}
                 className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   tab === id
                     ? "border-primary font-medium text-foreground"
