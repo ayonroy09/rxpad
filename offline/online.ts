@@ -24,6 +24,9 @@ const ONLINE_URL = onlineBaseUrl(
 );
 const KV_SESSION = "owner-session";
 
+/** The clinic website's address (no trailing slash), for the in-app admin panel. */
+export const onlineSiteUrl = ONLINE_URL;
+
 /** Shown when the server says this device's key was taken away by an admin. */
 export const LICENSE_REVOKED_MESSAGE =
   "This device's license was revoked by the administrator. Ask them to restore it, then sign in again.";

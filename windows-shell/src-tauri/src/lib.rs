@@ -18,7 +18,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_dialog::DialogExt;
+
+mod menu;
+mod print;
 
 const APP_DIR: &str = "RxPad";
 
@@ -206,6 +210,66 @@ fn save_pdf(name: String, base64: String, mode: String) -> Result<String, String
     Ok(format!("{}\\{}", paths.docs_label, file_name))
 }
 
+/// Writes the prescription on screen to a real A4 PDF using WebView2's own layout
+/// engine: selectable text, embedded Bangla font, no screenshot.
+#[tauri::command]
+async fn print_pdf(app: AppHandle, name: String, mode: String) -> Result<String, String> {
+    let paths = Paths::resolve();
+    paths.ensure_docs()?;
+    let file_name = safe_file_name(&name);
+    let file = paths.docs.join(&file_name);
+    print::pdf(&app, &file)?;
+    let _ = mode;
+    let _ = opener::open(&file);
+    Ok(format!("{}\\{}", paths.docs_label, file_name))
+}
+
+/// "Save PDF as…" — Windows' own file dialog, then the same vector PDF.
+#[tauri::command]
+async fn save_pdf_as(app: AppHandle, name: String) -> Result<String, String> {
+    let file_name = safe_file_name(&name);
+    let picked = app
+        .dialog()
+        .file()
+        .set_file_name(&file_name)
+        .add_filter("PDF", &["pdf"])
+        .blocking_save_file();
+    let Some(choice) = picked else {
+        return Err("Save cancelled.".to_string());
+    };
+    let path = choice.into_path().map_err(|e| e.to_string())?;
+    print::pdf(&app, &path)?;
+    let _ = opener::open(&path);
+    Ok(path.display().to_string())
+}
+
+/// Print… — opens Windows' print dialog for the page (not a browser preview).
+#[tauri::command]
+async fn print_dialog(app: AppHandle) -> Result<(), String> {
+    print::dialog(&app)
+}
+
+#[tauri::command]
+fn set_window_title(app: AppHandle, title: String) -> Result<(), String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or("The Rx Pad window is closed.")?;
+    window.set_title(&title).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn open_data_folder(app: AppHandle) -> Result<(), String> {
+    let paths = Paths::resolve();
+    fs::create_dir_all(&paths.data).map_err(|e| e.to_string())?;
+    let _ = app; // keeping the handle in the command signature documents the window scope
+    opener::open(&paths.data).map_err(|e| format!("Could not open the folder: {e}"))
+}
+
+#[tauri::command]
+fn app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
 /// Opens the owner website in a second in-app window (never the external browser).
 #[tauri::command]
 async fn show_site(app: AppHandle, url: String) -> Result<(), String> {
@@ -226,12 +290,20 @@ async fn show_site(app: AppHandle, url: String) -> Result<(), String> {
         return Ok(());
     }
 
-    WebviewWindowBuilder::new(&app, "site", WebviewUrl::External(parsed))
+    let window = WebviewWindowBuilder::new(&app, "site", WebviewUrl::External(parsed))
         .title("Rx Pad — owner site")
         .inner_size(1180.0, 820.0)
         .min_inner_size(820.0, 600.0)
         .build()
         .map_err(|e| format!("Could not open the window: {e}"))?;
+    #[cfg(windows)]
+    {
+        // Back / Forward / Reload / Close live in this window's menu bar: without a
+        // menu a second window has no way out except the title-bar X.
+        if let Ok(site) = menu::site_menu(&app) {
+            let _ = window.set_menu(site);
+        }
+    }
     Ok(())
 }
 
@@ -261,6 +333,36 @@ pub fn run() {
     }
 
     builder
+        .plugin(tauri_plugin_dialog::init())
+        .on_menu_event(|app, event| {
+            let id = event.id().as_ref().to_string();
+            if id.starts_with("site-") {
+                #[cfg(windows)]
+                menu::handle_site_menu(app, &id);
+                return;
+            }
+            match id.as_str() {
+                "about" => {
+                    app.dialog()
+                        .message(format!(
+                            "Rx Pad {}\nOffline prescriptions for Windows.\n\nData: {}",
+                            env!("CARGO_PKG_VERSION"),
+                            Paths::resolve().data.display()
+                        ))
+                        .title("About Rx Pad")
+                        .show(|_| {});
+                }
+                "data-folder" => {
+                    let paths = Paths::resolve();
+                    let _ = fs::create_dir_all(&paths.data);
+                    let _ = opener::open(&paths.data);
+                }
+                action => {
+                    // Everything else belongs to the page, which knows what is open.
+                    let _ = app.emit("rx-menu", action.to_string());
+                }
+            }
+        })
         .setup(|app| {
             let paths = Paths::resolve();
             let seed = paths.seed();
@@ -280,6 +382,7 @@ pub fn run() {
             .title("Rx Pad")
             .inner_size(1180.0, 840.0)
             .min_inner_size(880.0, 620.0)
+            .menu(menu::main_menu(app.handle())?)
             .center()
             // Pinned before the webview exists: IndexedDB and localStorage live here.
             .data_directory(paths.webview.clone())
@@ -292,6 +395,12 @@ pub fn run() {
             device_seed,
             save_text,
             save_pdf,
+            print_pdf,
+            save_pdf_as,
+            print_dialog,
+            set_window_title,
+            open_data_folder,
+            app_version,
             show_site,
             open_url
         ])

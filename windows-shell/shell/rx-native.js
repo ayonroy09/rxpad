@@ -1,87 +1,136 @@
 /* Rx Pad Windows bridge — injected before the app's module scripts.
  *
  * Defines `window.RxNative`, the same surface the Android shell exposes
- * (android-shell/android/app/src/main/java/com/rxpad/offline/MainActivity.java).
- * Outside the Tauri shell this file does nothing, so the same bundle keeps its
- * browser behaviour.
+ * (android-shell/android/app/src/main/java/com/rxpad/offline/MainActivity.java),
+ * plus the parts that only make sense on a desktop: the menu bar, native print
+ * and PDF through WebView2, and Windows' own file dialogs.
  */
 (function () {
   var tauri = window.__TAURI__;
-  if (!tauri || !tauri.core || typeof tauri.core.invoke !== "function") return;
-
+  if (!tauri || !tauri.core) return;
   var invoke = tauri.core.invoke;
-  var docsLabel = window.__RX_DOCS_LABEL || "Documents\\RxPad";
 
-  function reportPdfSaved(reqId, ok, result) {
-    try {
-      if (typeof window.__rxOnPdfSaved === "function") {
-        window.__rxOnPdfSaved(reqId, ok, result);
-      }
-    } catch (e) {
-      /* the app moved on without us */
-    }
+  function appVersionText() {
+    return window.__RX_DOCS_LABEL ? "Documents\\" + window.__RX_DOCS_LABEL : "Documents";
+  }
+
+  /* The app draws the prescription in `.rx-print-portal`; the print rules only
+   * take effect while this class is on <body>, and they affect paper only. */
+  function withPrintLayout(work) {
+    document.body.classList.add("printing-rx");
+    return Promise.resolve()
+      .then(work)
+      .finally(function () {
+        // Give the print engine a moment to snapshot the page, then put the app back.
+        setTimeout(function () {
+          document.body.classList.remove("printing-rx");
+        }, 1500);
+      });
   }
 
   window.RxNative = {
-    // Synchronous on Android; the seed is injected by Rust before page load.
+    platform: "windows",
+    nativePrint: true,
+
     deviceSeed: function () {
-      return window.__RX_DEVICE_SEED || "";
+      return String(window.__RX_DEVICE_SEED || "");
     },
 
-    // Backups: written by Rust; the resolved path is what the toast shows, and a failed
-    // write rejects so the app can report it instead of a path that does not exist.
-    saveFileAsync: function (name, text) {
-      return invoke("save_text", { name: name, contents: text }).then(function (where) {
-        return String(where || docsLabel + "\\" + name);
-      });
-    },
-
-    // Print the app's own print-only layout: same document and origin, so the
-    // Bangla webfont and every stylesheet resolve exactly as they do on screen.
-    printHtml: function (_html, _name) {
-      document.body.classList.add("printing-rx");
-      var done = function () {
-        document.body.classList.remove("printing-rx");
-        window.removeEventListener("afterprint", done);
-      };
-      window.addEventListener("afterprint", done);
-      setTimeout(function () {
-        window.__rxPrintStarted = true;
-        try {
-          if (typeof window.__rxOnPrintEvent === "function") {
-            window.__rxOnPrintEvent(true, "Print dialog opened");
-          }
-          window.print();
-        } catch (e) {
-          window.__rxPrintFailed = String(e);
-          if (typeof window.__rxOnPrintEvent === "function") {
-            window.__rxOnPrintEvent(false, String(e));
-          }
-        }
-        setTimeout(done, 60000);
-      }, 80);
-    },
-
-    // Prescription PDFs: html2canvas -> jsPDF in the page, then Rust writes and opens it.
+    /* Windows has no share sheet: the file is written and opened. */
     savePdfBase64Async: function (reqId, name, base64, mode) {
-      invoke("save_pdf", { name: name, base64: base64, mode: mode })
-        .then(function (where) {
-          reportPdfSaved(reqId, true, String(where || docsLabel + "\\" + name));
+      return invoke("save_pdf", { name: name, base64: base64, mode: mode || "open" })
+        .then(function (saved) {
+          return String(saved);
         })
         .catch(function (error) {
-          reportPdfSaved(reqId, false, String(error && error.message ? error.message : error));
+          window.__rxPrintFailed = String(error);
+          throw error;
         });
     },
 
-    // The owner's admin site, in a second in-app window.
+    /* A real A4 PDF from the page itself — WebView2 lays out the paper, so the
+     * text stays selectable and Bangla keeps its shaping. */
+    savePdfNative: function (name) {
+      return withPrintLayout(function () {
+        return invoke("print_pdf", { name: name, mode: "open" });
+      }).then(function (saved) {
+        return String(saved);
+      });
+    },
+
+    /* "Save PDF as…" — Windows' own Save dialog first. */
+    savePdfAsNative: function (name) {
+      return withPrintLayout(function () {
+        return invoke("save_pdf_as", { name: name });
+      }).then(function (saved) {
+        return String(saved);
+      });
+    },
+
+    /* Print… — Windows' print dialog, not a browser preview. */
+    printHtml: function (html, name) {
+      var _ = html, __ = name;
+      return withPrintLayout(function () {
+        return invoke("print_dialog");
+      })
+        .then(function () {
+          return true;
+        })
+        .catch(function (error) {
+          window.__rxPrintFailed = String(error);
+          return false;
+        });
+    },
+
+    saveFileAsync: function (name, text) {
+      return invoke("save_text", { name: name, contents: text }).then(function (saved) {
+        return String(saved);
+      });
+    },
+
+    saveFile: function (name, text) {
+      return invoke("save_text", { name: name, contents: text });
+    },
+
     showSite: function (url) {
       invoke("show_site", { url: url }).catch(function (error) {
-        console.error("Rx Pad: could not open the owner site", error);
+        window.__rxSiteFailed = String(error);
       });
     },
 
     openExternal: function (url) {
-      invoke("open_url", { url: url }).catch(function () {});
+      invoke("open_url", { url: url });
+    },
+
+    setTitle: function (title) {
+      invoke("set_window_title", { title: String(title) });
+    },
+
+    appVersion: function () {
+      return invoke("app_version");
+    },
+
+    dataLabel: function () {
+      return appVersionText();
+    },
+
+    openDataFolder: function () {
+      invoke("open_data_folder");
     },
   };
+
+  /* The menu bar lives in Rust; each item arrives here as an action name the app
+   * handles the same way it handles a button. */
+  if (tauri.event && tauri.event.listen) {
+    tauri.event.listen("rx-menu", function (event) {
+      if (typeof window.__rxOnMenu === "function") window.__rxOnMenu(String(event.payload));
+    });
+  }
+
+  /* A native program does not offer the browser's right-click menu. */
+  document.addEventListener("contextmenu", function (event) {
+    if (!event.target || !event.target.closest || !event.target.closest("input, textarea")) {
+      event.preventDefault();
+    }
+  });
 })();

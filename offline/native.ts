@@ -2,11 +2,16 @@ import { printInAndroidApp } from "@/lib/rx-pdf";
 import { onlineBaseUrl, onlineSignInUrl } from "./online-url";
 // Bridges to the small native helpers in the Android shell (android-shell/ MainActivity).
 type AndroidBridge = {
-  printHtml?: (html: string, name: string) => void;
+  printHtml?: (html: string, name: string) => void | Promise<boolean>;
   saveFile?: (name: string, text: string) => string;
   saveFileAsync?: (name: string, text: string) => Promise<string>;
   deviceSeed?: () => string;
   openExternal?: (url: string) => void;
+  /** Desktop shells carry these; Android does not. */
+  nativePrint?: boolean;
+  setTitle?: (title: string) => void;
+  savePdfNative?: (name: string) => Promise<string>;
+  savePdfAsNative?: (name: string) => Promise<string>;
 };
 const bridge = (): AndroidBridge | undefined =>
   (window as unknown as { RxNative?: AndroidBridge }).RxNative;
@@ -47,8 +52,16 @@ export async function saveTextFile(name: string, text: string): Promise<string> 
   return `Downloads/${name}`;
 }
 
-export function hardwareSeed(): string {
+/** Desktop window title follows the clinic name; Android ignores it. */
+export function setWindowTitle(title: string): void {
   try {
+    bridge()?.setTitle?.(title);
+  } catch {
+    // A title that cannot be set is not worth interrupting the clinic for.
+  }
+}
+
+export function hardwareSeed(): string {  try {
     return bridge()?.deviceSeed?.() ?? "";
   } catch {
     return "";

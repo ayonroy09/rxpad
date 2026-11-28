@@ -127,3 +127,102 @@ describe("the owner site address", () => {
     expect(onlineSignInUrl("")).toBe("");
   });
 });
+
+const admin = await import("../admin-api");
+
+describe("clinic admin in the app", () => {
+  test("a doctor login is told apart from an admin before any admin call", async () => {
+    respond = () => Response.json(false);
+    expect(await admin.isClinicAdmin()).toBe(false);
+    expect(calls[0].url).toEndWith("/rest/v1/rpc/has_role");
+    expect(calls[0].body).toEqual({ _user_id: "user-1", _role: "admin" });
+
+    respond = () => Response.json(true);
+    expect(await admin.isClinicAdmin()).toBe(true);
+  });
+
+  test("revoking takes the key away only if it is still active", async () => {
+    respond = () => Response.json([{ id: "lic-1", revoked_at: "2026-11-28T10:00:00Z" }]);
+    await admin.revokeKey(
+      {
+        id: "lic-1",
+        device_code: "RXBN-1A2B-3C4D",
+        plan: "clinic",
+        expires_on: null,
+        note: null,
+        license_key: null,
+        issued_at: "2026-11-01T00:00:00Z",
+        revoked_at: null,
+        revoke_reason: null,
+        owner_email: null,
+      },
+      "subscription ended",
+    );
+    expect(calls[0].url).toEndWith("/rest/v1/licenses?id=eq.lic-1&revoked_at=is.null");
+    expect(calls[0].init?.method).toBe("PATCH");
+    expect(calls[0].body).toMatchObject({
+      revoked_by: "user-1",
+      revoke_reason: "subscription ended",
+    });
+  });
+
+  test("a revoke that changed nothing is reported, not shown as success", async () => {
+    respond = () => Response.json([]);
+    await expect(
+      admin.revokeKey(
+        {
+          id: "lic-1",
+          device_code: "RXBN-1A2B-3C4D",
+          plan: "clinic",
+          expires_on: null,
+          note: null,
+          license_key: null,
+          issued_at: "2026-11-01T00:00:00Z",
+          revoked_at: null,
+          revoke_reason: null,
+          owner_email: null,
+        },
+        "",
+      ),
+    ).rejects.toThrow(/already changed/);
+  });
+
+  test("issuing a key goes through the website that holds the signing seed", async () => {
+    respond = () =>
+      Response.json({
+        key: "RXBN-AAAA-BBBB-CCCC-DDDD",
+        device: "RXBN-1A2B-3C4D",
+        plan: "clinic",
+      });
+    const result = await admin.issueKey("rxbn 1a2b 3c4d", "clinic", "second chair");
+    expect(result.key).toBe("RXBN-AAAA-BBBB-CCCC-DDDD");
+    const post = calls.find((c) => c.url.endsWith("/api/license"));
+    expect(post).toBeDefined();
+    expect(post?.body).toMatchObject({ device: "RXBN-1A2B-3C4D", plan: "clinic" });
+    const headers = post?.init?.headers as Record<string, string>;
+    expect(headers.Authorization).toBe("Bearer access-token");
+  });
+
+  test("a malformed device code is rejected before the request leaves the phone", async () => {
+    await expect(admin.issueKey("nonsense", "clinic", "")).rejects.toThrow(/RXBN-1A2B-3C4D/);
+    expect(calls).toHaveLength(0);
+  });
+
+  test("answering a password request needs a fresh owner session", async () => {
+    await setKv("owner-session", null);
+    await expect(
+      admin.resolveRequest(
+        {
+          id: "req-1",
+          request_email: "abid@rx.local",
+          device_code: null,
+          message: null,
+          status: "pending",
+          created_at: "2026-11-28T09:00:00Z",
+        },
+        "done",
+      ),
+    ).rejects.toThrow(/clinic owner/);
+    expect(calls).toHaveLength(0);
+  });
+});

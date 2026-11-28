@@ -4,7 +4,11 @@
 import { buildPrintHtml } from "@/lib/print-rx";
 
 type NativeBridge = {
-  printHtml?: (html: string, name: string) => void;
+  printHtml?: (html: string, name: string) => void | Promise<boolean>;
+  /** Windows: WebView2 lays the PDF out itself; the app never screenshots the page. */
+  savePdfNative?: (name: string) => Promise<string>;
+  savePdfAsNative?: (name: string) => Promise<string>;
+  nativePrint?: boolean;
   savePdfBase64Async?: (reqId: string, name: string, base64: string, mode: string) => void;
   savePdfBase64?: (name: string, base64: string, mode: string) => string;
   saveFile?: (name: string, text: string) => string;
@@ -174,9 +178,17 @@ export async function savePrescriptionPdf(
   mode: "share" | "open" = "share",
 ): Promise<string> {
   const b = bridge();
+  const filename = safeName(name);
+  // Windows: no screenshot round-trip. WebView2 lays the page out for paper, so the
+  // file is real text in an A4 page. "open" asks where to save; "share" saves to
+  // Documents and opens the viewer.
+  if (b?.savePdfNative || b?.savePdfAsNative) {
+    if (mode === "open" && b.savePdfAsNative) return b.savePdfAsNative(filename);
+    const save = b.savePdfNative ?? b.savePdfAsNative;
+    return save!(filename);
+  }
   if (insideAndroidApp() && !b?.savePdfBase64 && !b?.savePdfBase64Async) throw new AppTooOldError();
   const blob = await makePrescriptionPdf();
-  const filename = safeName(name);
   if (b?.savePdfBase64Async || b?.savePdfBase64) {
     return saveNativePdf(b, filename, await blobToBase64(blob), mode);
   }
@@ -198,9 +210,21 @@ export async function savePrescriptionPdf(
 export async function printInAndroidApp(name: string): Promise<boolean> {
   if (!insideAndroidApp()) return false;
   const b = bridge();
+  if (!b?.printHtml) return false;
   const w = window as RxWindow;
   const html = buildPrintHtml(name);
-  if (b?.printHtml && html) {
+  // Windows: the system print dialog is opened by the shell; there is no
+  // "print started" event to wait for.
+  if (b.nativePrint) {
+    try {
+      const ok = await Promise.resolve(b.printHtml(html ?? "", name));
+      if (ok === false) return false;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (html) {
     const started = await new Promise<boolean>((resolve) => {
       const previous = w.__rxOnPrintEvent;
       let settled = false;

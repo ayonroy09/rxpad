@@ -20,6 +20,7 @@ import {
   LogIn,
   RefreshCw,
   CheckCircle2,
+  ShieldCheck,
 } from "lucide-react";
 import { AdvicePickerCore } from "@/components/AdvicePickerCore";
 import { PrescriptionPad } from "@/components/PrescriptionPad";
@@ -41,7 +42,14 @@ import {
   type OfflineMedicine,
 } from "./db";
 import { activate, checkStoredLicense, deactivate, deviceLabel, getDeviceHex } from "./licensing";
-import { ONLINE_SIGN_IN_URL, ONLINE_URL, openSite, printPage, saveTextFile } from "./native";
+import {
+  ONLINE_SIGN_IN_URL,
+  ONLINE_URL,
+  openSite,
+  printPage,
+  saveTextFile,
+  setWindowTitle,
+} from "./native";
 import {
   getOwnerSession,
   ownerSignIn,
@@ -55,6 +63,7 @@ import {
 } from "./online";
 import { describeSync, markPrescriptionDeleted, syncAll } from "./sync";
 import { savePrescriptionPdf } from "@/lib/rx-pdf";
+import { AdminPage } from "./AdminPage";
 import { clinicFieldsFromDirectory } from "@/lib/clinic-apply";
 import { encryptBackup, decryptBackup } from "@/lib/backup-crypto";
 import { importDirectoryPack, loadBundledDirectory } from "./db";
@@ -64,7 +73,8 @@ type View =
   | { name: "list" }
   | { name: "edit"; id?: string; from?: string }
   | { name: "view"; id: string }
-  | { name: "settings" };
+  | { name: "settings" }
+  | { name: "admin" };
 
 const input =
   "w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
@@ -111,6 +121,57 @@ export function App() {
       delete (window as unknown as { __rxBack?: () => boolean }).__rxBack;
     };
   }, [view, navigate]);
+
+  // The Windows menu bar reaches the same actions the buttons do, so a keyboard
+  // user never has to hunt for a control.
+  useEffect(() => {
+    const w = window as unknown as {
+      __rxOnMenu?: (action: string) => void;
+      __rxRxActions?: Record<string, () => void>;
+    };
+    w.__rxOnMenu = (action) => {
+      if (action === "reload") {
+        window.location.reload();
+        return;
+      }
+      if (action === "new" || action === "patients" || action === "settings" || action === "admin") {
+        navigate(
+          action === "new"
+            ? { name: "edit" }
+            : action === "settings"
+              ? { name: "settings" }
+              : action === "admin"
+                ? { name: "admin" }
+                : { name: "list" },
+        );
+        return;
+      }
+      const prescriptionAction = w.__rxRxActions?.[action];
+      if (prescriptionAction) prescriptionAction();
+      else toast.error("Open a prescription first.");
+    };
+    return () => {
+      delete w.__rxOnMenu;
+    };
+  }, [navigate]);
+
+  // The window carries the clinic's own name, like any installed program.
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const db = await import("./db");
+        const profile = await db.loadDoctor();
+        if (!alive) return;
+        setWindowTitle(profile?.clinic_name_en ? `Rx Pad — ${profile.clinic_name_en}` : "Rx Pad");
+      } catch {
+        setWindowTitle("Rx Pad");
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     loadBundledDirectory().catch(() => {});
@@ -168,13 +229,11 @@ export function App() {
             {license.plan === "admin" ? (
               <button
                 type="button"
-                aria-label="Online"
+                aria-label="Clinic admin"
                 className={btn}
-                onClick={() => {
-                  if (allowLeave()) openSite(ONLINE_SIGN_IN_URL);
-                }}
+                onClick={() => navigate({ name: "admin" })}
               >
-                <Globe className="h-4 w-4" /> <span className="hidden sm:inline">Online</span>
+                <ShieldCheck className="h-4 w-4" /> <span className="hidden sm:inline">Admin</span>
               </button>
             ) : null}
             <button
@@ -233,6 +292,14 @@ export function App() {
             onLogout={async () => {
               await deactivate();
               setLicense(null);
+            }}
+          />
+        ) : null}
+        {view.name === "admin" ? (
+          <AdminPage
+            onBack={() => navigate({ name: "list" })}
+            onOpenSite={() => {
+              if (allowLeave()) openSite(ONLINE_SIGN_IN_URL);
             }}
           />
         ) : null}
@@ -1016,6 +1083,47 @@ function RxView({ id, go }: { id: string; go: (v: View) => void }) {
   const [doctor, setDoctor] = useState<DoctorProfile | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const rxName = rx?.patient_name;
+  const savePdf = useCallback(
+    async (askWhere: boolean) => {
+      if (!rxName) return;
+      setPdfBusy(true);
+      try {
+        const where = await savePrescriptionPdf(`Rx-${rxName}`, askWhere ? "open" : "share");
+        if (where !== "Cancelled")
+          toast.success(askWhere ? `PDF saved: ${where}` : `PDF ready: ${where}`);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Could not make PDF");
+      } finally {
+        setPdfBusy(false);
+      }
+    },
+    [rxName],
+  );
+  const printNow = useCallback(async () => {
+    if (!rxName) return;
+    try {
+      await printPage(`Rx-${rxName}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not print");
+    }
+  }, [rxName]);
+  // The Windows menu bar (Ctrl+P, Ctrl+S, Ctrl+Shift+S) reaches the open prescription.
+  useEffect(() => {
+    const w = window as unknown as { __rxRxActions?: Record<string, () => void> };
+    if (!rxName) {
+      delete w.__rxRxActions;
+      return;
+    }
+    w.__rxRxActions = {
+      print: () => void printNow(),
+      "save-pdf": () => void savePdf(false),
+      "save-pdf-as": () => void savePdf(true),
+    };
+    return () => {
+      delete w.__rxRxActions;
+    };
+  }, [rxName, printNow, savePdf]);
   useEffect(() => {
     let active = true;
     setLoaded(false);
@@ -1076,34 +1184,14 @@ function RxView({ id, go }: { id: string; go: (v: View) => void }) {
         >
           <Trash2 className="h-4 w-4" /> Delete
         </button>
-        <button
-          type="button"
-          className={primary}
-          onClick={() =>
-            printPage(`Rx-${rx.patient_name}`).catch((e: unknown) =>
-              toast.error(e instanceof Error ? e.message : "Could not print"),
-            )
-          }
-        >
+        <button type="button" className={primary} onClick={() => void printNow()}>
           <Printer className="h-4 w-4" /> Print
         </button>
-        <button
-          type="button"
-          className={primary}
-          disabled={pdfBusy}
-          onClick={async () => {
-            setPdfBusy(true);
-            try {
-              const where = await savePrescriptionPdf(`Rx-${rx.patient_name}`);
-              if (where !== "Cancelled") toast.success(`PDF ready: ${where}`);
-            } catch (e) {
-              toast.error(e instanceof Error ? e.message : "Could not make PDF");
-            } finally {
-              setPdfBusy(false);
-            }
-          }}
-        >
+        <button type="button" className={primary} disabled={pdfBusy} onClick={() => void savePdf(false)}>
           <FileDown className="h-4 w-4" /> {pdfBusy ? "Making PDF…" : "Save as PDF"}
+        </button>
+        <button type="button" className={btn} disabled={pdfBusy} onClick={() => void savePdf(true)}>
+          <Save className="h-4 w-4" /> Save as…
         </button>
       </div>
       <div className="overflow-auto rounded-lg border bg-muted p-2">
