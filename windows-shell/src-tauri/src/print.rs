@@ -47,7 +47,10 @@ where
 /// Pumps the window's message loop until the print finishes. WebView2 reports the
 /// result through a handler that only runs while messages are being dispatched.
 #[cfg(windows)]
-fn pump(rx: &std::sync::mpsc::Receiver<Result<(), String>>, timeout: Duration) -> Result<(), String> {
+fn pump(
+    rx: &std::sync::mpsc::Receiver<Result<(), String>>,
+    timeout: Duration,
+) -> Result<(), String> {
     use std::time::Instant;
     use windows::Win32::UI::WindowsAndMessaging::{
         DispatchMessageW, PeekMessageW, TranslateMessage, MSG, PM_REMOVE,
@@ -80,8 +83,8 @@ pub fn pdf(app: &AppHandle, path: &Path) -> Result<(), String> {
     on_webview(app, move |controller| {
         use std::sync::mpsc::channel;
         use webview2_com::Microsoft::Web::WebView2::Win32::{
-            ICoreWebView2Environment6, ICoreWebView2PrintSettings, ICoreWebView2_2, ICoreWebView2_7,
-            ICoreWebView2,
+            ICoreWebView2, ICoreWebView2Environment6, ICoreWebView2PrintSettings, ICoreWebView2_2,
+            ICoreWebView2_7,
         };
         use webview2_com::PrintToPdfCompletedHandler;
         use windows::core::{Interface, HSTRING};

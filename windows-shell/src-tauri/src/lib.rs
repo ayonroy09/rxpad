@@ -145,16 +145,17 @@ fn random_id() -> String {
         .hash(&mut hasher);
     std::process::id().hash(&mut hasher);
     std::env::current_exe().ok().hash(&mut hasher);
-    format!("{:016x}{:016x}", hasher.finish(), hasher.finish().rotate_left(17))
+    format!(
+        "{:016x}{:016x}",
+        hasher.finish(),
+        hasher.finish().rotate_left(17)
+    )
 }
 
 /// Strips anything Windows would reject in a file name, and never lets the page
 /// write outside the Rx Pad folder.
 fn safe_file_name(name: &str) -> String {
-    let base = name
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or("rxpad-file");
+    let base = name.rsplit(['/', '\\']).next().unwrap_or("rxpad-file");
     let cleaned: String = base
         .chars()
         .map(|c| match c {
