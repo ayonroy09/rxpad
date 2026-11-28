@@ -27,12 +27,12 @@ because it carries the full WebView2 offline installer.
 
 The published downloads live on
 [the releases page](https://github.com/ayonroy09/rxpad/releases). The 3.0.1 build
-— native menu bar, WebView2 A4 PDF, clinic admin inside the app — is prepared on
-disk; its files are `RxPad-Setup-3.0.1.exe` (installer) and
-`RxPad-Portable-3.0.1.zip` (portable), published in a Windows release titled
-"Rx Pad 3.0.1 for Windows" once the `windows-build` workflow has run on the
-pushed commit. The newest release that exists today is `windows-v2.14`. Each
-release keeps the Android APK out of it: Android ships under the `v3.x` tags.
+— native menu bar, WebView2 A4 PDF, clinic admin inside the app — is built and
+green on the pushed commit `216f1ba`; its files are `RxPad-Setup-3.0.1.exe`
+(installer) and `RxPad-Portable-3.0.1.zip` (portable), to be published in a
+Windows release titled "Rx Pad 3.0.1 for Windows". The newest release that
+exists today is `windows-v2.14`. Each release keeps the Android APK out of it:
+Android ships under the `v3.x` tags.
 
 Both install over a previous version without touching data. The uninstaller
 removes the program, not `%APPDATA%\RxPad`.

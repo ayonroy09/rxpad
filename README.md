@@ -31,10 +31,11 @@ your own Cloudflare Worker, your own signed APK and Windows build.
 | **Windows** portable (no install) | [![Download the Windows portable build](https://img.shields.io/badge/%E2%AC%87%20Download%20Portable%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases) |
 
 Both platforms are on <https://github.com/ayonroy09/rxpad/releases>. Current
-files: the APK `rxpad-v3.0.1-release.apk` (built and committed; tag `v3.0.1` is
-published with the next push), the Windows installer `RxPad-Setup-3.0.1.exe` and
-the portable build `RxPad-Portable-3.0.1.zip` (produced by the `windows-build`
-workflow, attached to the `windows-v3.0.1` release).
+files: the APK `rxpad-v3.0.1-release.apk` (built and committed as `216f1ba`), the
+Windows installer `RxPad-Setup-3.0.1.exe` and the portable build
+`RxPad-Portable-3.0.1.zip` (both produced green by the `windows-build` workflow).
+They publish as the `v3.0.1` and `windows-v3.0.1` releases; until those are
+created, the newest downloads are `v2.14` and `windows-v2.14`.
 
 Android and Windows live in **separate releases**: Android under `v2.x` tags,
 Windows under `windows-v2.x` tags — <https://github.com/ayonroy09/rxpad/releases>.
