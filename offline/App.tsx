@@ -296,12 +296,14 @@ function Activation({
         {error ? (
           <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">{error}</p>
         ) : null}
-        <OwnerSignIn
-          device={device}
-          onActivated={(l) => {
-            onDone(l);
-          }}
-        />
+        {showForgot ? null : (
+          <OwnerSignIn
+            device={device}
+            onActivated={(l) => {
+              onDone(l);
+            }}
+          />
+        )}
         <div className="rounded-lg border bg-muted/40 p-3">
           <button
             type="button"

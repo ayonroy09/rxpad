@@ -133,7 +133,7 @@ Key source files by job:
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | **Rx Pad 2.12** tag `v2.12`, versionCode 18, versionName 2.12 | 2026-11-28 |
+| Latest release | **Rx Pad 2.13** tag `v2.13`, versionCode 19, versionName 2.13 | 2026-11-28 |
 | Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 

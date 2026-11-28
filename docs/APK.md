@@ -7,20 +7,23 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `2.12`, versionCode `18` |
-| File | `releases/rxpad-v2.12-release.apk` |
-| SHA-256 | `8bec7fd337001381786e2626e36b02ec63467690b1aab27c68082224e3c3c313` |
+| Version | versionName `2.13`, versionCode `19` |
+| File | `releases/rxpad-v2.13-release.apk` |
+| SHA-256 | `ff658dcb4005303d66d00cda8a6ec0e64dfc725408063118ec7c36f0a2a4c00e` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v2.12> (sign in to GitHub — the
-repository is private), download `rxpad-v2.12-release.apk`, and open it. Allow
+<https://github.com/ayonroy09/rxpad/releases/tag/v2.13> (sign in to GitHub — the
+repository is private), download `rxpad-v2.13-release.apk`, and open it. Allow
 "install unknown apps" for the browser when Android asks.
 
-What changed in 2.12 (versionCode 18): a revoked license now locks the phone at
+What changed in 2.13 (versionCode 19): opening **Forgot your password?** now
+replaces the owner sign-in form instead of stacking a second username field
+under it, so the unlock screen never shows two identical login boxes.
+2.12 (versionCode 18): a revoked license locks the phone at
 its next connection (app start, *Check license status*, or *Pull my data*),
 instead of only when the key expires; the activation screen has **Forgot your
 password?**, which sends a reset request the owner answers on the website; a key
@@ -106,10 +109,10 @@ $SDK/aapt dump badging app-release.apk | head -1
 $SDK/apksigner verify --print-certs app-release.apk | grep SHA-256
 ```
 
-Real output for the published 2.12 build:
+Real output for the published 2.13 build:
 
 ```
-package: name='com.rxpad.offline' versionCode='18' versionName='2.12' ...
+package: name='com.rxpad.offline' versionCode='19' versionName='2.13' ...
 Signer #1 certificate SHA-256 digest: 69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4
 ```
 
@@ -119,11 +122,11 @@ will not install over an existing copy.
 ## Publish
 
 ```bash
-cp app-release.apk ../../../releases/rxpad-v2.12-release.apk
-git add releases/rxpad-v2.12-release.apk && git commit -m "APK v2.12"
+cp app-release.apk ../../../releases/rxpad-v2.13-release.apk
+git add releases/rxpad-v2.13-release.apk && git commit -m "APK v2.13"
 git push
-gh release create v2.12 releases/rxpad-v2.12-release.apk \
-  --title "Rx Pad 2.12" --notes "versionCode 18 — license revocation lock, forgot-password request"
+gh release create v2.13 releases/rxpad-v2.13-release.apk \
+  --title "Rx Pad 2.13" --notes "versionCode 19 — reset form replaces sign-in, one username field"
 ```
 
 A note on the signing environment: `~/keystore/keystore.env` assigns the
