@@ -13,6 +13,7 @@ was run against the code in this repository; outputs are pasted from real runs.
 | put the website on the internet for free | [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md) |
 | own the database: project, tables, admin user, data | [SUPABASE.md](SUPABASE.md) |
 | install, build or publish the Android app | [APK.md](APK.md) |
+| install, build or publish the Windows app | [WINDOWS.md](WINDOWS.md) |
 | give a clinic an activation key | [LICENSES.md](LICENSES.md) |
 | understand or extend data sync between phone and website | [SYNC.md](SYNC.md) |
 | fix something that broke | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
