@@ -32,6 +32,12 @@ function offlineIndexHtml(): Plugin {
       // emptyOutDir wiped any previous route stubs — regenerate them so the
       // preview host and static servers answer 200 on linked paths like /auth.
       writeSpaFallbackRoutes(out);
+      // emptyOutDir also wiped the admin-panel preview harness — restore it
+      // from its prebuilt output so /admin-preview-tmp/ keeps answering 200.
+      const harnessDist = path.resolve(import.meta.dirname, "tools/admin-preview-harness/dist");
+      if (fs.existsSync(harnessDist)) {
+        fs.cpSync(harnessDist, path.join(out, "admin-preview-tmp"), { recursive: true });
+      }
     },
   };
 }

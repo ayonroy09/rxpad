@@ -34,6 +34,7 @@ dist-ssr
 *.sln
 *.sw?
 dist-offline
+tools/admin-preview-harness/dist
 
 # Medicine catalog data is committed (owner-approved for personal use; see MEDICINE_DATA.md)
 
