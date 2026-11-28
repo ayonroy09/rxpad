@@ -129,29 +129,29 @@ Key source files by job:
 | Item | Value | Checked |
 | --- | --- | --- |
 | GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
-| Head commit | `17f2a88` — "APK v2.11: toast contrast and scroll padding" | 2026-11-27 |
-| Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-27 |
+| Head commit | `64eb42f` — "Licence revocation, account controls and password resets; APK 2.12" | 2026-11-28 |
+| Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-28 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
-| Deployed Worker version | `4631148b-a484-4e8e-93b9-a14982aafcf1` (built from `17f2a88`) | 2026-11-27 |
+| Deployed Worker version | `bac60a85-a9d7-4ce6-857b-2643476ad7cc` (built from `64eb42f`) | 2026-11-28 |
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | **Rx Pad 2.11** tag `v2.11`, versionCode 17, versionName 2.11 | 2026-11-27 |
-| Older releases | `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-27 |
+| Latest release | **Rx Pad 2.12** tag `v2.12`, versionCode 18, versionName 2.12 | 2026-11-28 |
+| Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
 Row counts via the admin REST path (see §6 to reproduce):
 
 | Table | Rows | Checked |
 | --- | --- | --- |
-| `medicine_catalog` | 18,240 | 2026-11-27 |
-| `provider_directory` (5,166 doctors + 3,004 clinics) | 8,170 (crawl complete) | 2026-11-27 |
-| `prescriptions` | 1 | 2026-11-27 |
-| `patients` | 0 | 2026-11-27 |
-| `doctor_profiles` | 1 | 2026-11-27 |
-| `doctor_profile_templates` | 1 (the Niramoy Clinic template) | 2026-11-27 |
-| `licenses` | 5 (one is the test row `RXBN-0000-0000`, admin plan) | 2026-11-27 |
+| `medicine_catalog` | 18,240 | 2026-11-28 |
+| `provider_directory` (5,166 doctors + 3,004 clinics) | 8,170 (crawl complete) | 2026-11-28 |
+| `prescriptions` | 1 | 2026-11-28 |
+| `patients` | 0 | 2026-11-28 |
+| `doctor_profiles` | 1 | 2026-11-28 |
+| `doctor_profile_templates` | 1 (the Niramoy Clinic template) | 2026-11-28 |
+| `licenses` | 5 (test row `RXBN-0000-0000`, admin plan); rows can now be revoked/restored | 2026-11-28 |
 
 ---
 
@@ -202,8 +202,8 @@ curl -s https://ayonroy09-rxpad.royayon01.workers.dev/ -o /tmp/rx.html -w "%{htt
 grep -o "assets/index-[^\"]*\.js" /tmp/rx.html | head -1
 ```
 
-All seven routes must answer 200: `/`, `/new`, `/admin`, `/auth`,
-`/credentials`, `/licenses`, `/settings`.
+All eight routes must answer 200: `/`, `/new`, `/admin`, `/auth`,
+`/credentials`, `/licenses`, `/account`, `/settings`.
 
 For direct database access (bulk loads, schema): psql or psycopg2 to
 `aws-0-ap-northeast-1.pooler.supabase.com:5432`, user
@@ -293,8 +293,9 @@ TanStack Start (React 19) deployed as a Cloudflare Worker. Sign-in takes a
 | `/new` | the pad: patient, medicines with autocomplete, advice, printing |
 | `/p/<id>` | one saved prescription: view, print, PDF |
 | `/admin` | **Data Centre**: counts + importers for medicines, facilities, doctors |
-| `/licenses` | **License keys**: issue an offline activation key for a device code |
-| `/credentials` | **Logins**: generate portal usernames/passwords; password-reset inbox |
+| `/licenses` | **License keys**: issue, revoke and restore offline activation keys |
+| `/credentials` | **Logins**: create/reset/disable logins, change role, sign out, reset inbox |
+| `/account` | **My account**: change your own password, sign out of every device |
 | `/settings` | doctor profile, degrees, chamber details, Bangla fields, profile templates |
 
 ### 9.2 v2 pad (`v2/`)
@@ -358,7 +359,7 @@ The commands that pass in this repository:
 
 ```bash
 bunx tsc --noEmit                              # main app types
-bun test src offline/__tests__/db.test.ts     # main tests (75 passing as of 2026-11-27)
+bun test src offline/__tests__                # main tests (82 passing as of 2026-11-28)
 cd v2 && bunx tsc --noEmit && bun test src     # v2 types + tests (15 passing as of 2026-11-27)
 ```
 
@@ -482,11 +483,20 @@ Ed25519-signed data packs:
 ### 10.8 Admin credentials and password resets
 
 - `/credentials` (**Logins**): type a name, it suggests a username, one click
-  creates the portal login (stored in `admin_user_directory`).
-- The login form's "forgot password" flow writes to
-  `password_reset_requests`; the admin sees the inbox on the same page and
-  sets a new password. There is no email sending — the request inbox **is**
-  the reset path.
+  creates the portal login (stored in `admin_user_directory`). Each row can be
+  disabled/enabled (`admin_set_user_active`), switched Doctor ↔ Admin
+  (`admin_set_user_role`), given a new password, or signed out everywhere
+  (`admin_sign_out_user`).
+- "Forgot your password?" (app activation screen and `/auth`) writes to
+  `password_reset_requests`; the admin sees the inbox on *Logins* and sets a new
+  password. There is no email sending — the inbox **is** the reset path. The
+  reset ends the target's other sessions.
+- `/account` lets any signed-in person change their own password (proving the
+  current one) and sign out everywhere.
+- Revoking a phone is on `/licenses`: `licenses.revoked_at` + `revoke_reason`,
+  written through an admin UPDATE policy; the app reads
+  `license_status(_device)` on start and on pull and clears its key when the
+  answer is `revoked`.
 
 ### 10.9 Profile templates (clinic branding)
 
