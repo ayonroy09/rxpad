@@ -34,7 +34,6 @@
       },
       "nsis": {
         "installMode": "currentUser",
-        "shortcutName": "Rx Pad",
         "displayLanguageSelector": false
       }
     }
