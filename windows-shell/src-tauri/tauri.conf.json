@@ -5,9 +5,7 @@
   "version": "2.14.0",
   "identifier": "com.rxpad.desktop",
   "build": {
-    "frontendDist": "../web",
-    "beforeBuildCommand": "",
-    "beforeDevCommand": ""
+    "frontendDist": "../web"
   },
   "app": {
     "withGlobalTauri": true,
