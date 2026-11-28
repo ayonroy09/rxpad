@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rx Pad 3.0.1 — release report</title>
+    <style>
+      :root {
+        --bg: #f6f7f5;
+        --surface: #ffffff;
+        --text: #16211c;
+        --muted: #4b5a53;
+        --accent: #0e7c5a;
+        --border: #d8ded9;
+        --warn: #b42318;
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--bg); }
+      body {
+        margin: 0;
+        padding: 40px 24px 56px;
+        color: var(--text);
+        background: var(--bg);
+        font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+      }
+      main { max-width: 780px; margin: 0 auto; }
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--accent);
+        font-weight: 600;
+        margin: 0 0 10px;
+      }
+      h1 { font-size: 30px; line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 8px; }
+      .lede { color: var(--muted); margin: 0 0 28px; max-width: 60ch; }
+      h2 {
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 30px 0 10px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+      th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+      td.mono, .mono { font-family: "Cascadia Mono", ui-monospace, Menlo, monospace; font-size: 12.5px; }
+      ul { margin: 8px 0 0; padding-left: 18px; }
+      li { margin: 4px 0; }
+      .band {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin: 22px 0 6px;
+      }
+      .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+      .stat b { display: block; font-size: 22px; line-height: 1.1; }
+      .stat span { font-size: 12px; color: var(--muted); }
+      .open { border-left: 3px solid var(--warn); background: var(--surface); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+      .note { color: var(--muted); font-size: 13px; }
+      footer { margin-top: 34px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+      @page { size: A4; margin: 16mm; }
+      @media print {
+        body { padding: 0; background: #fff; font-size: 11pt; }
+        h1 { font-size: 22pt; }
+        h2 { break-after: avoid; }
+        table, .stat, .open { break-inside: avoid; }
+        .stat { background: #fff; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">Rx Pad · release report</p>
+      <h1>Version 3.0.1: Windows, Android and website</h1>
+      <p class="lede">
+        One offline app, three surfaces. This release rebuilds the Windows shell around a native menu
+        and WebView2 printing, puts the clinic admin inside the app, and brings the website and the
+        Android build onto the same version.
+      </p>
+
+      <div class="band">
+        <div class="stat"><b>3</b><span>surfaces on one codebase</span></div>
+        <div class="stat"><b>78</b><span>tests passing</span></div>
+        <div class="stat"><b>21</b><span>Android versionCode</span></div>
+      </div>
+
+      <h2>What changed</h2>
+      <table>
+        <tr><th>Surface</th><th>Change</th></tr>
+        <tr>
+          <td>Windows shell</td>
+          <td>Win32 menu bar (File / Edit / View / Help) with Ctrl+N, Ctrl+S, Ctrl+P, Ctrl+M; single-instance lock; Back / Forward / Close on the owner-site window; no browser context menu or devtools; CSP set in <span class="mono">tauri.conf.json</span>.</td>
+        </tr>
+        <tr>
+          <td>Printing</td>
+          <td>Windows renders a real A4 PDF through WebView2 <span class="mono">PrintToPdf</span> (selectable text, native Save-as dialog) instead of an html2canvas screenshot. The old path stays as the fallback where no native printer exists.</td>
+        </tr>
+        <tr>
+          <td>Admin in the app</td>
+          <td>Licenses (issue, revoke with a reason, restore), logins (add, role, disable, password, sign out) and password requests, opened from the menu with a real Back to the prescription list.</td>
+        </tr>
+        <tr>
+          <td>Website</td>
+          <td>Worker rebuilt and deployed from the same commit; <span class="mono">/</span>, <span class="mono">/auth</span>, <span class="mono">/licenses</span>, <span class="mono">/credentials</span>, <span class="mono">/account</span> answer 200, and <span class="mono">/api/config</span> serves the working Supabase key.</td>
+        </tr>
+        <tr>
+          <td>Android</td>
+          <td>APK rebuilt from the same source, signed with the permanent key so it installs over 2.14.</td>
+        </tr>
+      </table>
+
+      <h2>Artifacts</h2>
+      <table>
+        <tr><th>File</th><th>Version</th><th>SHA-256</th></tr>
+        <tr>
+          <td class="mono">releases/rxpad-v3.0.1-release.apk</td>
+          <td class="mono">3.0.1 (21)</td>
+          <td class="mono">b87783142332bf67…422e385f</td>
+        </tr>
+        <tr>
+          <td class="mono">RxPad-Setup-3.0.1.exe</td>
+          <td class="mono">3.0.1</td>
+          <td>built by the <span class="mono">windows-build</span> workflow</td>
+        </tr>
+        <tr>
+          <td class="mono">RxPad-Portable-3.0.1.zip</td>
+          <td class="mono">3.0.1</td>
+          <td>same workflow, portable build</td>
+        </tr>
+        <tr>
+          <td class="mono">Cloudflare Worker</td>
+          <td class="mono">35bf4c90</td>
+          <td>deployed, five routes verified</td>
+        </tr>
+      </table>
+
+      <h2>How it was checked</h2>
+      <ul>
+        <li><span class="mono">bun test src offline/__tests__</span> — 78 pass, 0 fail.</li>
+        <li><span class="mono">bunx tsc --noEmit</span> — clean.</li>
+        <li>Offline bundle build and the website build both finish; the served bundle is byte-identical to the local build.</li>
+        <li><span class="mono">gradlew assembleRelease</span> — signed, certificate <span class="mono">69e2d61d…fe294e4</span>, versionCode 21 verified.</li>
+        <li>Browser renders at 390 px and 1280 px: unlock screen and all three admin tabs, no clipped text, no overlaps, no low-contrast text.</li>
+      </ul>
+
+      <h2>Still open</h2>
+      <p class="open">
+        The four commits are on the local <span class="mono">master</span> only; publishing them creates the
+        GitHub releases and starts the Windows CI build that produces the installer and the portable zip.
+        Nothing has run on real Windows or Android hardware yet: install, paper printing, Bangla glyphs and
+        the SmartScreen prompt need the clinic machine and phone.
+      </p>
+
+      <footer>Rx Pad · prepared 28 November 2026 · Android 3.0.1 (versionCode 21) · Windows 3.0.1</footer>
+    </main>
+  </body>
+</html>
