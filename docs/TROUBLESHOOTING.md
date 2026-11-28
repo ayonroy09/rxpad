@@ -111,3 +111,36 @@ GitHub marks the newest release — or the one you designate — as *Latest*. An
 older upload appeared there because it was published later. Open the wrong
 release → *Edit* → tick **Set as a pre-release**, then set the correct release
 as latest. Keep one release per version and bump `versionCode` each time.
+
+## The phone says "This device's license was revoked"
+
+That is the intended behaviour: an admin clicked **Revoke** on the device in
+*License keys*. Ask them to click **Restore** on the same row. The phone clears
+its stored key the moment it sees the revocation, so it needs to sign in again
+(or take a new key) after the restore. A phone that never connects keeps
+working until its key expires — revocation is enforced online.
+
+If a key was issued through the app but the row is missing from *License keys*,
+the build predates `claim_license`: upgrade the website (and the APK) rather
+than trying to revoke a row that was never recorded.
+
+## A login is "Disabled" and the website or app refuses it
+
+An admin disabled it on *Logins*. *Enable* on the same row restores it —
+there is nothing to delete and no data is lost. The last active admin cannot be
+disabled, and you cannot disable or demote your own login; ask another admin.
+
+## Somebody forgot their password
+
+Two paths, both on the website:
+
+- **They can still sign in?** `/account` → *Change my password*. It asks for the
+  current password, so a borrowed open browser is not enough.
+- **They are locked out?** They tap **Forgot your password?** on the app's
+  activation screen (or on `/auth`), which files a request. The admin opens
+  *Logins* → the request is at the top → *Generate* → *Set password* → send it
+  to them. This works with no email at all, which is why the account names are
+  `<name>@rx.local`.
+
+A password reset by an admin ends that login's other sessions; an access token
+already in a browser dies within the hour.

@@ -1,21 +1,14 @@
-import {
-  createFileRoute,
-  Outlet,
-  redirect,
-  Link,
-  useRouter,
-  useNavigate,
-} from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Stethoscope,
-  LogOut,
   Settings,
   FilePlus2,
   LayoutGrid,
   Database,
   KeyRound,
   UserPlus,
+  UserRound,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -29,13 +22,6 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthedLayout() {
-  const navigate = useNavigate();
-  const router = useRouter();
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    router.invalidate();
-    navigate({ to: "/auth", replace: true });
-  };
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card sticky top-0 z-20">
@@ -90,12 +76,13 @@ function AuthedLayout() {
             >
               <UserPlus className="h-4 w-4" /> <span className="hidden sm:inline">Logins</span>
             </Link>
-            <button
-              onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-muted-foreground hover:bg-accent"
+            <Link
+              to="/account"
+              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 hover:bg-accent"
+              activeProps={{ className: "bg-accent" }}
             >
-              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sign out</span>
-            </button>
+              <UserRound className="h-4 w-4" /> <span className="hidden sm:inline">Account</span>
+            </Link>
           </nav>
         </div>
       </header>

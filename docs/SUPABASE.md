@@ -53,7 +53,7 @@ Both are idempotent: `create table if not exists`, policy drops before creates.
 | `medicine_catalog` | 18,240 | read for any signed-in user, write for admins |
 | `provider_directory` | 8,170 | read for any signed-in user, write for admins |
 | `advice_templates` | — | read for signed-in users |
-| `licenses` | 5 | **admin only** (issue + list) |
+| `licenses` | 5 | **admin only** (issue, list, revoke, restore); keys issued by the app are recorded here too |
 | `user_roles` | 2 | read own role; `has_role(uid, 'admin')` |
 | import cursors | — | admin only |
 
@@ -139,8 +139,31 @@ psql "host=aws-0-ap-northeast-1.pooler.supabase.com port=5432 \
   -f supabase/migrations/<file>.sql
 ```
 
-Both migrations were applied this way on 2026-11-27
-(`20261127120000_device_sync.sql`, `20261127130000_admin_user_directory_rpc.sql`).
+Applied this way: `20261127120000_device_sync.sql` and
+`20261127130000_admin_user_directory_rpc.sql` on 2026-11-27, then
+`20261128120000_accounts_and_license_lifecycle.sql` on 2026-11-28.
+
+## Account and license lifecycle (2026-11-28)
+
+`20261128120000_accounts_and_license_lifecycle.sql` adds:
+
+| Object | What it does |
+| --- | --- |
+| `licenses.revoked_at`, `revoked_by`, `revoke_reason` | a key can be taken away; active keys per device are unique-ish by index |
+| `license_status(_device)` | `active` / `revoked` / `expired` / `none` for a device, never the key; any signed-in caller |
+| `claim_license(device, key, plan, note)` | records a key the app asked for and returns the existing active one, so self-service keys are revocable |
+| `admin_license_directory()` | licenses joined with the issuing account's email, admin only |
+| `admin_user_directory()` | one row per login with `active`, `last_sign_in_at`, `is_self` |
+| `admin_set_user_active(email, bool)` | disable/enable; also ends sessions; self and last admin protected |
+| `admin_set_user_role(email, role)` | Doctor ↔ Admin; self and last admin protected |
+| `admin_sign_out_user(email)` | deletes the login's refresh tokens and sessions |
+| `admin_set_password(email, password)` | unchanged rule, now also ends the target's other sessions |
+
+`licenses` also gained an admin **UPDATE** policy so the Licenses page can
+revoke and restore. Before this migration a license could only be created.
+
+Anonymous inserts into `password_reset_requests` stay allowed by design: the
+app's “Forgot your password?” sends a request while locked out.
 
 ## Security advisor fixes (2026-11-27)
 

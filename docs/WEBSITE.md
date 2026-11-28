@@ -54,9 +54,38 @@ Only `admin` accounts see *Data Centre*, *License keys* and *Logins*.
 | `/new` | the pad: patient, medicines with autocomplete, advice, printing |
 | `/p/<id>` | one saved prescription, view, print, PDF |
 | `/admin` | *Data Centre*: counts and the importers for medicines and facilities |
-| `/licenses` | *License keys*: issue an offline activation key for a device code |
-| `/credentials` | *Logins*: create a clinic account (suggests a username, sets the password) |
+| `/licenses` | *License keys*: issue, revoke and restore offline activation keys |
+| `/credentials` | *Logins*: create accounts, reset passwords, disable, change role, sign out, answer reset requests |
+| `/account` | *My account*: change your own password (proves the current one), sign out of every device |
 | `/settings` | doctor profile, degrees, chamber details, Bangla fields |
+
+### Accounts, passwords and revocation
+
+Everything about a login is on one page, **Logins** (`/credentials`):
+
+- **Create:** type the person's name — a username and a strong password are
+  suggested; pick the role and *Create login*. The pair is shown once, with
+  *Copy both*. Usernames are stored as `<name>@rx.local`; there is no email step.
+- **Reset:** *Reset password* on the row generates a new password, saves it and
+  shows it with *Copy*. *Set a password directly* at the bottom does the same
+  with a password you choose. A reset ends that login's other sessions.
+- **Disable / Enable:** stops the login immediately and signs it out everywhere;
+  the website and the app both refuse it. You cannot disable yourself, and the
+  last active admin cannot be disabled.
+- **Role:** Doctor ↔ Admin. You cannot change your own role; the last admin
+  keeps admin.
+- **Sign out:** ends every session for that login. An access token already in a
+  browser dies within the hour.
+- **Reset requests:** a doctor taps *Forgot your password?* on the app's
+  activation screen (or `/auth` on the website). The request appears at the top
+  of *Logins* with its message; generate a password, *Set password*, and send it
+  to them. *Dismiss* closes it. Recently handled requests stay listed.
+
+A signed-in person changes their own password at `/account`: it asks for the
+current password first, then sets the new one, and offers *Sign out of all
+devices*. This is the same password the app uses.
+
+Revoking a phone is on **License keys** — see [LICENSES.md](LICENSES.md).
 
 ### Settings: profiles and the doctor directory
 

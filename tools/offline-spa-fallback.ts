@@ -4,7 +4,15 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 // preview host (and any static file server without a fallback) gets linked
 // paths like /new. Write <route>/index.html so each path serves as HTML
 // (extensionless copies download instead of rendering).
-export const SPA_FALLBACK_ROUTES = ["new", "admin", "settings", "auth", "licenses", "credentials"];
+export const SPA_FALLBACK_ROUTES = [
+  "new",
+  "admin",
+  "settings",
+  "auth",
+  "licenses",
+  "credentials",
+  "account",
+];
 
 export function writeSpaFallbackRoutes(outDir = "dist-offline") {
   mkdirSync(outDir, { recursive: true });

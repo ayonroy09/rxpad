@@ -290,6 +290,9 @@ export type Database = {
           license_key: string;
           note: string;
           plan: string;
+          revoke_reason: string;
+          revoked_at: string | null;
+          revoked_by: string | null;
         };
         Insert: {
           device_code: string;
@@ -300,6 +303,9 @@ export type Database = {
           license_key: string;
           note?: string;
           plan?: string;
+          revoke_reason?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
         };
         Update: {
           device_code?: string;
@@ -310,6 +316,9 @@ export type Database = {
           license_key?: string;
           note?: string;
           plan?: string;
+          revoke_reason?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
         };
         Relationships: [];
       };
@@ -624,6 +633,80 @@ export type Database = {
           _user_id: string;
         };
         Returns: boolean;
+      };
+      license_status: {
+        Args: { _device: string };
+        Returns: {
+          device_code: string;
+          plan: string;
+          expires_on: string | null;
+          issued_at: string;
+          revoked_at: string | null;
+          revoke_reason: string | null;
+        }[];
+      };
+      claim_license: {
+        Args: {
+          _device_code: string;
+          _license_key: string;
+          _plan: string;
+          _note?: string;
+        };
+        Returns: {
+          license_key: string;
+          plan: string;
+          expires_on: string | null;
+          created: boolean;
+        }[];
+      };
+      admin_license_directory: {
+        Args: never;
+        Returns: {
+          id: string;
+          device_code: string;
+          plan: string;
+          expires_on: string | null;
+          note: string;
+          license_key: string;
+          issued_at: string;
+          revoked_at: string | null;
+          revoke_reason: string;
+          owner_email: string | null;
+        }[];
+      };
+      admin_user_directory: {
+        Args: never;
+        Returns: {
+          user_id: string;
+          email: string;
+          role: Database["public"]["Enums"]["app_role"];
+          role_created_at: string;
+          last_sign_in_at: string | null;
+          created_at: string;
+          active: boolean;
+          is_self: boolean;
+        }[];
+      };
+      admin_set_user_active: {
+        Args: { _email: string; _active: boolean };
+        Returns: undefined;
+      };
+      admin_set_user_role: {
+        Args: { _email: string; _role: Database["public"]["Enums"]["app_role"] };
+        Returns: undefined;
+      };
+      admin_sign_out_user: { Args: { _email: string }; Returns: undefined };
+      admin_set_password: {
+        Args: { _email: string; _new_password: string };
+        Returns: undefined;
+      };
+      admin_create_user: {
+        Args: {
+          _email: string;
+          _password: string;
+          _role: Database["public"]["Enums"]["app_role"];
+        };
+        Returns: string;
       };
       show_limit: { Args: never; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };

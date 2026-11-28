@@ -7,20 +7,26 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `2.11`, versionCode `17` |
-| File | `releases/rxpad-v2.11-release.apk` |
-| SHA-256 | `d44854472f4ca919354157467bc5bff65f2fb4ef294ce912f96b6fc8a9a6756c` |
+| Version | versionName `2.12`, versionCode `18` |
+| File | `releases/rxpad-v2.12-release.apk` |
+| SHA-256 | `969a73733c75014d20fff60f1860f6e6e9bd4bf5da8245ebc1fd3010fc5792e1` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v2.11> (sign in to GitHub — the
-repository is private), download `rxpad-v2.10-release.apk`, and open it. Allow
+<https://github.com/ayonroy09/rxpad/releases/tag/v2.12> (sign in to GitHub — the
+repository is private), download `rxpad-v2.12-release.apk`, and open it. Allow
 "install unknown apps" for the browser when Android asks.
 
-What changed in 2.11 (versionCode 17): toast colours are pinned and a focused field no longer scrolls under the sticky header. 2.10 (versionCode 16): applying a clinic from the bundled
+What changed in 2.12 (versionCode 18): a revoked license now locks the phone at
+its next connection (app start, *Check license status*, or *Pull my data*),
+instead of only when the key expires; the activation screen has **Forgot your
+password?**, which sends a reset request the owner answers on the website; a key
+the app asks for is now recorded on the server, so it can be revoked at all.
+2.11 (versionCode 17): toast colours are pinned and a focused field no longer
+scrolls under the sticky header. 2.10 (versionCode 16): applying a clinic from the bundled
 directory writes English only, plus Bangla when every word of the name is a
 known facility or place word ("Upazila Health Complex" -> "উপজেলা হেলথ
 কমপ্লেক্স"). Machine transliteration is gone: it turned "Niramoy General
@@ -100,10 +106,10 @@ $SDK/aapt dump badging app-release.apk | head -1
 $SDK/apksigner verify --print-certs app-release.apk | grep SHA-256
 ```
 
-Real output for the published 2.11 build:
+Real output for the published 2.12 build:
 
 ```
-package: name='com.rxpad.offline' versionCode='17' versionName='2.11' ...
+package: name='com.rxpad.offline' versionCode='18' versionName='2.12' ...
 Signer #1 certificate SHA-256 digest: 69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4
 ```
 
@@ -113,11 +119,20 @@ will not install over an existing copy.
 ## Publish
 
 ```bash
-cp app-release.apk ../../../releases/rxpad-v2.10-release.apk
-git add releases/rxpad-v2.10-release.apk && git commit -m "APK v2.10"
+cp app-release.apk ../../../releases/rxpad-v2.12-release.apk
+git add releases/rxpad-v2.12-release.apk && git commit -m "APK v2.12"
 git push
-gh release create v2.10 releases/rxpad-v2.10-release.apk \
-  --title "Rx Pad 2.10" --notes "versionCode 15 — <what changed>"
+gh release create v2.12 releases/rxpad-v2.12-release.apk \
+  --title "Rx Pad 2.12" --notes "versionCode 18 — license revocation lock, forgot-password request"
+```
+
+A note on the signing environment: `~/keystore/keystore.env` assigns the
+variables without `export`, so source it with `set -a` in the same shell that
+runs Gradle, or `storeFile` resolves to an empty path and the build fails with
+`path may not be null or empty string`:
+
+```bash
+set -a; . ~/keystore/keystore.env; set +a
 ```
 
 Keep one release per version, and mark anything you do not want people to

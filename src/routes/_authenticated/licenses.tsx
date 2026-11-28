@@ -3,19 +3,25 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { KeyRound, Copy } from "lucide-react";
-import { getLicenseOverview, issueLicense } from "@/lib/license.functions";
+import { KeyRound, Copy, Ban, RotateCcw } from "lucide-react";
+import {
+  getLicenseOverview,
+  issueLicense,
+  restoreLicense,
+  revokeLicense,
+  type LicenseRow,
+} from "@/lib/license.functions";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/licenses")({
   head: () => ({
     meta: [
       { title: "License keys — Rx Pad" },
-      { name: "description", content: "Issue offline license keys for the Rx Pad Android app." },
+      { name: "description", content: "Issue and revoke offline license keys for the Rx Pad app." },
       { property: "og:title", content: "License keys — Rx Pad" },
       {
         property: "og:description",
-        content: "Issue offline license keys for the Rx Pad Android app.",
+        content: "Issue and revoke offline license keys for the Rx Pad app.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -24,9 +30,16 @@ export const Route = createFileRoute("/_authenticated/licenses")({
   component: LicensesPage,
 });
 
+const badge = (revoked: boolean) =>
+  revoked
+    ? "rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive"
+    : "rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary";
+
 function LicensesPage() {
   const overviewFn = useServerFn(getLicenseOverview);
   const issueFn = useServerFn(issueLicense);
+  const revokeFn = useServerFn(revokeLicense);
+  const restoreFn = useServerFn(restoreLicense);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["licenses"], queryFn: () => overviewFn(), retry: false });
   const [device, setDevice] = useState("");
@@ -36,6 +49,9 @@ function LicensesPage() {
   const [note, setNote] = useState("");
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
+  const [revoking, setRevoking] = useState<LicenseRow | null>(null);
+  const [reason, setReason] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
 
   const issue = async () => {
     setBusy(true);
@@ -58,6 +74,40 @@ function LicensesPage() {
       setBusy(false);
     }
   };
+
+  const revoke = async () => {
+    if (!revoking) return;
+    setActionBusy(true);
+    try {
+      const r = await revokeFn({
+        data: { id: revoking.id, device: revoking.device_code, reason },
+      });
+      toast.success(
+        `${r.revoked} key${r.revoked === 1 ? "" : "s"} revoked — the phone locks at its next connection`,
+      );
+      setRevoking(null);
+      setReason("");
+      qc.invalidateQueries({ queryKey: ["licenses"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not revoke");
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const restore = async (row: LicenseRow) => {
+    setActionBusy(true);
+    try {
+      await restoreFn({ data: { id: row.id } });
+      toast.success("License restored — the phone works again after its next pull");
+      qc.invalidateQueries({ queryKey: ["licenses"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not restore");
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
   const copy = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success("Copied"));
 
   if (q.isError)
@@ -72,6 +122,8 @@ function LicensesPage() {
         </Button>
       </div>
     );
+
+  const licenses = q.data?.licenses ?? [];
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6">
       <div>
@@ -82,6 +134,11 @@ function LicensesPage() {
           Most clinics never need a key here: a doctor signs in to the app with their account and
           the phone licenses itself. Issue a key only for a phone that will never be online. Paste
           the Device Code shown in the app, then send them the key.
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Revoking locks the phone the next time it is online (app start, or “Pull my data”). A phone
+          that stays offline keeps working until its key expires — that is the limit of offline
+          licensing.
         </p>
       </div>
       <div className="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-2">
@@ -157,25 +214,94 @@ function LicensesPage() {
           </div>
         ) : null}
       </div>
+
       <div className="rounded-lg border bg-card">
-        <div className="border-b px-4 py-2 text-sm font-medium">Issued keys</div>
+        <div className="flex items-center justify-between border-b px-4 py-2 text-sm font-medium">
+          <span>Issued keys</span>
+          <span className="text-muted-foreground">
+            {q.data?.active ?? 0} active · {q.data?.revoked ?? 0} revoked
+          </span>
+        </div>
         <div className="divide-y text-sm">
-          {(q.data?.licenses ?? []).map((l) => (
-            <div key={l.id} className="grid grid-cols-[1fr_auto] gap-2 px-4 py-2">
-              <div>
-                <div className="font-mono">
-                  {l.device_code} · {l.plan} · {l.expires_on ?? "lifetime"}
+          {licenses.map((l) => (
+            <div key={l.id} className="grid gap-2 px-4 py-3 sm:grid-cols-[1fr_auto]">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono">{l.device_code}</span>
+                  <span className={badge(Boolean(l.revoked_at))}>
+                    {l.revoked_at ? "Revoked" : "Active"}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {l.plan} · {l.expires_on ?? "lifetime"}
+                  </span>
                 </div>
                 <div className="text-muted-foreground">
-                  {l.note} · {new Date(l.issued_at).toLocaleDateString()}
+                  {l.owner_email ?? "issued by an admin"} · {new Date(l.issued_at).toLocaleDateString()}
+                  {l.note ? ` · ${l.note}` : ""}
                 </div>
+                {l.revoked_at ? (
+                  <div className="text-destructive">
+                    Revoked {new Date(l.revoked_at).toLocaleDateString()}
+                    {l.revoke_reason ? ` — ${l.revoke_reason}` : ""}
+                  </div>
+                ) : null}
               </div>
-              <button onClick={() => copy(l.license_key)} className="text-primary">
-                Copy key
-              </button>
+              <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+                <button onClick={() => copy(l.license_key)} className="text-primary">
+                  Copy key
+                </button>
+                {l.revoked_at ? (
+                  <button
+                    onClick={() => restore(l)}
+                    disabled={actionBusy}
+                    className="inline-flex items-center gap-1 text-primary disabled:opacity-50"
+                  >
+                    <RotateCcw className="h-4 w-4" /> Restore
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setRevoking(l);
+                      setReason("");
+                    }}
+                    className="inline-flex items-center gap-1 text-destructive"
+                  >
+                    <Ban className="h-4 w-4" /> Revoke
+                  </button>
+                )}
+              </div>
+              {revoking?.id === l.id ? (
+                <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 sm:col-span-2">
+                  <p className="text-sm">
+                    Revoke <span className="font-mono">{l.device_code}</span>? The phone locks at its
+                    next connection until you restore it.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <input
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      placeholder="Reason (optional) — e.g. subscription ended"
+                      className="min-w-0 flex-1 rounded-md border bg-background px-3 py-1.5"
+                    />
+                    <button
+                      onClick={revoke}
+                      disabled={actionBusy}
+                      className="rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-destructive-foreground disabled:opacity-50"
+                    >
+                      {actionBusy ? "Revoking…" : "Revoke now"}
+                    </button>
+                    <button
+                      onClick={() => setRevoking(null)}
+                      className="rounded-md border px-3 py-1.5 text-sm"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           ))}
-          {q.data && !q.data.licenses.length ? (
+          {q.data && !licenses.length ? (
             <div className="px-4 py-3 text-muted-foreground">No keys yet.</div>
           ) : null}
         </div>

@@ -3,10 +3,18 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
-type LicenseRow = Pick<
-  Database["public"]["Tables"]["licenses"]["Row"],
-  "id" | "device_code" | "plan" | "expires_on" | "note" | "license_key" | "issued_at"
->;
+export type LicenseRow = {
+  id: string;
+  device_code: string;
+  plan: "clinic" | "admin";
+  expires_on: string | null;
+  note: string;
+  license_key: string;
+  issued_at: string;
+  revoked_at: string | null;
+  revoke_reason: string;
+  owner_email: string | null;
+};
 
 async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data, error } = await context.supabase.rpc("has_role", {
@@ -27,12 +35,16 @@ export const getLicenseOverview = createServerFn({ method: "POST" })
     await assertAdmin(context);
     const { b32encode } = await import("@/lib/license");
     const kp = await keyPair();
-    const { data } = await context.supabase
-      .from("licenses")
-      .select("id, device_code, plan, expires_on, note, license_key, issued_at")
-      .order("issued_at", { ascending: false })
-      .limit(200);
-    return { publicKey: b32encode(kp.publicKey), licenses: (data ?? []) as LicenseRow[] };
+    const sb = context.supabase as SupabaseClient<any>;
+    const { data, error } = await sb.rpc("admin_license_directory");
+    if (error) throw new Error(error.message);
+    const licenses = (data ?? []) as LicenseRow[];
+    return {
+      publicKey: b32encode(kp.publicKey),
+      licenses,
+      active: licenses.filter((l) => !l.revoked_at).length,
+      revoked: licenses.filter((l) => l.revoked_at).length,
+    };
   });
 
 export const issueLicense = createServerFn({ method: "POST" })
@@ -70,4 +82,48 @@ export const issueLicense = createServerFn({ method: "POST" })
     });
     if (insertError) throw new Error(`Could not record license: ${insertError.message}`);
     return { key };
+  });
+
+/**
+ * Revoke every active key for one device. The app checks this state whenever it
+ * is online (on start, and on every "Pull my data"), so a revoked phone locks
+ * itself at its next connection instead of waiting for its key to expire.
+ */
+export const revokeLicense = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; device: string; reason: string }) => d)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const sb = context.supabase as SupabaseClient<any>;
+    const reason = String(data.reason ?? "").trim().slice(0, 200);
+    const { data: rows, error } = await sb
+      .from("licenses")
+      .update({
+        revoked_at: new Date().toISOString(),
+        revoked_by: context.userId,
+        revoke_reason: reason,
+      })
+      .eq("device_code", data.device.trim())
+      .is("revoked_at", null)
+      .select("id");
+    if (error) throw new Error(error.message);
+    const count = (rows ?? []).length;
+    if (!count) throw new Error("That license is already revoked.");
+    return { revoked: count };
+  });
+
+export const restoreLicense = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => d)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const sb = context.supabase as SupabaseClient<any>;
+    const { error, data: rows } = await sb
+      .from("licenses")
+      .update({ revoked_at: null, revoked_by: null, revoke_reason: "" })
+      .eq("id", data.id)
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (!(rows ?? []).length) throw new Error("License not found.");
+    return { restored: true };
   });

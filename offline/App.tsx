@@ -42,7 +42,17 @@ import {
 } from "./db";
 import { activate, checkStoredLicense, deactivate, deviceLabel, getDeviceHex } from "./licensing";
 import { ONLINE_URL, openSite, printPage, saveTextFile } from "./native";
-import { getOwnerSession, ownerSignIn, ownerSignOut, pullOwnerData, onlineConfigured, type OwnerSession } from "./online";
+import {
+  getOwnerSession,
+  ownerSignIn,
+  ownerSignOut,
+  pullOwnerData,
+  onlineConfigured,
+  licenseStatus,
+  requestPasswordReset,
+  LICENSE_REVOKED_MESSAGE,
+  type OwnerSession,
+} from "./online";
 import { describeSync, markPrescriptionDeleted, syncAll } from "./sync";
 import { savePrescriptionPdf } from "@/lib/rx-pdf";
 import { clinicFieldsFromDirectory } from "@/lib/clinic-apply";
@@ -113,6 +123,17 @@ export function App() {
       const r = await checkStoredLicense(d);
       setLicense(r.info);
       setLicenseError(r.error);
+      // A revoked phone must lock itself as soon as it can reach the server.
+      // Offline, the stored key keeps working until its expiry — that is the
+      // documented limit of offline licensing.
+      if (r.info && onlineConfigured()) {
+        const state = await licenseStatus(d).catch(() => null);
+        if (state?.status === "revoked") {
+          await deactivate();
+          setLicense(null);
+          setLicenseError(LICENSE_REVOKED_MESSAGE);
+        }
+      }
     })();
   }, []);
 
@@ -231,6 +252,21 @@ function Activation({
 }) {
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgotUser, setForgotUser] = useState("");
+  const [forgotNote, setForgotNote] = useState("");
+  const [forgotBusy, setForgotBusy] = useState(false);
+  const sendResetRequest = async () => {
+    setForgotBusy(true);
+    try {
+      await requestPasswordReset(forgotUser, forgotNote);
+      toast.success("Request sent — the clinic owner sees it on the website");
+      setForgotNote("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not send the request");
+    } finally {
+      setForgotBusy(false);
+    }
+  };
   const submit = async () => {
     setBusy(true);
     try {
@@ -265,6 +301,42 @@ function Activation({
             onDone(l);
           }}
         />
+        <details className="rounded-lg border bg-muted/40 p-3">
+          <summary className="cursor-pointer text-sm font-medium">Forgot your password?</summary>
+          <div className="mt-3 space-y-2">
+            <label className="block text-sm font-medium">
+              Username
+              <input
+                value={forgotUser}
+                onChange={(e) => setForgotUser(e.target.value)}
+                autoCapitalize="none"
+                className={`${input} mt-1`}
+              />
+            </label>
+            <label className="block text-sm font-medium">
+              Message (optional)
+              <textarea
+                value={forgotNote}
+                onChange={(e) => setForgotNote(e.target.value)}
+                rows={2}
+                placeholder="e.g. This is Dr. Karim's phone"
+                className={`${input} mt-1`}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={forgotBusy || !forgotUser.trim()}
+              onClick={sendResetRequest}
+              className={`${primary} w-full`}
+            >
+              {forgotBusy ? "Sending…" : "Send reset request"}
+            </button>
+            <p className="text-xs text-muted-foreground">
+              The clinic owner (admin) sees this on the website's Logins page, sets a new password
+              and sends it to you. Your clinic data stays on this phone.
+            </p>
+          </div>
+        </details>
         <details className="rounded-lg border bg-muted/40 p-3">
           <summary className="cursor-pointer text-sm font-medium">
             Set up without internet — use a license key
@@ -317,10 +389,12 @@ export function OwnerSignIn({
   device,
   compact,
   onActivated,
+  onRevoked,
 }: {
   device: string;
   compact?: boolean;
   onActivated?: (l: LicenseInfo) => void;
+  onRevoked?: () => void;
 }) {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
@@ -388,7 +462,9 @@ export function OwnerSignIn({
               try {
                 await pull();
               } catch (e) {
-                toast.error(e instanceof Error ? e.message : "Pull failed");
+                const message = e instanceof Error ? e.message : "Pull failed";
+                if (message === LICENSE_REVOKED_MESSAGE) onRevoked?.();
+                toast.error(message);
               } finally {
                 setBusy(false);
               }
@@ -1143,11 +1219,12 @@ function SettingsPage({
   device: string;
   onLogout: () => void;
   setDirty: (dirty: boolean) => void;
-  setLicense: (l: LicenseInfo) => void;
+  setLicense: (l: LicenseInfo | null) => void;
 }) {
   const [doc, setDoc] = useState<DoctorProfile | null>(null);
   const [backupPass, setBackupPass] = useState("");
   const [directoryCount, setDirectoryCount] = useState<number | null>(null);
+  const [checkingLicense, setCheckingLicense] = useState(false);
   useEffect(() => {
     loadDoctor().then(setDoc);
     // A pull from Owner sign-in rewrites the stored profile; pick it up live.
@@ -1268,7 +1345,14 @@ function SettingsPage({
       {license.plan === "admin" ? (
         <section className="rounded-lg border bg-card p-4">
           <h2 className="font-semibold">Owner account</h2>
-          <OwnerSignIn device={device} onActivated={(l) => setLicense(l)} />
+          <OwnerSignIn
+            device={device}
+            onActivated={(l) => setLicense(l)}
+            onRevoked={async () => {
+              await deactivate();
+              setLicense(null);
+            }}
+          />
         </section>
       ) : null}
       <section className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2">
@@ -1450,6 +1534,37 @@ function SettingsPage({
             <Globe className="h-4 w-4" /> Open online version
           </button>
         ) : null}
+        <button
+          type="button"
+          className={btn}
+          disabled={checkingLicense}
+          onClick={async () => {
+            setCheckingLicense(true);
+            try {
+              const state = await licenseStatus(device);
+              if (!state) {
+                toast.error("Could not reach the server — check the internet and try again");
+              } else if (state.status === "revoked") {
+                await deactivate();
+                toast.error(LICENSE_REVOKED_MESSAGE);
+                setLicense(null);
+              } else {
+                toast.success(
+                  state.status === "active"
+                    ? "License is active on the server"
+                    : state.status === "expired"
+                      ? "The server says this license has expired"
+                      : "The server has no license for this device",
+                );
+              }
+            } finally {
+              setCheckingLicense(false);
+            }
+          }}
+        >
+          <RefreshCw className="h-4 w-4" />
+          {checkingLicense ? "Checking…" : "Check license status"}
+        </button>
         <button
           type="button"
           onClick={() => {

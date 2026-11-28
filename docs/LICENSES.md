@@ -22,7 +22,9 @@ Worker secret `LICENSE_SIGNING_SEED`.
 4. Type the key into the app. The app stores the license locally and opens the pad.
 
 The key is also stored in the `licenses` table, admin-only by row-level
-security, so you can look it up later.
+security, so you can look it up later. A key issued through the app (a doctor
+signs in on the phone) is recorded the same way, through `claim_license()`, so
+it can be revoked too.
 
 The page works because the Worker holds the signing secret — that is the only
 reason the website can sign, and why the secret must never be moved into the
@@ -40,6 +42,41 @@ npx wrangler secret list --name ayonroy09-rxpad
   }
 ]
 ```
+
+## Revoke a key (take a phone back)
+
+Open **License keys**, find the device row, click **Revoke**, type a reason
+(optional) and confirm. Every active key for that device code is marked
+`revoked_at`; the row turns red and shows the date and reason. **Restore** on a
+revoked row brings it back.
+
+How the revocation reaches the phone:
+
+- The app asks the site for its license state when it starts with a signed-in
+  owner session, and on **Settings › Check license status**.
+- **Pull my data** asks first: if the device is revoked it clears the stored
+  key and shows “This device's license was revoked by the administrator.”
+- The server refuses to sign or hand back a key for a revoked device
+  (`POST /api/license` → 403 `{"code":"revoked"}`), so a fresh sign-in cannot
+  undo a revocation.
+
+Limit, by design: a key is verified offline with the embedded public key, so a
+phone that never connects again keeps working until the key expires. Revocation
+takes effect at the next connection. For a phone that must stop working
+immediately, issue short-lived keys rather than lifetime ones.
+
+Check a device's state without the app:
+
+```bash
+curl -s "https://ayonroy09-rxpad.royayon01.workers.dev/api/license?device=RXBN-1A2B-3C4D" \
+  -H "Authorization: Bearer <a signed-in user's access token>"
+```
+
+```json
+{"device":"RXBN-1A2B-3C4D","status":"revoked","plan":"clinic","expiresOn":null,"issuedAt":"2026-11-28T05:02:11.6+00:00","revokedAt":"2026-11-28T05:10:00.12+00:00","reason":"subscription ended"}
+```
+
+`status` is `active`, `revoked`, `expired` or `none`.
 
 ## Issue a key from the command line
 

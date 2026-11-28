@@ -10,6 +10,19 @@ export type LoginRow = {
   role: "admin" | "doctor";
   role_created_at: string;
   last_sign_in_at: string | null;
+  created_at: string;
+  active: boolean;
+  is_self: boolean;
+};
+
+export type ResetRequestRow = {
+  id: string;
+  request_email: string;
+  message: string | null;
+  device_code: string | null;
+  status: "pending" | "done" | "dismissed";
+  created_at: string;
+  handled_at: string | null;
 };
 
 async function assertAdmin(context: { supabase: Sb; userId: string }) {
@@ -24,19 +37,24 @@ export const getCredentialsOverview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context);
-    const sb = context.supabase as SupabaseClient<any>;
+    const sb = context.supabase as Sb;
     const [{ data: users, error: usersError }, { data: requests, error: requestsError }] =
       await Promise.all([
         sb.rpc("admin_user_directory"),
         sb
           .from("password_reset_requests")
-          .select("*")
-          .eq("status", "pending")
-          .order("created_at", { ascending: false }),
+          .select("id, request_email, message, device_code, status, created_at, handled_at")
+          .order("created_at", { ascending: false })
+          .limit(40),
       ]);
     if (usersError) throw new Error(usersError.message);
     if (requestsError) throw new Error(requestsError.message);
-    return { users: (users ?? []) as LoginRow[], requests };
+    const all = (requests ?? []) as ResetRequestRow[];
+    return {
+      users: (users ?? []) as LoginRow[],
+      requests: all.filter((r) => r.status === "pending"),
+      history: all.filter((r) => r.status !== "pending").slice(0, 10),
+    };
   });
 
 export const createLoginUser = createServerFn({ method: "POST" })
@@ -50,7 +68,7 @@ export const createLoginUser = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const sb = context.supabase as SupabaseClient<any>;
+    const sb = context.supabase as Sb;
     const { data: userId, error } = await sb.rpc("admin_create_user", {
       _email: data.email,
       _password: data.password,
@@ -65,11 +83,51 @@ export const setPassword = createServerFn({ method: "POST" })
   .inputValidator((d: { email: string; password: string }) => d as { email: string; password: string })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const sb = context.supabase as SupabaseClient<any>;
+    const sb = context.supabase as Sb;
     const { error } = await sb.rpc("admin_set_password", {
       _email: data.email,
       _new_password: data.password,
     });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const setAccountActive = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { email: string; active: boolean }) => d)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const sb = context.supabase as Sb;
+    const { error } = await sb.rpc("admin_set_user_active", {
+      _email: data.email,
+      _active: data.active,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const setAccountRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { email: string; role: "admin" | "doctor" }) => d)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const sb = context.supabase as Sb;
+    const { error } = await sb.rpc("admin_set_user_role", {
+      _email: data.email,
+      _role: data.role,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Ends every session for a login. Access tokens already issued die within the hour. */
+export const signOutAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { email: string }) => d)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const sb = context.supabase as Sb;
+    const { error } = await sb.rpc("admin_sign_out_user", { _email: data.email });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -82,7 +140,7 @@ export const resolveResetRequest = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const sb = context.supabase as SupabaseClient<any>;
+    const sb = context.supabase as Sb;
     if (data.action === "done" && data.newPassword) {
       const { error } = await sb.rpc("admin_set_password", {
         _email: data.email,

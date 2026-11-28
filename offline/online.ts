@@ -2,6 +2,7 @@ import { toEmail } from "@/lib/credentials";
 import { formatDevice } from "@/lib/license";
 import type { DoctorProfile } from "@/lib/rx-types";
 import { getKv, setKv } from "./db";
+import { deactivate } from "./licensing";
 
 // The offline app never imports the Supabase client or server functions — owner
 // sign-in talks to the same Supabase project the website uses, over plain
@@ -21,6 +22,20 @@ const ONLINE_URL = String(
   testEnv.__rxpadTestEnv?.VITE_ONLINE_URL ?? env.VITE_ONLINE_URL ?? "",
 ).replace(/\/$/, "");
 const KV_SESSION = "owner-session";
+
+/** Shown when the server says this device's key was taken away by an admin. */
+export const LICENSE_REVOKED_MESSAGE =
+  "This device's license was revoked by the administrator. Ask them to restore it, then sign in again.";
+
+export type LicenseState = {
+  device: string;
+  status: "active" | "revoked" | "expired" | "none";
+  plan: string | null;
+  expiresOn: string | null;
+  issuedAt: string | null;
+  revokedAt: string | null;
+  reason: string | null;
+};
 
 export const onlineConfigured = () => Boolean(SUPABASE_URL && SUPABASE_KEY);
 
@@ -153,25 +168,80 @@ export function restCall(
 
 /**
  * Asks the owner's website to issue (or hand back) the license for this device.
- * The route is admin-only and signs with the server-side seed, so the app never
- * needs the signing key. Returns null when the site is unreachable or refuses.
+ * Any signed-in account is authorized for its own device; the route signs with
+ * the server-side seed, so the app never needs the signing key. A revoked
+ * device is refused here — that is how a revocation reaches the phone.
  */
 async function issueDeviceKey(
   session: OwnerSession,
   device: string,
 ): Promise<{ license_key: string; plan: string } | null> {
   if (!ONLINE_URL) return null;
+  let res: Response;
   try {
-    const res = await fetch(`${ONLINE_URL}/api/license`, {
+    res = await fetch(`${ONLINE_URL}/api/license`, {
       method: "POST",
       headers: authHeaders(session),
       body: JSON.stringify({ device, note: "Issued from the app" }),
     });
+  } catch {
+    return null; // offline: keep using the key the phone already has
+  }
+  const data = (await res.json().catch(() => ({}))) as {
+    key?: string;
+    plan?: string;
+    code?: string;
+    error?: string;
+  };
+  if (res.status === 403 && data.code === "revoked") {
+    throw new Error(data.error || LICENSE_REVOKED_MESSAGE);
+  }
+  if (!res.ok || !data.key) return null;
+  return { license_key: data.key, plan: data.plan ?? "clinic" };
+}
+
+/**
+ * The server's view of this device's license. Returns null when the site cannot
+ * be reached (the app then keeps its locally verified key — offline use wins).
+ */
+export async function licenseStatus(device: string): Promise<LicenseState | null> {
+  if (!ONLINE_URL) return null;
+  const session = await ensureFreshSession();
+  if (!session) return null;
+  try {
+    const res = await fetch(
+      `${ONLINE_URL}/api/license?device=${encodeURIComponent(device)}`,
+      { headers: authHeaders(session) },
+    );
     if (!res.ok) return null;
-    const data = (await res.json().catch(() => ({}))) as { key?: string; plan?: string };
-    return data.key ? { license_key: data.key, plan: data.plan ?? "clinic" } : null;
+    return (await res.json()) as LicenseState;
   } catch {
     return null;
+  }
+}
+
+/** Files a password-reset request the admin sees on the website's Logins page. */
+export async function requestPasswordReset(username: string, message: string): Promise<void> {
+  if (!onlineConfigured()) throw new Error("Online requests are not configured in this build");
+  const email = toEmail(username);
+  if (!email) throw new Error("Type your username first");
+  let res: Response;
+  try {
+    res = await fetch(`${SUPABASE_URL}/rest/v1/password_reset_requests`, {
+      method: "POST",
+      headers: { ...authHeaders(), Prefer: "return=minimal" },
+      body: JSON.stringify({
+        request_email: email,
+        message: String(message ?? "").slice(0, 1000),
+        device_code: null,
+      }),
+    });
+  } catch {
+    throw new Error("No internet — ask the clinic owner to reset it from the website");
+  }
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { message?: string };
+    throw new Error(data.message || `Could not send the request (${res.status})`);
   }
 }
 
@@ -189,6 +259,14 @@ export async function pullOwnerData(
 ): Promise<PullResult> {
   const session = await ensureFreshSession();
   if (!session) throw new Error("Not signed in");
+
+  // Ask the server first: a revoked device must not reuse the key it already
+  // holds, even though the key itself still verifies offline.
+  const state = await licenseStatus(device);
+  if (state?.status === "revoked") {
+    await deactivate();
+    throw new Error(LICENSE_REVOKED_MESSAGE);
+  }
 
   // issueLicense stores device_code as the formatted label (RXBN-XXXX-XXXX) and
   // a master key as "MASTER (any device)". Older rows kept the raw hex, so
