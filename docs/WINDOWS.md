@@ -17,8 +17,13 @@ The CI workflow `.github/workflows/windows.yml` produces two artifacts per build
 
 | Artifact | What it is | Where data lives |
 | --- | --- | --- |
-| `Rx Pad_<version>_x64-setup.exe` | NSIS installer, per-user (no admin rights), Start-menu shortcut, uninstaller | `%APPDATA%\RxPad` |
+| `RxPad-Setup-<version>.exe` | NSIS installer, per-user (no admin rights), Start-menu shortcut, uninstaller | `%APPDATA%\RxPad` |
 | `RxPad-Portable-<version>.zip` | Unzip anywhere, run `RxPad.exe`; the zip contains `portable.txt` | `RxPad-data\` beside the exe |
+
+Tauri names the raw NSIS output after the product name (`Rx Pad_2.14.0_x64-setup.exe`);
+the workflow copies it to the space-free `RxPad-Setup-<version>.exe`, so the
+download URL and the README links need no escaping. The setup file is ~300 MB
+because it carries the full WebView2 offline installer.
 
 Both install over a previous version without touching data. The uninstaller
 removes the program, not `%APPDATA%\RxPad`.
@@ -141,11 +146,14 @@ The workflow uploads `rxpad-windows-<run number>` as a downloadable artifact
 
 ## 7. Owner sign-in and licensing
 
-"Owner Sign In Online" opens the deployed website in a **second in-app window**;
-the data pull and licence issue happen over REST (`offline/online.ts`), not in
-that window. After sign-in a key is issued for this PC's device code and stored;
-a license key can also be typed in Settings. Revoking a key on the website stops
-that PC on its next check.
+"Owner Sign In Online" opens the deployed website's sign-in page in a **second
+in-app window**; the sign-in itself, the data pull and the licence issue happen
+over REST (`offline/online.ts`), not in that window. Only the site's root address
+is baked at build time — the Supabase URL and publishable key are fetched from
+`<site>/api/config` on the first request and cached, so a rotated key does not
+need a rebuild. After sign-in a key is issued for this PC's device code and
+stored; a license key can also be typed in Settings. Revoking a key on the
+website stops that PC on its next check.
 
 ## 8. Troubleshooting
 

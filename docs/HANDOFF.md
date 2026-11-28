@@ -477,7 +477,9 @@ versions. Gradle signing uses absolute paths — relative paths resolve from the
 release. A push to `master` touching `windows-shell/`, `offline/`, `src/lib/rx-pdf.ts`,
 `src/lib/print-rx.ts`, `src/components/PrescriptionPad/` or `tools/build-windows.ts`
 runs it, and so does **Actions → windows-build → Run workflow**. Download
-`rxpad-windows-<run number>`: the NSIS installer and `RxPad-Portable-<version>.zip`.
+`rxpad-windows-<run number>`: `RxPad-Setup-<version>.exe` (the installer) and
+`RxPad-Portable-<version>.zip`. A published `windows-v2.x` release gets the same
+two files attached, and is the download the README buttons point at.
 On Linux only `bun tools/build-windows.ts --build` (assembles `windows-shell/web`)
 and the bundle tests can run; the Rust compile needs Windows. Full detail:
 [WINDOWS.md](WINDOWS.md).

@@ -22,6 +22,18 @@ one codebase:
 All of it is meant to be run and hosted by its owner: your own Supabase project,
 your own Cloudflare Worker, your own signed APK and Windows build.
 
+## Download
+
+| Platform | Get it |
+| --- | --- |
+| **Android** (phone) | [![Download the Android APK](https://img.shields.io/badge/%E2%AC%87%20Download%20APK%20for%20Android-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/download/v2.14/rxpad-v2.14-release.apk) |
+| **Windows** installer (`.exe`) | [![Download the Windows installer](https://img.shields.io/badge/%E2%AC%87%20Download%20EXE%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/download/windows-v2.14/RxPad-Setup-2.14.0.exe) |
+| **Windows** portable (no install) | [![Download the Windows portable build](https://img.shields.io/badge/%E2%AC%87%20Download%20Portable%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/download/windows-v2.14/RxPad-Portable-2.14.0.zip) |
+
+Android and Windows live in **separate releases**: Android under `v2.x` tags,
+Windows under `windows-v2.x` tags — <https://github.com/ayonroy09/rxpad/releases>.
+The portable zip needs no installer; keep its folder on a local disk or USB stick.
+
 > **Personal project.** This is the owner's private, non-commercial software,
 > licensed under a personal proprietary license — see
 > [LICENSE](LICENSE). It is not for sale, distribution or commercial use of
