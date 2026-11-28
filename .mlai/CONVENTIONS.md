@@ -15,3 +15,8 @@
 - Concretely: push to `master`; rebuild the Worker with the five Supabase env vars and deploy; prove the new code is live by fetching the hashed `/assets/` bundle and grepping a string only the new code has; record the printed Version ID in `docs/HANDOFF.md` §2; re-count the Data Centre tables with an admin session and update the dates in HANDOFF/SUPABASE.
 - Docs that must move with the code: `README.md` (release, versionCode, SHA-256), `docs/HANDOFF.md` (head commit, Worker version, counts + checked-on date), `docs/APK.md` (release table), `docs/SUPABASE.md` (schema/counts).
 - A stale deploy looks identical to a fresh one from workers.dev; only the recorded Version ID or a bundle grep tells them apart. Check before saying "deployed".
+
+## Windows menu and Windows releases (2026-11-28)
+- `windows-shell/src-tauri/src/menu.rs` sends one id per menu item over the `rx-menu` event; `offline/menu-actions.ts` is the only table that answers them, and `offline/__tests__/sync.test.ts` fails if an id has no action. A mismatch is invisible until someone clicks: in 3.0.2 the menu sent `new-rx` / `print-rx` while the app answered `new` / `print`, so File › New prescription and Print… only showed "Open a prescription first."
+- `windows-build` reads the public Supabase URL and publishable key from `<site>/api/config` at build time and bakes them into the bundle; they are never committed. A `release` run attaches its files to that release, a manual `workflow_dispatch` run publishes `windows-v<version>` itself — so shipping a Windows build needs no `gh release create`.
+- Only a Windows runner produces a trustworthy `.exe`; a Linux workspace can build the bundle (`bun tools/build-windows.ts --build`) but not the installer.
