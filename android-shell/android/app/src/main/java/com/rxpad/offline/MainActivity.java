@@ -54,8 +54,35 @@ public class MainActivity extends BridgeActivity {
         if (printView == null) return;
         printView.stopLoading();
         printView.setWebViewClient(null);
+        android.view.ViewGroup parent = (android.view.ViewGroup) printView.getParent();
+        if (parent != null) parent.removeView(printView);
         printView.destroy();
         printView = null;
+    }
+
+    /**
+     * A4 at 96 dpi — the size the print page is written for (210mm × 297mm).
+     * Android renders a print job from the WebView's own layout, so the page
+     * needs a real size to be measured at.
+     */
+    private int[] a4Pixels() {
+        float pxPerMm = 96f / 25.4f;
+        return new int[] {Math.round(210f * pxPerMm), Math.round(297f * pxPerMm)};
+    }
+
+    /** Attaches the print page below the app view and forces a measure/layout pass. */
+    private void attachAndLayout(WebView view) {
+        int[] size = a4Pixels();
+        android.view.ViewGroup root = findViewById(android.R.id.content);
+        if (root != null && view.getParent() == null) {
+            // Index 0 puts it behind the app's own WebView: attached and laid out
+            // (which printing requires) without flashing over the screen.
+            root.addView(view, 0, new android.widget.FrameLayout.LayoutParams(size[0], size[1]));
+        }
+        int wSpec = android.view.View.MeasureSpec.makeMeasureSpec(size[0], android.view.View.MeasureSpec.EXACTLY);
+        int hSpec = android.view.View.MeasureSpec.makeMeasureSpec(size[1], android.view.View.MeasureSpec.EXACTLY);
+        view.measure(wSpec, hSpec);
+        view.layout(0, 0, size[0], size[1]);
     }
 
     private void notifyPrintEvent(boolean ok, String message) {
@@ -138,7 +165,33 @@ public class MainActivity extends BridgeActivity {
                     try {
                         PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
                         if (pm == null) throw new IllegalStateException("Printing is not available on this phone");
-                        PrintDocumentAdapter adapter = v.createPrintDocumentAdapter(name);
+                        // Printing reads the WebView's laid-out content; measure again
+                        // now that the page has settled so nothing is cut off.
+                        attachAndLayout(v);
+                        PrintDocumentAdapter base = v.createPrintDocumentAdapter(name);
+                        PrintDocumentAdapter adapter = new PrintDocumentAdapter() {
+                            @Override
+                            public void onLayout(PrintAttributes oldAttributes, PrintAttributes newAttributes,
+                                                 android.os.CancellationSignal signal,
+                                                 LayoutResultCallback callback, Bundle extras) {
+                                base.onLayout(oldAttributes, newAttributes, signal, callback, extras);
+                            }
+
+                            @Override
+                            public void onWrite(android.print.PageRange[] pages,
+                                                android.os.ParcelFileDescriptor destination,
+                                                android.os.CancellationSignal signal,
+                                                WriteResultCallback callback) {
+                                base.onWrite(pages, destination, signal, callback);
+                            }
+
+                            @Override
+                            public void onFinish() {
+                                base.onFinish();
+                                // The print service has taken the pages; drop the offscreen page.
+                                runOnUiThread(MainActivity.this::destroyPrintView);
+                            }
+                        };
                         PrintAttributes attrs = new PrintAttributes.Builder()
                                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                                 .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
@@ -155,6 +208,7 @@ public class MainActivity extends BridgeActivity {
             }
         });
         printView = view;
+        attachAndLayout(view);
         view.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
     }
 

@@ -26,13 +26,13 @@ your own Cloudflare Worker, your own signed APK and Windows build.
 
 | Platform | Get it |
 | --- | --- |
-| **Android** (phone) | [![Download the Android APK](https://img.shields.io/badge/%E2%AC%87%20Download%20APK%20for%20Android-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.2) |
+| **Android** (phone) | [![Download the Android APK](https://img.shields.io/badge/%E2%AC%87%20Download%20APK%20for%20Android-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.3) |
 | **Windows** installer (`.exe`) | [![Download the Windows installer](https://img.shields.io/badge/%E2%AC%87%20Download%20EXE%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.2) |
 | **Windows** portable (no install) | [![Download the Windows portable build](https://img.shields.io/badge/%E2%AC%87%20Download%20Portable%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.2) |
 
 Both platforms are on <https://github.com/ayonroy09/rxpad/releases>. Current
-files: the APK `rxpad-v3.0.2-release.apk` in the
-[`v3.0.2` release](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.2),
+files: the APK `rxpad-v3.0.3-release.apk` in the
+[`v3.0.3` release](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.3),
 and the Windows installer `RxPad-Setup-3.0.2.exe` with the portable build
 `RxPad-Portable-3.0.2.zip` in the
 [`windows-v3.0.2` release](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.2)
@@ -71,7 +71,8 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 | Release | APK | Notes |
 | --- | --- | --- |
-| [v3.0.2](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.2) | `rxpad-v3.0.2-release.apk` | Current download. versionCode 22 — the clinic logo and watermark are pulled from the website, a doctor's own upload still wins, and a dead saved URL (expired signed link, path without the per-user folder) is replaced instead of showing a broken image; `v2/`-era traces gone |
+| [v3.0.3](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.3) | `rxpad-v3.0.3-release.apk` | versionCode 23 — printing fixed (the print page is laid out at A4 before Android prints it), online mode fixed: the publishable key ships in the app, a failed settings fetch is retried, a rotated key is re-fetched, and sessions refresh with the `refresh_token` grant |
+| [v3.0.2](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.2) | `rxpad-v3.0.2-release.apk` | versionCode 22 — the clinic logo and watermark are pulled from the website, a doctor's own upload still wins, and a dead saved URL (expired signed link, path without the per-user folder) is replaced instead of showing a broken image; `v2/`-era traces gone |
 | [v3.0.1](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.1) | `rxpad-v3.0.1-release.apk` | versionCode 21 — clinic admin inside the app (keys, logins, password requests, with Back), Windows menu bar and real A4 PDFs |
 | [v2.14](https://github.com/ayonroy09/rxpad/releases/tag/v2.14) | `rxpad-v2.14-release.apk` | versionCode 20 — reads the Supabase settings from the website at runtime, so a key rotation never needs a new APK |
 | [v2.13](https://github.com/ayonroy09/rxpad/releases/tag/v2.13) | `rxpad-v2.13-release.apk` | versionCode 19 — one username field on the unlock screen: the reset form replaces sign-in while open |

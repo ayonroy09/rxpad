@@ -19,13 +19,21 @@ let SUPABASE_KEY = String(
 );
 // The owner's website. Pull asks it to issue this device's license key when the
 // server has none yet, so sign-in alone is enough to activate the app.
-const ONLINE_URL = onlineBaseUrl(
-  testEnv.__rxpadTestEnv?.VITE_ONLINE_URL ?? env.VITE_ONLINE_URL ?? "",
-);
+//
+// Resolved on every use, not at module load: the tests inject
+// `__rxpadTestEnv` from their own module after the imports have run, so a
+// load-time read saw an empty address and every site call silently gave up.
+function siteUrl(): string {
+  return onlineBaseUrl(
+    testEnv.__rxpadTestEnv?.VITE_ONLINE_URL ?? env.VITE_ONLINE_URL ?? "",
+  );
+}
 const KV_SESSION = "owner-session";
 
 /** The clinic website's address (no trailing slash), for the in-app admin panel. */
-export const onlineSiteUrl = ONLINE_URL;
+export function onlineSiteUrl(): string {
+  return siteUrl();
+}
 
 /** Shown when the server says this device's key was taken away by an admin. */
 export const LICENSE_REVOKED_MESSAGE =
@@ -44,7 +52,11 @@ export type LicenseState = {
 export const onlineConfigured = () => Boolean(SUPABASE_URL && SUPABASE_KEY);
 
 const KV_CONFIG = "online-config";
+// Only a launch that actually settled the settings counts as checked: an
+// attempt that failed (no network yet at cold start) is retried on the next
+// call instead of leaving the app stuck on "not configured" until a restart.
 let configChecked = false;
+let configInFlight: Promise<void> | null = null;
 
 /**
  * Public Supabase settings, refreshed from the website once per launch.
@@ -56,29 +68,53 @@ let configChecked = false;
  */
 async function ensureOnlineConfig(): Promise<void> {
   if (configChecked) return;
-  configChecked = true;
-  try {
-    const cached = await getKv<{ url?: string; key?: string }>(KV_CONFIG);
-    if (cached?.key) {
-      SUPABASE_URL = String(cached.url || SUPABASE_URL).replace(/\/$/, "");
-      SUPABASE_KEY = String(cached.key);
+  configInFlight ??= (async () => {
+    let settled = false;
+    try {
+      const cached = await getKv<{ url?: string; key?: string }>(KV_CONFIG);
+      if (cached?.key) {
+        SUPABASE_URL = String(cached.url || SUPABASE_URL).replace(/\/$/, "");
+        SUPABASE_KEY = String(cached.key);
+      }
+    } catch {
+      /* no cache yet */
     }
-  } catch {
-    /* no cache yet */
-  }
-  if (!ONLINE_URL) return;
+    const site = siteUrl();
+    if (!site) {
+      // Nothing to ask: the baked values are all this build will ever have.
+      settled = true;
+    } else {
+      try {
+        const res = await fetch(`${site}/api/config`, {
+          headers: { Accept: "application/json" },
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { url?: string; key?: string };
+          if (data.key) {
+            SUPABASE_URL = String(data.url || SUPABASE_URL).replace(/\/$/, "");
+            SUPABASE_KEY = String(data.key);
+            await setKv(KV_CONFIG, { url: SUPABASE_URL, key: SUPABASE_KEY });
+            settled = true;
+          }
+        }
+      } catch {
+        /* offline: keep the baked or cached values, and try again next time */
+      }
+    }
+    if (settled) configChecked = true;
+  })().finally(() => {
+    configInFlight = null;
+  });
+  await configInFlight;
+}
+
+/** Forgets the cached settings so the next call fetches them again. */
+async function dropCachedConfig(): Promise<void> {
+  configChecked = false;
   try {
-    const res = await fetch(`${ONLINE_URL}/api/config`, {
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) return;
-    const data = (await res.json()) as { url?: string; key?: string };
-    if (!data.key) return;
-    SUPABASE_URL = String(data.url || SUPABASE_URL).replace(/\/$/, "");
-    SUPABASE_KEY = String(data.key);
-    await setKv(KV_CONFIG, { url: SUPABASE_URL, key: SUPABASE_KEY });
+    await setKv(KV_CONFIG, null);
   } catch {
-    /* offline: keep the baked or cached values */
+    /* nothing cached */
   }
 }
 
@@ -117,21 +153,38 @@ function authError(res: AuthResponse, status: number): Error {
   return new Error(msg || `Sign in failed (${status})`);
 }
 
-async function authPost(body: Record<string, unknown>): Promise<Response> {
-  return fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+async function authPost(
+  grant: "password" | "refresh_token",
+  body: Record<string, unknown>,
+): Promise<Response> {
+  return fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=${grant}`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify(body),
   });
 }
 
+/** True when Supabase rejected the publishable key, not the credentials. */
+function isBadApiKey(status: number, data: AuthResponse): boolean {
+  const msg = data.error_description ?? data.msg ?? data.message ?? "";
+  return status === 401 && /invalid api key|no api key/i.test(msg);
+}
+
 export async function ownerSignIn(username: string, password: string): Promise<OwnerSession> {
-  await ensureOnlineConfig();
-  if (!onlineConfigured()) throw new Error("Online sign-in is not configured in this build");
   const email = toEmail(username);
   if (!email) throw new Error("Type your username first");
-  const res = await authPost({ email, password });
-  const data = (await res.json().catch(() => ({}))) as AuthResponse;
+  await ensureOnlineConfig();
+  if (!onlineConfigured()) throw new Error("Online sign-in is not configured in this build");
+  let res = await authPost("password", { email, password });
+  let data = (await res.json().catch(() => ({}))) as AuthResponse;
+  if (isBadApiKey(res.status, data)) {
+    // The key baked into the app or cached from an earlier launch was rotated.
+    // Ask the website for the current one instead of telling the owner to rebuild.
+    await dropCachedConfig();
+    await ensureOnlineConfig();
+    res = await authPost("password", { email, password });
+    data = (await res.json().catch(() => ({}))) as AuthResponse;
+  }
   if (!res.ok) throw authError(data, res.status);
   if (!data.access_token || !data.refresh_token || !data.user?.id)
     throw new Error("Sign in failed: incomplete session from the server");
@@ -156,10 +209,17 @@ export async function ensureFreshSession(): Promise<OwnerSession | null> {
   if (!session) return null;
   const fresh = session.expires_at > Math.floor(Date.now() / 1000) + 60;
   if (fresh) return session;
-  const res = await authPost({ refresh_token: session.refresh_token });
+  let res: Response;
+  try {
+    res = await authPost("refresh_token", { refresh_token: session.refresh_token });
+  } catch {
+    // No network: keep the stored session so an offline clinic day does not log
+    // the owner out; the next launch with a connection refreshes it.
+    return null;
+  }
   const data = (await res.json().catch(() => ({}))) as AuthResponse;
   if (!res.ok || !data.access_token || !data.refresh_token) {
-    await setKv(KV_SESSION, null);
+    if (res.ok || res.status === 400 || res.status === 401) await setKv(KV_SESSION, null);
     return null;
   }
   const next: OwnerSession = {
@@ -221,10 +281,11 @@ async function issueDeviceKey(
   session: OwnerSession,
   device: string,
 ): Promise<{ license_key: string; plan: string } | null> {
-  if (!ONLINE_URL) return null;
+  const site = siteUrl();
+  if (!site) return null;
   let res: Response;
   try {
-    res = await fetch(`${ONLINE_URL}/api/license`, {
+    res = await fetch(`${site}/api/license`, {
       method: "POST",
       headers: authHeaders(session),
       body: JSON.stringify({ device, note: "Issued from the app" }),
@@ -250,12 +311,13 @@ async function issueDeviceKey(
  * be reached (the app then keeps its locally verified key — offline use wins).
  */
 export async function licenseStatus(device: string): Promise<LicenseState | null> {
-  if (!ONLINE_URL) return null;
+  const site = siteUrl();
+  if (!site) return null;
   const session = await ensureFreshSession();
   if (!session) return null;
   try {
     const res = await fetch(
-      `${ONLINE_URL}/api/license?device=${encodeURIComponent(device)}`,
+      `${site}/api/license?device=${encodeURIComponent(device)}`,
       { headers: authHeaders(session) },
     );
     if (!res.ok) return null;
@@ -267,10 +329,11 @@ export async function licenseStatus(device: string): Promise<LicenseState | null
 
 /** Files a password-reset request the admin sees on the website's Logins page. */
 export async function requestPasswordReset(username: string, message: string): Promise<void> {
-  await ensureOnlineConfig();
-  if (!onlineConfigured()) throw new Error("Online requests are not configured in this build");
+  // Validate first: an empty username must not put a request on the wire.
   const email = toEmail(username);
   if (!email) throw new Error("Type your username first");
+  await ensureOnlineConfig();
+  if (!onlineConfigured()) throw new Error("Online requests are not configured in this build");
   let res: Response;
   try {
     res = await fetch(`${SUPABASE_URL}/rest/v1/password_reset_requests`, {

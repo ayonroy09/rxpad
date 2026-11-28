@@ -113,13 +113,21 @@ The bundle carries no owner-site address. Only `VITE_ONLINE_URL` is required at
 build time, and it must be the site **root** (`…/auth` is accepted and stripped
 — with `/auth` kept, `/api/config` and `/api/license` answered 404). With it the
 app fetches the Supabase URL and publishable key from `<site>/api/config` on the
-first request and caches them, so a rotated key needs no rebuild; baking
-`VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` as well is optional and
-skips that round trip. Check the bundle before packaging:
+first request and caches them, so a rotated key needs no rebuild. Since 3.0.3 the
+offline build also bakes both values (the URL defaults to the project, the key
+comes from `VITE_SUPABASE_PUBLISHABLE_KEY`), so sign-in no longer depends on that
+round trip succeeding; a fetch that fails at cold start is retried on the next
+attempt instead of disabling sign-in until the app is restarted, and a stored key
+that the server rejects as invalid is dropped and fetched again. Check the bundle
+before packaging:
 
 ```bash
 grep -c ayonroy09-rxpad.royayon01.workers.dev dist-offline/assets/main-*.js   # expected: 1
+grep -c sb_publishable_ dist-offline/assets/main-*.js                        # expected: 1
 ```
+
+Windows 3.0.2 and earlier carry the old behaviour; their build has to be redone
+from this source (`windows-shell/README`-style workflow, `tools/build-windows.ts`).
 
 ## The pad goes blank when opening New prescription
 
@@ -140,9 +148,19 @@ whose full name fails to match means the row's name or address lacks that word. 
 
 ## Printing a prescription produces nothing on Android
 
-Android's print path can fail silently, which is why the app also generates the
-PDF in-page and saves it with `RxNative.savePdfBase64`. Use the PDF button when
-the print dialog does not appear.
+Android renders a print job from the WebView's own layout, so a WebView that was
+never attached to the window prints blank pages — that was the 3.0.2 bug, and
+`startPrint` in `MainActivity.java` now adds the print page behind the app view
+and forces a measure/layout at A4 (794×1123 px) before handing
+`createPrintDocumentAdapter` to `PrintManager`. The page is removed again when
+the print job finishes. If the dialog opens but the preview is empty, check that
+`attachAndLayout` still runs before `pm.print(...)`.
+
+The app also generates the PDF in-page and saves it with `RxNative.savePdfBase64`.
+That path draws the page onto a canvas, so any image it cannot read taints the
+canvas: clinic artwork is served from the site, which must answer with
+`Access-Control-Allow-Origin: *` (`public/_headers`), and the Supabase uploads
+already do. Without the header the PDF saves without the logo instead of failing.
 
 ## GitHub Releases shows the wrong file as "Latest"
 

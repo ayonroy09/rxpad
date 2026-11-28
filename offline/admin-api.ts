@@ -120,8 +120,9 @@ export async function issueKey(deviceInput: string, plan: string, note: string):
     throw new Error("A device code looks like RXBN-1A2B-3C4D.");
   }
   const device = raw === "*" ? "*" : formatDevice(normalizeDevice(raw) ?? "");
-  if (!onlineSiteUrl) throw new Error("This build has no clinic website address.");
-  const res = await fetch(`${onlineSiteUrl}/api/license`, {
+  const site = onlineSiteUrl();
+  if (!site) throw new Error("This build has no clinic website address.");
+  const res = await fetch(`${site}/api/license`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${session.access_token}`,

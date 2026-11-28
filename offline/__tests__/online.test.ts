@@ -12,7 +12,8 @@ testEnv.__rxpadTestEnv = {
 };
 
 const { setKv, getKv } = await import("../db");
-const { licenseStatus, requestPasswordReset, LICENSE_REVOKED_MESSAGE } = await import("../online");
+const { licenseStatus, requestPasswordReset, LICENSE_REVOKED_MESSAGE, ownerSignIn, ensureFreshSession } =
+  await import("../online");
 
 type Call = { url: string; init?: RequestInit; body?: unknown };
 let calls: Call[] = [];
@@ -227,5 +228,75 @@ describe("clinic admin in the app", () => {
       ),
     ).rejects.toThrow(/clinic owner/);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("owner sign-in", () => {
+  const authOk = () =>
+    Response.json({
+      access_token: "new-access",
+      refresh_token: "new-refresh",
+      expires_in: 3600,
+      user: { id: "user-1", email: "abid@rx.local" },
+    });
+  const configOk = (key = "sb_publishable_live") =>
+    Response.json({ url: "https://example.supabase.co", key });
+
+  test("a settings fetch that failed is retried on the next attempt, not latched", async () => {
+    // The old code marked the settings "checked" before trying, so one failed
+    // fetch at cold start (phone still waking its network) left the app saying
+    // "Online sign-in is not configured in this build" until it was restarted.
+    let configHits = 0;
+    respond = (call) => {
+      if (call.url.endsWith("/api/config")) {
+        configHits += 1;
+        throw new TypeError("Failed to fetch");
+      }
+      return authOk();
+    };
+    await ownerSignIn("abid", "secret");
+    await ownerSignIn("abid", "secret");
+    expect(configHits).toBe(2);
+  });
+
+  test("a rotated publishable key is fetched again instead of failing the login", async () => {
+    let configHits = 0;
+    respond = (call) => {
+      if (call.url.endsWith("/api/config")) {
+        configHits += 1;
+        // Unreachable at first, so the cached (now dead) key is the one used.
+        if (configHits === 1) throw new TypeError("Failed to fetch");
+        return configOk();
+      }
+      const headers = call.init?.headers as Record<string, string>;
+      if (headers.apikey === "sb_publishable_dead") {
+        return Response.json({ msg: "Invalid API key" }, { status: 401 });
+      }
+      return authOk();
+    };
+    await setKv("online-config", {
+      url: "https://example.supabase.co",
+      key: "sb_publishable_dead",
+    });
+    const signedIn = await ownerSignIn("abid", "secret");
+    expect(signedIn.access_token).toBe("new-access");
+    expect(configHits).toBe(2);
+    const authCalls = calls.filter((c) => c.url.includes("/auth/v1/token"));
+    expect(authCalls).toHaveLength(2);
+    const retryHeaders = authCalls[1].init?.headers as Record<string, string>;
+    expect(retryHeaders.apikey).toBe("sb_publishable_live");
+  });
+
+  test("an expired session refreshes with the refresh_token grant", async () => {
+    await setKv("owner-session", { ...session, expires_at: 1 });
+    respond = (call) => {
+      if (call.url.includes("/auth/v1/token")) {
+        expect(call.url).toContain("grant_type=refresh_token");
+        return Response.json({ access_token: "fresh", refresh_token: "fresh-r", expires_in: 3600 });
+      }
+      return configOk();
+    };
+    const next = await ensureFreshSession();
+    expect(next?.access_token).toBe("fresh");
   });
 });

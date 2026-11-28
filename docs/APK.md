@@ -7,19 +7,29 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `3.0.2`, versionCode `22` (published as release `v3.0.2`) |
-| File | `releases/rxpad-v3.0.2-release.apk` (7,854,398 B) |
-| SHA-256 | `afd3801d546a36937ee3e1dab5272bd2bd675db9da65ebbd4c8ff1bf54619ecf` |
+| Version | versionName `3.0.3`, versionCode `23` |
+| File | `releases/rxpad-v3.0.3-release.apk` (5,876,914 B) |
+| SHA-256 | `baca17886013eff7ca1d7cad595f75d6941609408ec0e92e3a4c1cbdcde1dd93` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v3.0.2> (sign in to GitHub — the
-repository is private), download `rxpad-v3.0.2-release.apk`, and open it. Allow
+<https://github.com/ayonroy09/rxpad/releases/tag/v3.0.3> (sign in to GitHub — the
+repository is private), download `rxpad-v3.0.3-release.apk`, and open it. Allow
 "install unknown apps" for the browser when Android asks.
 
+What changed in 3.0.3 (versionCode 23): printing works again on the phone — the
+print page is now attached and laid out at A4 before Android's print service reads
+it, which is what a print job needs; a detached page printed blank. Online mode is
+repaired: the publishable key is baked into the app (no longer only fetched from
+the website at run time), a settings fetch that failed at cold start is retried
+instead of disabling sign-in until the next restart, a rotated key is fetched
+again instead of failing the login, and session refresh uses the correct
+`refresh_token` grant so an owner is no longer signed out after about an hour.
+The clinic artwork is served with CORS (`public/_headers`, shipped with the next
+website deploy) so it can be drawn into the PDF instead of coming out blank.
 What changed in 3.0.2 (versionCode 22): the clinic logo and watermark come from
 the website, a doctor's own uploaded artwork still wins, and a saved URL that can
 no longer load — an expired signed link from the retired project, or a storage

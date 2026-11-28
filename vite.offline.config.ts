@@ -47,17 +47,28 @@ function offlineIndexHtml(): Plugin {
 // panel all refuse with "not configured", and the app looks empty. The public
 // site address is the default; VITE_ONLINE_URL overrides it for a staging build.
 const SITE_URL = process.env.VITE_ONLINE_URL || "https://ayonroy09-rxpad.royayon01.workers.dev";
-if (!process.env.VITE_SUPABASE_URL || !process.env.VITE_SUPABASE_PUBLISHABLE_KEY) {
+// Both values are public (they ship to every browser on the website). The app
+// needs them baked in: without the key it cannot sign in until its first
+// /api/config fetch succeeds, which is why a phone that launched with no network
+// answered "Online sign-in is not configured in this build" and stayed that way.
+const SUPABASE_URL =
+  process.env.VITE_SUPABASE_URL || "https://thqwipkpcblhwhaimxcd.supabase.co";
+const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+if (!SUPABASE_KEY) {
   console.warn(
-    "offline build: VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY missing — " +
-      "online sign-in will be disabled in this build.",
+    "offline build: VITE_SUPABASE_PUBLISHABLE_KEY missing — sign-in works only after " +
+      "the app reaches the website once (it fetches the key from /api/config).",
   );
 }
 
 export default defineConfig({
   root: path.resolve(import.meta.dirname, "offline"),
   base: "./",
-  define: { "import.meta.env.VITE_ONLINE_URL": JSON.stringify(SITE_URL) },
+  define: {
+    "import.meta.env.VITE_ONLINE_URL": JSON.stringify(SITE_URL),
+    "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(SUPABASE_URL),
+    "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(SUPABASE_KEY),
+  },
   plugins: [react(), tailwindcss(), offlineIndexHtml()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   build: {
