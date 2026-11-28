@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import "./fake-idb-setup";
+import { onlineBaseUrl, onlineSignInUrl } from "../online-url";
 
 // The online module reads its configuration at import time, so the test build
 // settings must exist before the module loads.
@@ -110,4 +111,19 @@ describe("requestPasswordReset", () => {
 test("the revoked message tells the doctor what to do", () => {
   expect(LICENSE_REVOKED_MESSAGE).toMatch(/revoked by the administrator/);
   expect(LICENSE_REVOKED_MESSAGE).toMatch(/restore/);
+});
+
+describe("the owner site address", () => {
+  test("a sign-in URL baked by an older build still reaches the licence API", () => {
+    const base = onlineBaseUrl("https://rxpad.example.com/auth/");
+    expect(base).toBe("https://rxpad.example.com");
+    expect(`${base}/api/license`).toBe("https://rxpad.example.com/api/license");
+  });
+
+  test("the in-app viewer opens the sign-in page", () => {
+    expect(onlineSignInUrl(onlineBaseUrl("https://rxpad.example.com/auth"))).toBe(
+      "https://rxpad.example.com/auth",
+    );
+    expect(onlineSignInUrl("")).toBe("");
+  });
 });

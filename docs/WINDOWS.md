@@ -76,11 +76,26 @@ On Windows, with Rust + Node + Bun installed:
 
 ```powershell
 bun install
+$env:VITE_ONLINE_URL = "https://ayonroy09-rxpad.royayon01.workers.dev"
 bun tools/build-windows.ts --build      # dist-offline → windows-shell/web
 cd windows-shell
 npm install --global @tauri-apps/cli@^2
 tauri build --bundles nsis              # NSIS installer + RxPad.exe
 ```
+
+### Build settings
+
+`--build` refuses to run without `VITE_ONLINE_URL` (the owner site's **root**
+address — `…/auth` is accepted and stripped, because `/api/config` and
+`/api/license` live on the root), and the assembler then greps the produced
+bundle to prove the address landed. Without it the app opens with
+"Online sign-in is not configured in this build" and can never sign in, pull
+data, or receive a licence key.
+
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are optional: the app
+fetches both from `<site>/api/config` on the first request and caches them, so a
+rotated publishable key does not need a rebuild. CI sets only
+`VITE_ONLINE_URL`.
 
 Output: `windows-shell/src-tauri/target/release/RxPad.exe` and the installer in
 `target/release/bundle/nsis/`.

@@ -19,6 +19,16 @@ const shim = join(root, "windows-shell", "shell", "rx-native.js");
 
 const rebuild = process.argv.includes("--build");
 
+// Without the site address the app opens with "Online sign-in is not configured
+// in this build": no owner sign-in, no data pull, and no licence for the device.
+// The Supabase URL/key are optional — the app fetches them from
+// `<site>/api/config` on the first request and caches them.
+if (rebuild && !process.env.VITE_ONLINE_URL?.trim()) {
+  throw new Error(
+    "--build needs VITE_ONLINE_URL — see docs/WINDOWS.md §4 \"Build settings\".",
+  );
+}
+
 if (rebuild || !existsSync(join(dist, "index.html"))) {
   console.log("• building the offline app (vite.offline.config.ts)");
   // `bun x` rather than `bunx`: bun.exe is a real executable on Windows, where the
@@ -40,6 +50,21 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(dist, out, { recursive: true });
 cpSync(shim, join(out, "rx-native.js"));
+
+// Prove the settings really reached the bundle instead of trusting the env.
+const bundleText = readdirSync(join(out, "assets"))
+  .filter((file) => file.endsWith(".js"))
+  .map((file) => readFileSync(join(out, "assets", file), "utf8"))
+  .join("\n");
+const onlineUrl = process.env.VITE_ONLINE_URL?.trim();
+if (onlineUrl && !bundleText.includes(onlineUrl)) {
+  throw new Error(`VITE_ONLINE_URL (${onlineUrl}) did not reach the bundle`);
+}
+if (!onlineUrl && !rebuild) {
+  console.log(
+    "• VITE_ONLINE_URL not set: reusing dist-offline as it is — owner sign-in works only if it was built with a site address",
+  );
+}
 
 function htmlFiles(dir: string): string[] {
   const found: string[] = [];

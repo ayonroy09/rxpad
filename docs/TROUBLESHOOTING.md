@@ -107,15 +107,18 @@ was signed with a different key (versionCode 4) — do not use it; install
 `RXPAD_KEYSTORE_PASSWORD` must be exported in the same shell that runs
 `./gradlew`. Relative paths resolve from the `app/` module and fail.
 
-## "Online sign-in is not configured in this build" (APK)
+## "Online sign-in is not configured in this build" (APK and Windows)
 
-The offline bundle is built without its Supabase settings. `offline/online.ts`
-needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` at build time —
-`VITE_ONLINE_URL` alone only fixes the dead "Online" button. Build with all
-three (see [APK.md](APK.md)) and check the bundle before packaging:
+The bundle carries no owner-site address. Only `VITE_ONLINE_URL` is required at
+build time, and it must be the site **root** (`…/auth` is accepted and stripped
+— with `/auth` kept, `/api/config` and `/api/license` answered 404). With it the
+app fetches the Supabase URL and publishable key from `<site>/api/config` on the
+first request and caches them, so a rotated key needs no rebuild; baking
+`VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` as well is optional and
+skips that round trip. Check the bundle before packaging:
 
 ```bash
-grep -c thqwipkpcblhwhaimxcd dist-offline/assets/main-*.js   # expected: 1
+grep -c ayonroy09-rxpad.royayon01.workers.dev dist-offline/assets/main-*.js   # expected: 1
 ```
 
 ## The pad goes blank when opening New prescription

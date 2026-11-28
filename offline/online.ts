@@ -2,6 +2,7 @@ import { toEmail } from "@/lib/credentials";
 import { formatDevice } from "@/lib/license";
 import type { DoctorProfile } from "@/lib/rx-types";
 import { getKv, setKv } from "./db";
+import { onlineBaseUrl } from "./online-url";
 import { deactivate } from "./licensing";
 
 // The offline app never imports the Supabase client or server functions — owner
@@ -18,9 +19,9 @@ let SUPABASE_KEY = String(
 );
 // The owner's website. Pull asks it to issue this device's license key when the
 // server has none yet, so sign-in alone is enough to activate the app.
-const ONLINE_URL = String(
+const ONLINE_URL = onlineBaseUrl(
   testEnv.__rxpadTestEnv?.VITE_ONLINE_URL ?? env.VITE_ONLINE_URL ?? "",
-).replace(/\/$/, "");
+);
 const KV_SESSION = "owner-session";
 
 /** Shown when the server says this device's key was taken away by an admin. */
@@ -263,6 +264,7 @@ export async function licenseStatus(device: string): Promise<LicenseState | null
 
 /** Files a password-reset request the admin sees on the website's Logins page. */
 export async function requestPasswordReset(username: string, message: string): Promise<void> {
+  await ensureOnlineConfig();
   if (!onlineConfigured()) throw new Error("Online requests are not configured in this build");
   const email = toEmail(username);
   if (!email) throw new Error("Type your username first");

@@ -41,7 +41,7 @@ import {
   type OfflineMedicine,
 } from "./db";
 import { activate, checkStoredLicense, deactivate, deviceLabel, getDeviceHex } from "./licensing";
-import { ONLINE_URL, openSite, printPage, saveTextFile } from "./native";
+import { ONLINE_SIGN_IN_URL, ONLINE_URL, openSite, printPage, saveTextFile } from "./native";
 import {
   getOwnerSession,
   ownerSignIn,
@@ -171,7 +171,7 @@ export function App() {
                 aria-label="Online"
                 className={btn}
                 onClick={() => {
-                  if (allowLeave()) openSite(ONLINE_URL);
+                  if (allowLeave()) openSite(ONLINE_SIGN_IN_URL);
                 }}
               >
                 <Globe className="h-4 w-4" /> <span className="hidden sm:inline">Online</span>
@@ -446,7 +446,9 @@ export function OwnerSignIn({
     if (r.profile) window.dispatchEvent(new Event("rxpad:profile-updated"));
   };
 
-  if (!onlineConfigured()) {
+  // The Supabase pair arrives from the site's /api/config on the first request, so
+  // only a missing site address means this build cannot sign in at all.
+  if (!ONLINE_URL) {
     return compact ? null : (
       <p className="text-sm text-muted-foreground">
         Online sign-in is not configured in this build. Activate with a license key instead.
@@ -499,7 +501,7 @@ export function OwnerSignIn({
           </button>
         </div>
         {ONLINE_URL ? (
-          <button type="button" className={`${ghost} w-full`} onClick={() => openSite(ONLINE_URL)}>
+          <button type="button" className={`${ghost} w-full`} onClick={() => openSite(ONLINE_SIGN_IN_URL)}>
             <Globe className="h-4 w-4" /> Open the admin website (in app)
           </button>
         ) : null}
@@ -1540,7 +1542,7 @@ function SettingsPage({
             type="button"
             className={btn}
             onClick={() => {
-              openSite(ONLINE_URL);
+              openSite(ONLINE_SIGN_IN_URL);
             }}
           >
             <Globe className="h-4 w-4" /> Open online version

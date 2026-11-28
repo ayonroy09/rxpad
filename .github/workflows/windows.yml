@@ -40,6 +40,11 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Assemble the offline bundle for the shell
+        # The owner site's address is public and must be baked, or the .exe opens
+        # with "Online sign-in is not configured in this build". Supabase settings
+        # are NOT baked: the app fetches them from <site>/api/config at runtime.
+        env:
+          VITE_ONLINE_URL: https://ayonroy09-rxpad.royayon01.workers.dev
         run: bun tools/build-windows.ts --build
 
       - uses: dtolnay/rust-toolchain@stable

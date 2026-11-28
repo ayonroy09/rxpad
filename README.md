@@ -103,7 +103,7 @@ All configuration is environment-based ([.env.example](.env.example)):
 | `VITE_SUPABASE_URL` | website build | Supabase project URL (public) |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | website build | publishable key (public) |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Worker build | same values, baked into the Worker for SSR |
-| `VITE_ONLINE_URL` | offline build | owner sign-in URL the APK talks to |
+| `VITE_ONLINE_URL` | offline build / Windows build | owner site root the app talks to (`/api/config`, `/api/license`; a `…/auth` value is stripped) |
 | `LICENSE_SIGNING_SEED` | key issuing | Ed25519 seed; never in the repo or the app |
 | `RXPAD_KEYSTORE`, `RXPAD_KEYSTORE_PASSWORD` | Android release | signing keystore, build machine only |
 

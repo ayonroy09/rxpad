@@ -51,16 +51,15 @@ update and it cannot verify keys issued today.
 
 Prerequisites: JDK 17, Android SDK 34 (`ANDROID_HOME`), Bun, and the keystore.
 
-1. Build the pad bundle. Both the online sign-in URL **and** the Supabase URL
-   and publishable key must be set: without the URL the "Owner: sign in online"
-   button renders dead, and without the Supabase pair the sign-in form renders
-   but every attempt says "Online sign-in is not configured in this build". All
-   three are baked in at build time.
+1. Build the pad bundle. Only the owner-site **root** address is required
+   (`…/auth` is accepted and stripped); with it the app fetches the Supabase URL
+   and publishable key from `<site>/api/config` on first use. Baking the Supabase
+   pair as well is optional and skips that round trip.
 
 ```bash
 VITE_SUPABASE_URL=https://thqwipkpcblhwhaimxcd.supabase.co \
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_... \
-VITE_ONLINE_URL=https://ayonroy09-rxpad.royayon01.workers.dev/auth \
+VITE_ONLINE_URL=https://ayonroy09-rxpad.royayon01.workers.dev \
   bunx vite build --config vite.offline.config.ts
 ```
 
@@ -70,7 +69,7 @@ into the shell, check the settings really landed in the bundle — this catches
 the "form renders but sign-in is not configured" build:
 
 ```bash
-grep -c thqwipkpcblhwhaimxcd dist-offline/assets/main-*.js   # expected: 1
+grep -c ayonroy09-rxpad.royayon01.workers.dev dist-offline/assets/main-*.js   # expected: 1
 ``` The config reads
 `offline/main.tsx` directly and generates `dist-offline/index.html` itself; the
 `offline/index.html` in the working tree may be a stale build artifact and is

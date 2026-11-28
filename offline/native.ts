@@ -1,4 +1,5 @@
 import { printInAndroidApp } from "@/lib/rx-pdf";
+import { onlineBaseUrl, onlineSignInUrl } from "./online-url";
 // Bridges to the small native helpers in the Android shell (android-shell/ MainActivity).
 type AndroidBridge = {
   printHtml?: (html: string, name: string) => void;
@@ -56,7 +57,8 @@ export function hardwareSeed(): string {
 
 // Optional owner-only web sign-in. Set VITE_ONLINE_URL in the environment when
 // building; the offline app works with no network and treats this as secondary.
-export const ONLINE_URL = import.meta.env.VITE_ONLINE_URL ?? "";
+export const ONLINE_URL = onlineBaseUrl(import.meta.env.VITE_ONLINE_URL);
+export const ONLINE_SIGN_IN_URL = onlineSignInUrl(ONLINE_URL);
 
 type AndroidSiteBridge = AndroidBridge & { showSite?: (url: string) => void };
 
