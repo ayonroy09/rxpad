@@ -83,7 +83,7 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
 `releases/rxpad-v3.0.1-release.apk` — SHA-256
-`60de6d4177d49e8931cc4feba3d7253dcdb969a2294b4b5a19eb92ede104a3d2`.
+`b87783142332bf6719e4c6e0a0c29761b4919f5a075debbe4e3098ff422e385f`.
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 

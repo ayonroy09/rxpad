@@ -64,9 +64,9 @@ function when(iso: string | null) {
 }
 
 function statusOf(row: LicenseRow) {
-  if (row.revoked_at) return { label: "Revoked", tone: "text-red-700" };
+  if (row.revoked_at) return { label: "Revoked", tone: "text-[#b42318]" };
   if (row.expires_on && new Date(row.expires_on) < new Date())
-    return { label: "Expired", tone: "text-red-700" };
+    return { label: "Expired", tone: "text-[#b42318]" };
   return { label: "Active", tone: "text-primary" };
 }
 
@@ -613,7 +613,7 @@ function Logins({ data, run, busy }: { data: AdminSnapshot | null; run: Run; bus
                     {row.role}
                   </span>
                   <span
-                    className={`text-xs font-medium ${row.active ? "text-primary" : "text-destructive"}`}
+                    className={`text-xs font-medium ${row.active ? "text-primary" : "text-[#b42318]"}`}
                   >
                     {row.active ? "Active" : "Disabled"}
                   </span>
