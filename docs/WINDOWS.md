@@ -55,6 +55,14 @@ commit; its artifact carries the sizes and SHA-256 of both files. A manual
 (`workflow_dispatch`) run publishes `windows-v<version>` itself, so no one has to
 run `gh release create` by hand.
 
+3.0.3 (menu ids that match the app, Supabase settings baked at CI build time) came
+from `windows-build` run `46165769283` (manual dispatch) on `63c4019`:
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `RxPad-Setup-3.0.3.exe` | 301,438,148 B | `960ddb8e7b0651626847b008e7235b59ef774e2317da68600800dda7ab2e80a9` |
+| `RxPad-Portable-3.0.3.zip` | 3,552,935 B | `983aabb97227f4d7005ca0153725225f8a11e613fea31637da62fbae1ba0bf85` |
+
 3.0.2 (clinic artwork fix) came from
 `windows-build` run `46159321440` (run 13) on `01d1ea3`:
 
