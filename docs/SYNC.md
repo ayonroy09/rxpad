@@ -140,7 +140,7 @@ psql -h localhost -U ubuntu -d app -f supabase/migrations/20261127120000_device_
 
 ## Not in this phase
 
-- The old `v2/` pad was deleted in 2.12; the shipped APK is built from `offline/`.
+- `v2/` is obsolete: only the helpers its unit tests cover (license, sheets, online-license) remain, and their tests still pass; the shipped APK is built from `offline/`.
 - Visits are not a separate table yet; they travel inside `client_payload`.
 - A username cannot be changed; the login id is `<name>@rx.local`.
 - Photos/attachments are not synced.
