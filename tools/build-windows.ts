@@ -21,7 +21,9 @@ const rebuild = process.argv.includes("--build");
 
 if (rebuild || !existsSync(join(dist, "index.html"))) {
   console.log("• building the offline app (vite.offline.config.ts)");
-  execFileSync("bunx", ["vite", "build", "--config", "vite.offline.config.ts"], {
+  // `bun x` rather than `bunx`: bun.exe is a real executable on Windows, where the
+  // bunx shim is a .cmd that execFile cannot launch.
+  execFileSync("bun", ["x", "vite", "build", "--config", "vite.offline.config.ts"], {
     cwd: root,
     stdio: "inherit",
   });
