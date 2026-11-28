@@ -27,15 +27,15 @@ your own Cloudflare Worker, your own signed APK and Windows build.
 | Platform | Get it |
 | --- | --- |
 | **Android** (phone) | [![Download the Android APK](https://img.shields.io/badge/%E2%AC%87%20Download%20APK%20for%20Android-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.3) |
-| **Windows** installer (`.exe`) | [![Download the Windows installer](https://img.shields.io/badge/%E2%AC%87%20Download%20EXE%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.2) |
-| **Windows** portable (no install) | [![Download the Windows portable build](https://img.shields.io/badge/%E2%AC%87%20Download%20Portable%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.2) |
+| **Windows** installer (`.exe`) | [![Download the Windows installer](https://img.shields.io/badge/%E2%AC%87%20Download%20EXE%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3) |
+| **Windows** portable (no install) | [![Download the Windows portable build](https://img.shields.io/badge/%E2%AC%87%20Download%20Portable%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3) |
 
 Both platforms are on <https://github.com/ayonroy09/rxpad/releases>. Current
 files: the APK `rxpad-v3.0.3-release.apk` in the
 [`v3.0.3` release](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.3),
-and the Windows installer `RxPad-Setup-3.0.2.exe` with the portable build
-`RxPad-Portable-3.0.2.zip` in the
-[`windows-v3.0.2` release](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.2)
+and the Windows installer `RxPad-Setup-3.0.3.exe` with the portable build
+`RxPad-Portable-3.0.3.zip` in the
+[`windows-v3.0.3` release](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3)
 (both produced by the `windows-build` workflow).
 
 Android and Windows live in **separate releases**: Android under `v2.x` tags,

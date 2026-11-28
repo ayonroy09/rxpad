@@ -26,28 +26,45 @@ download URL and the README links need no escaping. The setup file is ~300 MB
 because it carries the full WebView2 offline installer.
 
 The published downloads live on
-[the releases page](https://github.com/ayonroy09/rxpad/releases). 3.0.2 is the
-current one: [`windows-v3.0.2`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.2)
-as `RxPad-Setup-3.0.2.exe` and `RxPad-Portable-3.0.2.zip`. 3.0.1 — native menu
+[the releases page](https://github.com/ayonroy09/rxpad/releases). 3.0.3 is the
+current one, published in
+[`windows-v3.0.3`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3)
+as `RxPad-Setup-3.0.3.exe` and `RxPad-Portable-3.0.3.zip`. 3.0.1 — native menu
 bar, WebView2 A4 PDF, clinic admin inside the app — stays in
 [`windows-v3.0.1`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.1),
 proven green by `windows-build` run `46152588311` on `216f1ba`. Each Windows
 release keeps the Android APK out of it: Android ships under the `v3.x` tags, and
 `v3.0.2` carries only the APK.
 
-3.0.2 (clinic artwork fix) is versioned in `windows-shell/src-tauri/tauri.conf.json`
-and `Cargo.toml`, and published in `windows-v3.0.2`. Its binaries came from
-`windows-build` run `46159321440` (run 13) on `01d1ea3` — a Linux workspace cannot
-produce a trustworthy `.exe`:
+3.0.3 carries the two fixes that first shipped on Android in the `v3.0.3` APK,
+plus the menu repair:
+
+- Every menu item now reaches the app. `menu.rs` sent `new-rx` / `print-rx`
+  while the app answered `new` / `print`, so File › New prescription and
+  Print… only showed "Open a prescription first." Both sides share
+  `offline/menu-actions.ts`, and `offline/__tests__/sync.test.ts` fails if a
+  menu id has no action.
+- The bundle bakes the public Supabase URL and publishable key, which
+  `windows-build` reads from `<site>/api/config` at build time (nothing secret
+  is committed), so sign-in no longer waits for that round trip.
+
+3.0.3 is versioned in `windows-shell/src-tauri/tauri.conf.json` and
+`Cargo.toml`, and built from commit `aa6fbaa` — a Linux workspace cannot produce
+a trustworthy `.exe`, so the files come from the `windows-build` run for that
+commit; its artifact carries the sizes and SHA-256 of both files. A manual
+(`workflow_dispatch`) run publishes `windows-v<version>` itself, so no one has to
+run `gh release create` by hand.
+
+3.0.2 (clinic artwork fix) came from
+`windows-build` run `46159321440` (run 13) on `01d1ea3`:
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
 | `RxPad-Setup-3.0.2.exe` | 301,435,613 B | `48c00adda8c1651c2b9825f2135fa18179bc1c5da42107bb02abb6a0717e8d07` |
 | `RxPad-Portable-3.0.2.zip` | 3,552,550 B | `7795c8915eaa4d35c7e666a80a3931dbe76dff2572dc29570707a25f51d27110` |
 
-Publishing that release also starts a fresh `windows-build` run, which rebuilds
-and re-attaches both files; either copy is the same commit. The hashes above are
-what `gh run download 46159321440` produced.
+Publishing a release also starts a fresh `windows-build` run, which rebuilds and
+re-attaches both files; either copy is the same commit.
 
 Both install over a previous version without touching data. The uninstaller
 removes the program, not `%APPDATA%\RxPad`.

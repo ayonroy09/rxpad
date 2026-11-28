@@ -126,8 +126,10 @@ grep -c ayonroy09-rxpad.royayon01.workers.dev dist-offline/assets/main-*.js   # 
 grep -c sb_publishable_ dist-offline/assets/main-*.js                        # expected: 1
 ```
 
-Windows 3.0.2 and earlier carry the old behaviour; their build has to be redone
-from this source (`windows-shell/README`-style workflow, `tools/build-windows.ts`).
+Windows 3.0.3 is the first Windows build that carries this, because
+`windows-build` now reads both values from `/api/config` and passes them to
+`tools/build-windows.ts`; 3.0.2 and earlier carry the old behaviour and have to
+be rebuilt from this source.
 
 ## The pad goes blank when opening New prescription
 
