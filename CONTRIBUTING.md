@@ -38,9 +38,10 @@ A change is finished only when all five surfaces below match the code. Skipping
 one is how "the site still shows the old thing" and "the docs name an old
 commit" happen; both have happened in this project.
 
-1. **Code and tests.** `bunx tsc --noEmit`, `bun test src offline/__tests__`,
-   and for `v2/` changes `cd v2 && bunx tsc --noEmit && bun test src`. UI work
-   also needs a render at 390 px and 1280 px.
+1. **Code and tests.** `bunx tsc --noEmit` and `bun test src offline/__tests__`;
+   for the legacy helpers in `v2/`, `cd v2 && bun test src` (15 passing — the
+   folder has no tsconfig, so `tsc` there fails by design). UI work also needs a
+   render at 390 px and 1280 px.
 2. **GitHub.** Commit, push to `master`, and publish a release when the APK
    changes (`.apk` in `releases/`, SHA-256 in the release notes).
 3. **Cloudflare.** Rebuild with all five Supabase env vars and deploy; then

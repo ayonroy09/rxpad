@@ -92,10 +92,11 @@ to Math.random; `offline/__tests__/db.test.ts` ("record ids") pins it.
 
 ## Medicine or clinic search finds nothing
 
-The search matches the text users actually type. The old v2 pad (removed in 2.12) built
-the searchable string from name, address, area and facility type; the earlier
-bug where "Niramoy Clinic Hospital" matched nothing was that "hospital" was not
-in the searchable text. If a facility is missing entirely, it is not in
+The search matches the text users actually type. The offline pad matches every
+word against name + specialty + address (`matchesDirectoryRow` in
+`src/lib/clinic-apply.ts`); the earlier bug where "Niramoy Clinic Hospital"
+matched nothing was that "hospital" was not in the searched text. A facility
+whose full name fails to match means the row's name or address lacks that word. If a facility is missing entirely, it is not in
 `offline/public/directory.json` — rebuild it with
 `bun tools/build-directory-bundle.ts`.
 

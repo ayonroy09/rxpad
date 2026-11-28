@@ -345,15 +345,17 @@ The commands that pass in this repository:
 ```bash
 bunx tsc --noEmit                              # main app types
 bun test src offline/__tests__                # main tests (82 passing as of 2026-11-28)
-cd v2 && bunx tsc --noEmit && bun test src     # v2 types + tests (15 passing as of 2026-11-27)
+cd v2 && bun test src                          # legacy v2 helpers' tests (15 passing as of 2026-11-28)
 ```
+
+`v2/` is a legacy stub: it holds six helpers and their tests, nothing runnable
+and no tsconfig, so `bunx tsc --noEmit` there fails — run `bun test src` only.
 
 UI work is not done until rendered at **390 px and 1280 px** and checked for
 overflow, clipped text, overlap and low contrast. The managed preview serves
-the `offline/` root on port 3000; to browser-check the v2 build, copy a v2
-build into `offline/v2check-gate/` (rewrite `/assets/` to `./assets/` in its
-index.html) and browse `http://127.0.0.1:3000/v2check-gate/`. If that path is
-unavailable, say "Not visually verified" instead of burning time.
+the `offline/` build on port 3000, which is the only UI that ships (the website
+is verified with `curl` per §6, the app in the preview or on a device). If the
+preview is unavailable, say "Not visually verified" instead of burning time.
 
 ### 10.3 Deploy the website to Cloudflare
 
@@ -530,7 +532,7 @@ Full page: [TROUBLESHOOTING.md](TROUBLESHOOTING.md). The big ones:
 | --- | --- | --- |
 | "This page didn't load" on the Worker | Built without `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` server-side | Rebuild with §7 env, redeploy |
 | "Admins only" on Licenses / Data Centre zeros | Same root cause — admin server functions erroring | Same fix; verify with §6 probe |
-| "No facility matches that" on full clinic names | Search text missing the facility-type word | Fixed in `v2/src/data.ts` (2026-11-26); keep the type word searchable |
+| "No facility matches that" on full clinic names | Search text missing the facility-type word | Keep the type word in the row's name/address — the offline match is `matchesDirectoryRow` (`src/lib/clinic-apply.ts:120`), which joins name, specialty and address |
 | Gradle fails: "path may not be null or empty string" | Keystore env not exported | `set -a; source ~/keystore/keystore.env; set +a` |
 | Gradle signing fails on paths | Relative keystore path | Use absolute `RXPAD_KEYSTORE` |
 | APK won't install over old version | Different signing key | Must sign with the permanent keystore (§10.4 step 5) |
