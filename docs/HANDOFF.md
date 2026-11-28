@@ -7,7 +7,7 @@ asking the owner anything. Companion pages in `docs/` go deeper on each
 system; this page is the map and the rulebook.
 
 Started 2026-11-26; the live values were last re-checked 2026-11-28 against
-commit `a03443e` on `master`. Where a fact can change (row counts, versions,
+commit `9a84d48` on `master`. Where a fact can change (row counts, versions,
 deployed builds), the date it was checked is stated.
 
 ---
