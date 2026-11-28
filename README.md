@@ -38,8 +38,8 @@ and the Windows installer `RxPad-Setup-3.0.3.exe` with the portable build
 [`windows-v3.0.3` release](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3)
 (both produced by the `windows-build` workflow).
 
-Android and Windows live in **separate releases**: Android under `v2.x` tags,
-Windows under `windows-v2.x` tags — <https://github.com/ayonroy09/rxpad/releases>.
+Android and Windows live in **separate releases**: Android under `v3.x` tags,
+Windows under `windows-v3.x` tags — <https://github.com/ayonroy09/rxpad/releases>.
 The portable zip needs no installer; keep its folder on a local disk or USB stick.
 
 > **Personal project.** This is the owner's private, non-commercial software,
@@ -152,6 +152,28 @@ bun test src                    # main app unit tests
 bun test offline/__tests__      # offline pad tests
 bun run lint                    # ESLint + Prettier
 ```
+
+### Windows app (`windows-shell/`)
+
+Tauri 2 (Rust shell + the same offline web app), so the renderer is the offline
+build in `dist-offline/`, not a second copy of the UI.
+
+```bash
+bun tools/build-windows.ts                # copy dist-offline/ into windows-shell/web/
+VITE_ONLINE_URL=https://<your-site> \
+  bun tools/build-windows.ts --build      # …and cargo build the Windows bundle
+bun test offline/__tests__                # menu ids, shortcuts and the RxNative bridge
+```
+
+`--build` is the one step that also needs `VITE_ONLINE_URL`, the address of your
+own site; the app reads its Supabase settings from it.
+
+The `.exe` installer is only trustworthy when a Windows runner produces it:
+push to `master` (paths under `offline/`, `windows-shell/`, `src/`) or run
+`gh workflow run windows-build` by hand — a manual run publishes
+`windows-v<version>` itself, with the public Supabase URL and publishable key
+read from `<site>/api/config` at build time. Router, menu, capabilities and the
+`window.RxNative` bridge are documented in [docs/WINDOWS.md](docs/WINDOWS.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 

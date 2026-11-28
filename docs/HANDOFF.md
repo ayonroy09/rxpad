@@ -160,7 +160,7 @@ Key source files by job:
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | `v3.0.3` (2026-11-28 16:03 UTC): `releases/rxpad-v3.0.3-release.apk` — versionCode 23, 5,876,914 B, SHA-256 `baca1788…de1dd93`, certificate `69e2d61d…fe294e4` (same key as 3.0.2), holds the "Latest" badge. Windows 3.0.3 is built from `aa6fbaa` and published as `windows-v3.0.3` (`RxPad-Setup-3.0.3.exe`, `RxPad-Portable-3.0.3.zip`). Previous: tag `v3.0.2` (APK versionCode 22, SHA-256 `afd3801d…19ecf`); tag `windows-v3.0.2` carries `RxPad-Setup-3.0.2.exe` (287 MiB) and `RxPad-Portable-3.0.2.zip` (3.4 MiB). `windows-v3.0.1` was moved off "Latest" with `gh api -X PATCH …/releases/<id> -f make_latest=false` | 2026-11-28 |
+| Latest release | `v3.0.3` (2026-11-28 16:03 UTC, APK replaced 16:34 UTC from `63c4019`): `releases/rxpad-v3.0.3-release.apk` — versionCode 23, 5,877,037 B, SHA-256 `275efae4…4d23b60`, certificate `69e2d61d…fe294e4` (same key as 3.0.2), holds the "Latest" badge. Windows 3.0.3 is built from `aa6fbaa` and is published as `windows-v3.0.3` (`RxPad-Setup-3.0.3.exe`, `RxPad-Portable-3.0.3.zip`). Previous: tag `v3.0.2` (APK versionCode 22, SHA-256 `afd3801d…19ecf`); tag `windows-v3.0.2` carries `RxPad-Setup-3.0.2.exe` (287 MiB) and `RxPad-Portable-3.0.2.zip` (3.4 MiB). `windows-v3.0.1` was moved off "Latest" with `gh api -X PATCH …/releases/<id> -f make_latest=false` | 2026-11-28 |
 | Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
@@ -487,7 +487,7 @@ runs it, and so does **Actions → windows-build → Run workflow**. Download
 `RxPad-Portable-<version>.zip`. A published `windows-v3.x` release gets the same
 two files attached, and is the download the README buttons point at.
 Published: `v3.0.3` (2026-11-28 16:03 UTC) with `rxpad-v3.0.3-release.apk`
-(versionCode 23, SHA-256 `baca1788…de1dd93`, same signing certificate as 3.0.2) and
+(versionCode 23, SHA-256 `275efae4…4d23b60`, same signing certificate as 3.0.2) and
 it holds the "Latest" badge; `v3.0.2` (2026-11-28) with `rxpad-v3.0.2-release.apk`,
 and `windows-v3.0.2` (2026-11-28) with `RxPad-Setup-3.0.2.exe` and
 `RxPad-Portable-3.0.2.zip`; the Windows binaries were proven green on `01d1ea3` by
