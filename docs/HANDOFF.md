@@ -152,7 +152,7 @@ Key source files by job:
 | Item | Value | Checked |
 | --- | --- | --- |
 | GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
-| Code commit (Worker built from this) | `96d48ef` — "Docs: 3.0.1 built and green, release publication pending" (pushed to `origin/master` on 2026-11-28; the Worker was built from `d51c263`, and website code under `src/` has not changed since `b67666d`, so it is current) | 2026-11-28 |
+| Code commit (Worker built from this) | `0bd00f3` — "Release 3.0.2: APK and Windows published, dead Lovable stubs removed" (2026-11-28). The deployed Worker `82db16ce…` serves the same bundle: this commit deletes two modules nothing imported and edits docs only, so no shipped code changed | 2026-11-28 |
 | Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-28 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
