@@ -92,7 +92,7 @@ to Math.random; `offline/__tests__/db.test.ts` ("record ids") pins it.
 
 ## Medicine or clinic search finds nothing
 
-The search matches the text users actually type. In v2, `v2/src/data.ts` builds
+The search matches the text users actually type. The old v2 pad (removed in 2.12) built
 the searchable string from name, address, area and facility type; the earlier
 bug where "Niramoy Clinic Hospital" matched nothing was that "hospital" was not
 in the searchable text. If a facility is missing entirely, it is not in

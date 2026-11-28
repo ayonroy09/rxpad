@@ -14,9 +14,6 @@ one codebase:
   fallback. Settings searches the bundled 3,004-row clinic and hospital
   directory and fills the English fields, plus Bangla when the directory
   genuinely knows the name — never machine transliteration.
-- **Legacy v2 pad** (`v2/`) — the previous React + Vite pad. **Obsolete:** it is
-  not built, shipped or tested for release any more; `offline/` replaced it.
-  Kept only for reference, and removed from the release path.
 
 All three are meant to be run and hosted by their owner: your own Supabase
 project, your own Cloudflare Worker, your own signed APK.
@@ -125,8 +122,6 @@ bun test src                    # main app unit tests
 bun test offline/__tests__      # offline pad tests
 bun run lint                    # ESLint + Prettier
 ```
-
-`v2/` (legacy pad) is not part of the current build or release path.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 

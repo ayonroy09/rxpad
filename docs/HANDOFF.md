@@ -20,7 +20,6 @@ repository ships three products:
 | Product | Where it lives | Runs on | Needs network? |
 | --- | --- | --- | --- |
 | **Website / online portal** | `src/` | TanStack Start (React 19) → Cloudflare Worker, data in Supabase | Yes |
-| **v2 pad (design rewrite)** | `v2/` | Static React + TypeScript, browser storage, Supabase for admin sync | No for writing; yes for sync/admin |
 | **Offline Android app** | `offline/` in an `android-shell/` Capacitor 6 wrapper | IndexedDB, bundled medicine + directory data | Never |
 
 The owner is a single person (the doctor). They hold:
@@ -85,8 +84,6 @@ data to the repo — it lives in the database only.
 ├── src/                  Website (TanStack Start). Routes in src/routes/,
 │                         server functions in src/lib/*.functions.ts and
 │                         *.server.ts, Supabase client in src/integrations/.
-├── v2/                   The v2 pad: static app, its own package.json and
-│                         bun.lock, own tests (bun test src inside v2/).
 ├── offline/              The offline pad. Own Vite config
 │                         (vite.offline.config.ts), IndexedDB storage in
 │                         offline/db.ts, bundled public/medicines.json and
@@ -119,7 +116,6 @@ Key source files by job:
 | `src/lib/profile-templates.ts` | Saved clinic/doctor profile templates (`doctor_profile_templates`) |
 | `src/lib/bengali-translit.ts` | `transliterate()` auto-fills Bengali doctor fields |
 | `src/lib/backup-crypto.ts` | AES-GCM `.rxbak` format (`RXBAK1\|salt\|iv\|ct`) |
-| `v2/src/profile-sync.ts` | Phone ⇄ website clinic-template sync after master sign-in |
 | `offline/db.ts` | Offline store; export/import covers prescriptions, patients, visits |
 
 ---
@@ -176,7 +172,7 @@ Additional secret-handling rules learned the hard way:
 
 - The file-editing tools refuse to write `LICENSE_PUBLIC_KEY` constants even
   though they are public — update `offline/license-public-key.ts` and
-  `v2/src/license-public-key.ts` via shell `printf` instead.
+  `offline/license-public-key.ts` via shell `printf` instead.
 - Never put the signing seed in `.env`, the Vault or the repo. It is
   deliberately reachable only inside the Worker.
 
@@ -298,17 +294,6 @@ TanStack Start (React 19) deployed as a Cloudflare Worker. Sign-in takes a
 | `/account` | **My account**: change your own password, sign out of every device |
 | `/settings` | doctor profile, degrees, chamber details, Bangla fields, profile templates |
 
-### 9.2 v2 pad (`v2/`)
-
-The 2026-11-26 design rewrite ("Clinical Ledger"). Static React +
-TypeScript, browser storage, medicine autocomplete over a bundled copy of the
-catalog, clinic autocomplete over the 3,004-facility directory plus online
-fallback via OpenStreetMap (no API key needed). After master sign-in,
-`v2/src/profile-sync.ts` syncs the clinic template with the website: if the
-website has one the phone downloads it; if the website's copy is empty and
-the phone has one, the phone uploads it. Bengali doctor fields auto-fill via
-`transliterate()` (`src/lib/bengali-translit.ts`; unknown Latin words pass
-through untouched).
 
 ### 9.3 Offline app (`offline/` + `android-shell/`)
 
@@ -350,7 +335,7 @@ run it in full after every change, not only after releases.
 bun install
 cp .env.example .env      # fill the two VITE_ values (§7)
 bun run dev               # website on http://localhost:8080
-cd v2 && bun install && bun run dev   # v2 pad
+
 ```
 
 ### 10.2 Checks before pushing
@@ -450,7 +435,7 @@ key), or a license key issued ahead of time (offline customer path).
   `LICENSE_SIGNING_SEED=... bun tools/license-keygen.ts RXBN-XXXX-XXXX [YYYY-MM-DD|never] [clinic|admin]`
 - **Rotate the signing key**: `bun tools/keygen.ts`, print the new public
   key, embed it into BOTH `offline/license-public-key.ts` and
-  `v2/src/license-public-key.ts` (via shell `printf` — the file tools refuse
+  `offline/license-public-key.ts` (via shell `printf` — the file tools refuse
   these constants), rebuild the APK and website, then `wrangler secret put
   LICENSE_SIGNING_SEED`. Old keys stop working after rotation.
 
@@ -502,7 +487,7 @@ Ed25519-signed data packs:
 
 The clinic template (name, address, Bangla name, logo/watermark, doctor
 details) is saved in `doctor_profile_templates` and managed in Settings. The
-phone and website sync it after master sign-in (`v2/src/profile-sync.ts`).
+phone and website sync it after master sign-in (`src/lib/profile-sync` on the site).
 A template was once thought lost and was recovered from a prescription's
 branding snapshot — prescriptions store branding at save time, which is a
 usable recovery source.

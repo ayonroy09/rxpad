@@ -96,7 +96,7 @@ Key:      28TAQK-800BCG-24SB5S-7EB0AF-8VN2YZ-DV9NM4-FYC5FA-5NE8NG-C5QA71-BTG15D-
 ```
 
 The last line is the check that matters: the public key printed here must equal
-the one in `offline/license-public-key.ts` and `v2/src/license-public-key.ts`,
+the one in `offline/license-public-key.ts`,
 which is `Q2W84KGYQ45P6CNMA6MPW7THSTBJZJX1Y5V4ECS01ETP6QE525QG`.
 
 Use `never` instead of a date for a lifetime key.
@@ -121,7 +121,7 @@ bun tools/keygen.ts
 1. Copy the new **seed** into the Worker: `npx wrangler secret put
    LICENSE_SIGNING_SEED --name ayonroy09-rxpad`, paste, enter.
 2. Copy the new **public key** into `offline/license-public-key.ts` and
-   `v2/src/license-public-key.ts`.
+   `offline/license-public-key.ts`.
 3. Rebuild and republish the APK with a higher `versionCode` (installed copies
    cannot be re-signed; users must install the new build over the old one).
 4. Rebuild and redeploy the website so its Licenses page signs with the new
@@ -130,8 +130,6 @@ bun tools/keygen.ts
 
 ## Testing key verification without the production seed
 
-`v2/src/__tests__/license.test.ts` signs and verifies with its own throwaway
-keypair, so `bun test src` in `v2/` never touches the real seed (13 tests pass).
 
 ## How a device gets its key without typing anything
 
