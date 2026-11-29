@@ -160,7 +160,7 @@ Key source files by job:
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | `v3.0.3` (2026-11-28 16:03 UTC, APK replaced 16:34 UTC from `63c4019`): `releases/rxpad-v3.0.3-release.apk` — versionCode 23, 5,877,037 B, SHA-256 `275efae4…4d23b60`, certificate `69e2d61d…fe294e4` (same key as 3.0.2), holds the "Latest" badge. Windows 3.0.3 is built from `aa6fbaa` and is published as `windows-v3.0.3` (`RxPad-Setup-3.0.3.exe`, `RxPad-Portable-3.0.3.zip`). Previous: tag `v3.0.2` (APK versionCode 22, SHA-256 `afd3801d…19ecf`); tag `windows-v3.0.2` carries `RxPad-Setup-3.0.2.exe` (287 MiB) and `RxPad-Portable-3.0.2.zip` (3.4 MiB). `windows-v3.0.1` was moved off "Latest" with `gh api -X PATCH …/releases/<id> -f make_latest=false` | 2026-11-28 |
+| Latest release | `v3.0.5` (2026-11-29 02:59 UTC, built from `6208824`): `releases/rxpad-v3.0.5-release.apk` — versionCode 25, 5,877,356 B, SHA-256 `f19c5929…43e2b61`, certificate `69e2d61d…fe294e4` (same permanent key), holds the "Latest" badge. Windows 3.0.5 is published as `windows-v3.0.5` (`RxPad-Setup-3.0.5.exe` 301,438,044 B, `RxPad-Portable-3.0.5.zip` 3,553,317 B, SHA-256 `2a89af14…2b33fd`) by run `46218285266` from the same commit. Previous: `v3.0.4` (`windows-v3.0.4` published by run `46175615912` from `cfd77e2`); tag `v3.0.3` (APK versionCode 23, SHA-256 `275efae4…4d23b60`); tag `v3.0.2` (APK versionCode 22, SHA-256 `afd3801d…19ecf`). `windows-v3.0.1` was moved off "Latest" with `gh api -X PATCH …/releases/<id> -f make_latest=false` | 2026-11-29 |
 | Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
 | APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
 
@@ -486,15 +486,18 @@ runs it, and so does **Actions → windows-build → Run workflow**. Download
 `rxpad-windows-<run number>`: `RxPad-Setup-<version>.exe` (the installer) and
 `RxPad-Portable-<version>.zip`. A published `windows-v3.x` release gets the same
 two files attached, and is the download the README buttons point at.
-Published: `v3.0.3` (2026-11-28 16:03 UTC) with `rxpad-v3.0.3-release.apk`
-(versionCode 23, SHA-256 `275efae4…4d23b60`, same signing certificate as 3.0.2) and
-it holds the "Latest" badge; `v3.0.2` (2026-11-28) with `rxpad-v3.0.2-release.apk`,
-and `windows-v3.0.2` (2026-11-28) with `RxPad-Setup-3.0.2.exe` and
-`RxPad-Portable-3.0.2.zip`; the Windows binaries were proven green on `01d1ea3` by
-run `46159321440`. Windows 3.0.3 — the menu repair plus the print and online fixes
-that first shipped in the `v3.0.3` APK — is versioned from commit `aa6fbaa` and is
-published as `windows-v3.0.3` by the `windows-build` run for that commit (a manual
-run publishes the release itself). 3.0.1 stays published as the previous version.
+Published: `v3.0.5` (2026-11-29 02:59 UTC) with `rxpad-v3.0.5-release.apk`
+(versionCode 25, 5,877,356 B, SHA-256 `f19c5929…43e2b61`, same signing certificate
+as 3.0.4) and it holds the "Latest" badge; its Windows counterpart
+`windows-v3.0.5` was published 03:05 UTC by run `46218285266` from the same commit
+`6208824` (`RxPad-Setup-3.0.5.exe` 301,438,044 B, `RxPad-Portable-3.0.5.zip`
+3,553,317 B, SHA-256 `2a89af14…2b33fd`). Before that: `v3.0.4` with
+`rxpad-v3.0.4-release.apk` (versionCode 24, SHA-256 `145e4e0c…7793d02`) and
+`windows-v3.0.4` from `cfd77e2`; `v3.0.3` with `rxpad-v3.0.3-release.apk`
+(versionCode 23, SHA-256 `275efae4…4d23b60`) and `windows-v3.0.3` from `aa6fbaa`;
+`v3.0.2` / `windows-v3.0.2`, whose Windows binaries were proven green on `01d1ea3`
+by run `46159321440`. A manual `windows-build` run publishes the release itself.
+3.0.1 stays published as an older version.
 Full detail: [WINDOWS.md](WINDOWS.md).
 
 ### 10.5 Offline license keys

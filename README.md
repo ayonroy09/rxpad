@@ -11,9 +11,10 @@ one codebase:
 - **Android app** (`offline/` + `android-shell/`) — Capacitor 6 shell around the
   same pad, works with no network. One sign-in with a clinic account licenses
   the phone and pulls your clinic template; a license key is the offline
-  fallback. Settings searches the bundled 3,004-row clinic and hospital
-  directory and fills the English fields, plus Bangla when the directory
-  genuinely knows the name — never machine transliteration.
+  fallback, and one active master key covers every device. Settings searches the
+  bundled 3,004-row clinic and hospital directory and fills the English fields,
+  plus Bangla when the directory genuinely knows the name — never machine
+  transliteration.
 - **Windows app** (`windows-shell/`) — Tauri 2 shell around the same offline app
   for Windows 10/11: a per-user installer and a portable zip, same licence,
   same data, printing and PDFs included. Built by CI, never by hand.
@@ -22,20 +23,29 @@ one codebase:
 All of it is meant to be run and hosted by its owner: your own Supabase project,
 your own Cloudflare Worker, your own signed APK and Windows build.
 
+## Where things stand
+
+| Surface | Version | State |
+| --- | --- | --- |
+| Website (`src/`, Cloudflare Worker) | built from `master` | Live at <https://ayonroy09-rxpad.royayon01.workers.dev>; the served stylesheet carries the pad's print geometry (`padding:8mm 8mm 6mm`, 13 px / 12 px), so paper matches the preview |
+| Android app | `3.0.5`, versionCode 25 | [`v3.0.5`](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.5), published 2026-11-29, signed with the permanent key so it installs over 3.0.4 |
+| Windows app | `3.0.5` | [`windows-v3.0.5`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.5), published 2026-11-29 by the `windows-build` workflow on a Windows runner from the same commit as the APK |
+| Supabase (owner project) | — | Schema lives in [`supabase/migrations/`](supabase/migrations); profile templates, the 8,170-row facility/doctor directory, license keys and clinic accounts. Data repairs are applied by hand and recorded in [docs/HANDOFF.md](docs/HANDOFF.md) |
+
 ## Download
 
 | Platform | Get it |
 | --- | --- |
-| **Android** (phone) | [![Download the Android APK](https://img.shields.io/badge/%E2%AC%87%20Download%20APK%20for%20Android-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.3) |
-| **Windows** installer (`.exe`) | [![Download the Windows installer](https://img.shields.io/badge/%E2%AC%87%20Download%20EXE%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3) |
-| **Windows** portable (no install) | [![Download the Windows portable build](https://img.shields.io/badge/%E2%AC%87%20Download%20Portable%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3) |
+| **Android** (phone) | [![Download the Android APK](https://img.shields.io/badge/%E2%AC%87%20Download%20APK%20for%20Android-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.5) |
+| **Windows** installer (`.exe`) | [![Download the Windows installer](https://img.shields.io/badge/%E2%AC%87%20Download%20EXE%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.5) |
+| **Windows** portable (no install) | [![Download the Windows portable build](https://img.shields.io/badge/%E2%AC%87%20Download%20Portable%20for%20Windows-1565C0?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.5) |
 
 Both platforms are on <https://github.com/ayonroy09/rxpad/releases>. Current
-files: the APK `rxpad-v3.0.3-release.apk` in the
-[`v3.0.3` release](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.3),
-and the Windows installer `RxPad-Setup-3.0.3.exe` with the portable build
-`RxPad-Portable-3.0.3.zip` in the
-[`windows-v3.0.3` release](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3)
+files: the APK `rxpad-v3.0.5-release.apk` in the
+[`v3.0.5` release](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.5),
+and the Windows installer `RxPad-Setup-3.0.5.exe` with the portable build
+`RxPad-Portable-3.0.5.zip` in the
+[`windows-v3.0.5` release](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.5)
 (both produced by the `windows-build` workflow).
 
 Android and Windows live in **separate releases**: Android under `v3.x` tags,
@@ -71,6 +81,8 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 | Release | APK | Notes |
 | --- | --- | --- |
+| [v3.0.5](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.5) | `rxpad-v3.0.5-release.apk` | versionCode 25 — the printed sheet now uses the preview's own margins and type (8 mm sides/top, 6 mm bottom, 13 px / 12 px) instead of a 2 mm inset and 14.5 px / 13 px; duplicating a doctor profile writes "(copy)" to the profile label only, never to the doctor's name that the pad prints |
+| [v3.0.4](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.4) | `rxpad-v3.0.4-release.apk` | versionCode 24 — one active master key covers every device, so revoking an old key no longer locks the phone; revoke, restore and delete are separate actions |
 | [v3.0.3](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.3) | `rxpad-v3.0.3-release.apk` | versionCode 23 — printing fixed (the print page is laid out at A4 before Android prints it), online mode fixed: the publishable key ships in the app, a failed settings fetch is retried, a rotated key is re-fetched, and sessions refresh with the `refresh_token` grant |
 | [v3.0.2](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.2) | `rxpad-v3.0.2-release.apk` | versionCode 22 — the clinic logo and watermark are pulled from the website, a doctor's own upload still wins, and a dead saved URL (expired signed link, path without the per-user folder) is replaced instead of showing a broken image; `v2/`-era traces gone |
 | [v3.0.1](https://github.com/ayonroy09/rxpad/releases/tag/v3.0.1) | `rxpad-v3.0.1-release.apk` | versionCode 21 — clinic admin inside the app (keys, logins, password requests, with Back), Windows menu bar and real A4 PDFs |
@@ -86,8 +98,8 @@ Everything is documented in the [`docs/`](docs/) folder — start with
 
 The repository is private, so the Releases page and APK download need your
 GitHub sign-in. The same file is committed at
-`releases/rxpad-v3.0.2-release.apk` — SHA-256
-`afd3801d546a36937ee3e1dab5272bd2bd675db9da65ebbd4c8ff1bf54619ecf`.
+`releases/rxpad-v3.0.5-release.apk` — SHA-256
+`f19c5929ce956f04107c5442b8a3651845f247ed762e2b3f6aef1a73e43e2b61`.
 Every release must be signed with the same key (SHA-256
 `69e2d61d…fe294e4`) so updates install over the old version.
 
@@ -103,6 +115,8 @@ workflow.
 
 | Release | Published | Installer | Portable | What changed |
 | --- | --- | --- | --- | --- |
+| [windows-v3.0.5](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.5) | 2026-11-29 | `RxPad-Setup-3.0.5.exe` (287.5 MiB) | `RxPad-Portable-3.0.5.zip` (3.4 MiB) | Same print and profile-label fix as Android 3.0.5: the printed sheet keeps the preview's margins and type, and "(copy)" never reaches the doctor's name |
+| [windows-v3.0.4](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.4) | 2026-11-28 | `RxPad-Setup-3.0.4.exe` (287.5 MiB) | `RxPad-Portable-3.0.4.zip` (3.4 MiB) | Same licensing fix as Android 3.0.4: a master key covers every device, and keys can be revoked, restored or deleted |
 | [windows-v3.0.3](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3) | 2026-11-28 | `RxPad-Setup-3.0.3.exe` (287.4 MiB) | `RxPad-Portable-3.0.3.zip` (3.3 MiB) | File › New prescription and Print… now reach the app (menu ids shared with `offline/menu-actions.ts`), the site address and key are baked in at build time so online sign-in does not wait on a settings fetch, and a manual run publishes the release itself |
 | [windows-v3.0.2](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.2) | 2026-11-28 | `RxPad-Setup-3.0.2.exe` (287.4 MiB) | `RxPad-Portable-3.0.2.zip` (3.3 MiB) | Clinic logo and watermark load from the website; the shell's content policy no longer blocks remote images |
 | [windows-v3.0.1](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.1) | 2026-11-28 | `RxPad-Setup-3.0.1.exe` (287.2 MiB) | `RxPad-Portable-3.0.1.zip` (3.1 MiB) | Clinic admin inside the app with a real Back button, native Windows menu bar, native save dialog, real A4 PDF through WebView2 |
@@ -171,6 +185,7 @@ the client or in a build.
 ```bash
 bun test src                    # main app unit tests
 bun test offline/__tests__      # offline pad tests
+bunx tsc --noEmit               # type check the whole tree
 bun run lint                    # ESLint + Prettier
 ```
 

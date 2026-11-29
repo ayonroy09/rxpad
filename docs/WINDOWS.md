@@ -26,37 +26,52 @@ download URL and the README links need no escaping. The setup file is ~300 MB
 because it carries the full WebView2 offline installer.
 
 The published downloads live on
-[the releases page](https://github.com/ayonroy09/rxpad/releases). 3.0.3 is the
+[the releases page](https://github.com/ayonroy09/rxpad/releases). 3.0.5 is the
 current one, published in
-[`windows-v3.0.3`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.3)
-as `RxPad-Setup-3.0.3.exe` and `RxPad-Portable-3.0.3.zip`. 3.0.1 — native menu
-bar, WebView2 A4 PDF, clinic admin inside the app — stays in
-[`windows-v3.0.1`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.1),
-proven green by `windows-build` run `46152588311` on `216f1ba`. Each Windows
-release keeps the Android APK out of it: Android ships under the `v3.x` tags, and
-`v3.0.2` carries only the APK.
+[`windows-v3.0.5`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.5)
+as `RxPad-Setup-3.0.5.exe` and `RxPad-Portable-3.0.5.zip`, built from commit
+`6208824` by run `46218285266`. Each Windows release keeps the Android APK out of
+it: Android ships under the `v3.x` tags, and `v3.0.5` carries only the APK.
 
-3.0.3 carries the two fixes that first shipped on Android in the `v3.0.3` APK,
-plus the menu repair:
+3.0.5 carries the two fixes that first shipped on Android in the `v3.0.5` APK:
 
-- Every menu item now reaches the app. `menu.rs` sent `new-rx` / `print-rx`
-  while the app answered `new` / `print`, so File › New prescription and
-  Print… only showed "Open a prescription first." Both sides share
-  `offline/menu-actions.ts`, and `offline/__tests__/sync.test.ts` fails if a
-  menu id has no action.
-- The bundle bakes the public Supabase URL and publishable key, which
-  `windows-build` reads from `<site>/api/config` at build time (nothing secret
-  is committed), so sign-in no longer waits for that round trip.
+- The printed sheet uses the preview's own geometry. `src/styles.css` sets the A4
+  padding once (8 mm top/sides, 6 mm bottom) with 13 px / 12 px type, and print
+  media no longer overrides it with a 2 mm inset and 14.5 px / 13 px, so paper
+  matches the pad on screen.
+- "Duplicate profile" writes " (copy)" to the profile label only, never to
+  `name_en`, which is the field the pad prints.
 
-3.0.3 is versioned in `windows-shell/src-tauri/tauri.conf.json` and
-`Cargo.toml`, and built from commit `aa6fbaa` — a Linux workspace cannot produce
-a trustworthy `.exe`, so the files come from the `windows-build` run for that
-commit; its artifact carries the sizes and SHA-256 of both files. A manual
-(`workflow_dispatch`) run publishes `windows-v<version>` itself, so no one has to
-run `gh release create` by hand.
+3.0.4 carried the licensing repair (one active master key covers every device;
+revoke, restore and delete are separate actions). 3.0.3 carried the menu repair
+(`menu.rs` sent `new-rx` / `print-rx` while the app answered `new` / `print`, so
+File › New prescription and Print… only showed "Open a prescription first";
+both sides now share `offline/menu-actions.ts`) and baked the public Supabase URL
+and publishable key at CI build time, read from `<site>/api/config`, so sign-in
+no longer waits for that round trip.
 
-3.0.3 (menu ids that match the app, Supabase settings baked at CI build time) came
-from `windows-build` run `46165769283` (manual dispatch) on `63c4019`:
+The version lives in `windows-shell/src-tauri/tauri.conf.json` and `Cargo.toml`.
+A Linux workspace cannot produce a trustworthy `.exe`, so the files come from the
+`windows-build` run for that commit. A manual (`workflow_dispatch`) run publishes
+`windows-v<version>` itself, so no one has to run `gh release create` by hand;
+the release event then rebuilds the same commit once more and overwrites the
+assets with identical bytes.
+
+3.0.5 came from `windows-build` run `46218285266` (manual dispatch) on `6208824`:
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `RxPad-Setup-3.0.5.exe` | 301,438,044 B | `9867be7f7834c1092d99e323ea19c69285c8d3e8d81a79dcd7d6a220135063d0` |
+| `RxPad-Portable-3.0.5.zip` | 3,553,317 B | `2a89af1430244dbfae16651a5f6ba26a0b694b483880c410d0e7fbb0012b33fd` |
+
+3.0.4 came from `windows-build` run `46175615912` on `cfd77e2`:
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `RxPad-Setup-3.0.4.exe` | 301,436,213 B | `bb3c5b708b81fd97c2a22b5fad52f9decbfc6b7f672b6990b216ca6f4742c38c` |
+| `RxPad-Portable-3.0.4.zip` | 3,553,265 B | `d921f48a152f84d869f5a83dfd8a6c0ff1d13fce28e4795562e92eb0957c85a4` |
+
+3.0.3 came from `windows-build` run `46165769283` (manual dispatch) on `63c4019`:
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
