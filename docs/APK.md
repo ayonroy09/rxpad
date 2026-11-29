@@ -7,18 +7,27 @@ phone app never needs a network for its core job.
 | Item | Value |
 | --- | --- |
 | App ID | `com.rxpad.offline` |
-| Version | versionName `3.0.3`, versionCode `23` |
-| File | `releases/rxpad-v3.0.3-release.apk` (5,877,037 B) |
-| SHA-256 | `275efae4f9690352c598584bafef99e2b4898d51e36f3e5ae7846ea134d23b60` |
+| Version | versionName `3.0.5`, versionCode `25` (built 2026-11-29; **not published yet** — the run's permission layer refused `git push` and `gh release create`) |
+| File | `releases/rxpad-v3.0.5-release.apk` (5,877,356 B) |
+| SHA-256 | `f19c5929ce956f04107c5442b8a3651845f247ed762e2b3f6aef1a73e43e2b61` |
 | Signing cert SHA-256 | `69e2d61d0cb924c59c96c963441b0781eee9cc00893bf6e5acc666410fe294e4` |
 | Min Android | 5.1 (API 22) |
 
 ## Install
 
 On the phone, open
-<https://github.com/ayonroy09/rxpad/releases/tag/v3.0.3> (sign in to GitHub — the
-repository is private), download `rxpad-v3.0.3-release.apk`, and open it. Allow
-"install unknown apps" for the browser when Android asks.
+<https://github.com/ayonroy09/rxpad/releases> (sign in to GitHub — the
+repository is private), download the newest `rxpad-v*-release.apk`, and open it.
+While 3.0.5 is unpublished the newest one is `v3.0.4`. Allow "install unknown
+apps" for the browser when Android asks.
+
+What changed in 3.0.5 (versionCode 25): the printed sheet now uses the same
+margins and type sizes as the on-screen preview. Both were smaller in print —
+a 2 mm inset and 14.5 px / 13 px type against the preview's 8 mm and 13 px /
+12 px — so an approved prescription came off the printer looking tighter than
+the page the doctor checked. The same rules drive the in-app PDF and the Windows
+build. 3.0.4 (versionCode 24): an active master license key covers every device,
+and revoke, restore and delete are separate actions.
 
 What changed in 3.0.3 (versionCode 23): printing works again on the phone — the
 print page is now attached and laid out at A4 before Android's print service reads

@@ -152,11 +152,11 @@ Key source files by job:
 | Item | Value | Checked |
 | --- | --- | --- |
 | GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
-| Code commit (Worker built from this) | `8e759d9` — "Fix Android printing and online mode: laid-out print page, baked Supabase key, correct refresh grant, CORS on artwork (3.0.3)" (2026-11-28). The deployed Worker `1e9f5b40…` was built from this tree; the only shipped change is `public/_headers` (CORS on `/branding/*`) | 2026-11-28 |
+| Code commit (Worker built from this) | `28a1f16` — "Print matches the preview; the copied profile no longer renames the doctor" (2026-11-29). Built and deployed from this tree; **not pushed** (the run's permission layer refused `git push`) | 2026-11-29 |
 | Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-28 |
 | Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
 | Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
-| Deployed Worker version | `1e9f5b40-98d5-4bf3-a90b-29eaff35ab5d` (deployed 2026-11-28 ~16:0x UTC from commit `8e759d9`; supersedes `82db16ce…`, `060047f4…` and `35bf4c90…`). Verified live: `/branding/clinic-logo.png` returns `access-control-allow-origin: *`, `/api/config` returns 200 | 2026-11-28 |
+| Deployed Worker version | `5dfe3061-848b-4266-aae0-e283c36fc270` (deployed 2026-11-29 from commit `28a1f16`; supersedes `1e9f5b40…`, `82db16ce…`, `060047f4…` and `35bf4c90…`). Verified live: `/assets/styles-DsvRKmc_.css` serves `printing-rx .rx-pad{…padding:8mm 8mm 6mm…}`, and `/api/config` returns 200 | 2026-11-29 |
 | Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
 | Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
 | Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
