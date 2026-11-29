@@ -125,7 +125,8 @@
   width: 210mm !important;
   height: auto !important;
   min-height: 296mm !important;
-  padding: 2mm !important;
+  /* Same inset as the on-screen pad, so the PDF matches the preview. */
+  padding: 8mm 8mm 6mm 8mm !important;
   overflow: visible !important;
 }
 .rx-pad--export .rx-watermark {
@@ -138,10 +139,6 @@
 }
 .rx-pad--export .rx-sidebar {
   background-color: transparent !important;
-  font-size: 13px !important;
-}
-.rx-pad--export ol {
-  font-size: 14.5px !important;
 }
 
 @media print {
@@ -202,13 +199,8 @@
     /* Fill one A4 page, but let very long prescriptions continue onto page 2 instead of being cut off. */
     height: auto !important;
     min-height: 296mm !important;
-    padding: 2mm !important;
+    /* Same inset as the on-screen pad: the printed page must look like the preview. */
+    padding: 8mm 8mm 6mm 8mm !important;
     overflow: visible !important;
-  }
-  body.printing-rx .rx-pad ol {
-    font-size: 14.5px !important;
-  }
-  body.printing-rx .rx-pad .rx-sidebar {
-    font-size: 13px !important;
   }
 }

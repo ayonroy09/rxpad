@@ -81,12 +81,20 @@ export async function activateTemplate(template: ProfileTemplate) {
   if (error) throw new Error(error.message);
 }
 
-export async function createTemplate(from: Partial<DoctorProfile>, userId: string) {
+/**
+ * `displayName` labels the profile in the switcher only; the doctor's name inside
+ * `data` is what prints on the pad, so a label such as "… (copy)" never reaches paper.
+ */
+export async function createTemplate(
+  from: Partial<DoctorProfile>,
+  userId: string,
+  displayName?: string,
+) {
   const { data, error } = await supabase
     .from("doctor_profile_templates")
     .insert({
       user_id: userId,
-      display_name: from.name_en?.trim() || "New profile",
+      display_name: displayName?.trim() || from.name_en?.trim() || "New profile",
       is_active: false,
       data: from,
     })

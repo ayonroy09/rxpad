@@ -67,8 +67,9 @@ function SettingsPage() {
     if (!doc) return;
     const { user_id, ...fields } = doc;
     const created = await createTemplate(
-      { ...fields, name_en: `${doc.name_en} (copy)` } as Partial<DoctorProfile>,
+      { ...fields },
       user_id,
+      `${doc.name_en.trim() || "Untitled"} (copy)`,
     );
     await refreshTemplates();
     await switchTemplate(created);
