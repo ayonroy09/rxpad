@@ -70,7 +70,8 @@ jobs:
       - name: Build offline bundle and sync Capacitor
         run: |
           npm run build:offline
-          rm -rf android-shell/www/*
+          rm -rf android-shell/www
+          mkdir -p android-shell/www
           cp -r dist-offline/* android-shell/www/
           cd android-shell && npx cap sync android
 
