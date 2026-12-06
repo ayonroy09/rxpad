@@ -6,9 +6,8 @@ recurring workflow and every invariant, in enough detail to work without
 asking the owner anything. Companion pages in `docs/` go deeper on each
 system; this page is the map and the rulebook.
 
-Started 2026-11-26; the live values were last re-checked 2026-11-28 against
-commit `9a84d48` on `master`. Where a fact can change (row counts, versions,
-deployed builds), the date it was checked is stated.
+Started 2026-11-26; updated 2026-12-06 for `v4.0.0`. Where a fact can change (row
+counts, versions, deployed builds), the date it was checked is stated.
 
 ---
 
@@ -69,7 +68,7 @@ Three data sources feed the app:
   `offline/public/medicines.json`.
 - **Clinic / facility directory** — 3,004 facilities in `provider_directory`
   with `entity_type='clinic'`; rebuilt into `offline/public/directory.json`
-  from `data/directory-pack.json` with `bun tools/build-directory-bundle.ts`.
+  from `data/directory-pack.json` with `node tools/build-directory-bundle.ts`.
 - **Doctor directory** — scraped from doctorbangladesh.com public listings
   (13 cities, no invented BMDC numbers or phones) into `provider_directory`
   with `entity_type='doctor'`; 7,291 rows and still climbing from a
@@ -91,15 +90,17 @@ data to the repo — it lives in the database only.
 │                         offline/db.ts, bundled public/medicines.json and
 │                         public/directory.json. Must never import server
 │                         functions or the Supabase client.
-├── android-shell/        Capacitor 6 wrapper. www/ holds a copy of
-│                         dist-offline/; android/ is the Gradle project.
-├── dist-offline/         Build output of the offline pad (committed).
-├── supabase/migrations/  21 SQL migrations, newest:
-│                         20261126163000_doctor_profile_templates.sql
+├── android-shell/        Capacitor 6 wrapper. www/ holds the built offline web
+│                         assets (gitignored); android/ is the Gradle project.
+├── windows-shell/        Tauri 2 desktop shell (web/ is assembled, gitignored).
+├── dist-offline/         Build output of the offline pad (gitignored).
+├── supabase/migrations/  SQL migrations, including v4.0.0 hardening & template
+│                         columns (`practice_mode`, `pad_design`,
+│                         `doctor_description_en`/`bn`, `show_generic_manufacturer`).
 ├── data/                 directory-pack.json (clinics source data).
 ├── tools/                keygen.ts, license-keygen.ts, sign-datapack.ts,
-│                         build-directory-bundle.ts, offline-spa-fallback.ts
-├── releases/             Signed APKs committed for the record.
+│                         build-directory-bundle.ts, build-windows.ts,
+│                         require-build-env.ts, offline-spa-fallback.ts
 ├── docs/                 All documentation, including this file.
 ├── drizzle/              Legacy schema from the first prototype (unused).
 └── backups/              prescription-import.sql (migration aid).
@@ -151,18 +152,16 @@ Key source files by job:
 
 | Item | Value | Checked |
 | --- | --- | --- |
-| GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` | 2026-11-26 |
-| Code commit (Worker built from this) | `28a1f16` — "Print matches the preview; the copied profile no longer renames the doctor" (2026-11-29). Built and deployed from this tree; **not pushed** (the run's permission layer refused `git push`) | 2026-11-29 |
-| Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-11-28 |
-| Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-11-26 |
-| Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-11-26 |
-| Deployed Worker version | `5dfe3061-848b-4266-aae0-e283c36fc270` (deployed 2026-11-29 from commit `28a1f16`; supersedes `1e9f5b40…`, `82db16ce…`, `060047f4…` and `35bf4c90…`). Verified live: `/assets/styles-DsvRKmc_.css` serves `printing-rx .rx-pad{…padding:8mm 8mm 6mm…}`, and `/api/config` returns 200 | 2026-11-29 |
-| Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-11-26 |
-| Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-11-26 |
-| Publishable key | `sb_publishable_...` — public by design; the live value is in the owner's Vault and in the deployed Worker's build variables, never committed here | 2026-11-26 |
-| Latest release | `v3.0.5` (2026-11-29 02:59 UTC, built from `6208824`): `releases/rxpad-v3.0.5-release.apk` — versionCode 25, 5,877,356 B, SHA-256 `f19c5929…43e2b61`, certificate `69e2d61d…fe294e4` (same permanent key), holds the "Latest" badge. Windows 3.0.5 is published as `windows-v3.0.5` (`RxPad-Setup-3.0.5.exe` 301,438,044 B, `RxPad-Portable-3.0.5.zip` 3,553,317 B, SHA-256 `2a89af14…2b33fd`) by run `46218285266` from the same commit. Previous: `v3.0.4` (`windows-v3.0.4` published by run `46175615912` from `cfd77e2`); tag `v3.0.3` (APK versionCode 23, SHA-256 `275efae4…4d23b60`); tag `v3.0.2` (APK versionCode 22, SHA-256 `afd3801d…19ecf`). `windows-v3.0.1` was moved off "Latest" with `gh api -X PATCH …/releases/<id> -f make_latest=false` | 2026-11-29 |
-| Older releases | `v2.11`, `v2.10`, `v2.9`, `v2.8`, `v2.7`, `v2.6`, `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1`, `v2.0`, `v4` (pre-release, uploaded build), `v1.3` | 2026-11-28 |
-| APK signing cert | SHA-256 starts `69e2d61d…fe294e4` — every build must match so updates install over old versions | 2026-11-26 |
+| GitHub repo | `https://github.com/ayonroy09/rxpad`, branch `master` (proprietary; temporarily public for showcase, revert to private afterward) | 2026-12-06 |
+| Website | `https://ayonroy09-rxpad.royayon01.workers.dev` | 2026-12-06 |
+| Cloudflare account ID | `ad3734549b3ea0f01c3bc2edd11dc22f` | 2026-12-06 |
+| Cloudflare Worker | `ayonroy09-rxpad`; secrets: `LICENSE_SIGNING_SEED` | 2026-12-06 |
+| Deployed Worker version | `ba62d1e5-a25c-4ea5-af76-608dc3a6d8d3` (deployed 2026-12-06 for `v4.0.0`). Verified live: `/`, `/auth`, `/new`, `/settings`, and `/api/config` return 200; `/api/license` returns 400 validation JSON; serves 141 assets including 5 pad templates, restored proprietary `classic` box design, full-bleed modern styles, SVG `℞`, `SolaimanLipi` + 22 Bengali + 11 English offline WOFF2 fonts; `LICENSE_SIGNING_SEED` preserved | 2026-12-06 |
+| Supabase project ref | `thqwipkpcblhwhaimxcd` (region `ap-northeast-1`, Tokyo) | 2026-12-06 |
+| Supabase URL | `https://thqwipkpcblhwhaimxcd.supabase.co` | 2026-12-06 |
+| Publishable key | `sb_publishable_...` — public by design; stored in local `.env` (gitignored) and baked at build time | 2026-12-06 |
+| Android APK `v4.0.0` | `rxpad-v4.0.0-release.apk` — versionCode 26, 9,991,753 B, SHA-256 `7f78bf94…db9a4377`, cert `95d5da2a…32517b36` (distributed via GitHub Releases, not committed in git) | 2026-12-06 |
+| APK signing cert | SHA-256 `95d5da2a7721b2b33dff375bd5fb85bbbdbee0860b68e5367fdc10ea32517b36` (permanent `rxpad` keystore in `C:\Users\Roy\.android\rxpad-release.jks` + GitHub Secrets; replaces legacy `69e2d61d…` absent from workspace) | 2026-12-06 |
 
 Row counts via the admin REST path (see §6 to reproduce):
 
@@ -192,7 +191,7 @@ service.**
 | GitHub token | Vault (`$GITHUB_TOKEN`) | For `gh` CLI |
 | Supabase DB password | Owner-known (user-provided in chat 2026-11-26) | For psql/psycopg2 bulk loads; never commit |
 | `LICENSE_SIGNING_SEED` | **Only** as a Worker secret on `ayonroy09-rxpad` | Unreadable after upload; rotate via `bun tools/keygen.ts` + rebuild everything |
-| APK keystore | `~/keystore/rxpad.keystore`, password in `~/keystore/keystore.env` (chmod 600) | In this workspace at `/vercel/keystore/`; **if lost, no future APK can install over old versions** |
+| APK keystore | `C:\Users\Roy\.android\rxpad-release.jks`, env in `C:\Users\Roy\.android\rxpad-release.env` + GitHub Actions secrets (`RXPAD_KEYSTORE_BASE64`, `RXPAD_KEYSTORE_PASSWORD`, `RXPAD_KEY_ALIAS`, `RXPAD_KEY_PASSWORD`) | Backed up outside repo; **if lost, no future APK can install over `4.0.0+`** |
 | Supabase URL + publishable key | Public values, but nothing is hardcoded — the web build reads them from the environment | See §7 |
 
 Additional secret-handling rules learned the hard way:
@@ -257,13 +256,13 @@ VITE_SUPABASE_PUBLISHABLE_KEY="$VITE_SUPABASE_PUBLISHABLE_KEY" \
 SUPABASE_URL=https://thqwipkpcblhwhaimxcd.supabase.co \
 SUPABASE_PUBLISHABLE_KEY="$VITE_SUPABASE_PUBLISHABLE_KEY" \
 VITE_SUPABASE_PROJECT_ID=thqwipkpcblhwhaimxcd \
-bun run build
+npm run build
 ```
 
-`bun run build` is guarded: `tools/require-build-env.ts` runs first and fails
-the build (exit 1, with a corrective message) when the Supabase URL or
-publishable key are missing, so a Worker that throws on startup can no longer
-be built by accident.
+`npm run build` is guarded: `tools/require-build-env.ts` runs first (reading `.env`
+via `loadEnv` or fallback file parse when present) and fails the build (exit 1,
+with a corrective message) when the Supabase URL or publishable key are missing,
+so a Worker that throws on startup can no longer be built by accident.
 
 `vite.config.ts` is an explicit TanStack Start + nitro (cloudflare-module
 preset) config. There is no wrapper package and no extra plugin to activate:
@@ -318,7 +317,7 @@ TanStack Start (React 19) deployed as a Cloudflare Worker. Sign-in takes a
 | `/licenses` | **License keys**: issue, revoke, restore and delete offline activation keys |
 | `/credentials` | **Logins**: create/reset/disable logins, change role, sign out, reset inbox |
 | `/account` | **My account**: change your own password, sign out of every device |
-| `/settings` | doctor profile, degrees, chamber details, Bangla fields, profile templates |
+| `/settings` | doctor profile, degrees, chamber details, personal chamber mode & bilingual descriptions, 5 pad designs, generic/manufacturer toggle, profile templates |
 
 
 ### 9.2 Windows app (`windows-shell/`)
@@ -339,7 +338,7 @@ exe, which is what `portable.txt` selects. Full detail:
   `public/directory.json`. It reuses `src/components/PrescriptionPad` and
   must never import server functions or the Supabase client.
 - First run auto-loads the directory bundle (rebuilt from
-  `data/directory-pack.json` with `bun tools/build-directory-bundle.ts`).
+  `data/directory-pack.json` with `node tools/build-directory-bundle.ts`).
 - The gate is a sign-in screen: any account signing in licenses its own
   device (clinic plan) and pulls the clinic details; only the owner's master
   login gets the admin plan. A license key + device code still works offline
@@ -368,10 +367,9 @@ run it in full after every change, not only after releases.
 ### 10.1 Local development
 
 ```bash
-bun install
+npm ci
 cp .env.example .env      # fill the two VITE_ values (§7)
-bun run dev               # website on http://localhost:8080
-
+npm run dev               # website on http://localhost:8080
 ```
 
 ### 10.2 Checks before pushing
@@ -379,36 +377,38 @@ bun run dev               # website on http://localhost:8080
 The commands that pass in this repository:
 
 ```bash
-bunx tsc --noEmit                              # main app types
-bun test src offline/__tests__                 # main tests (70 passing as of 2026-11-28)
+npx tsc --noEmit          # main app + offline types
+npm run lint              # ESLint + Prettier
+npm test                  # Vitest suite (9 files, 87 passing tests)
 ```
 
 There is no second test target: the `v2/` pad and its helper tests were deleted
-on 2026-11-28 (see §3), and `bun test src` covers the licence kernel, including
+on 2026-11-28 (see §3), and `npm test` covers the licence kernel, including
 the tampered-key, master-key and expiry cases in
 `src/lib/__tests__/license.test.ts`.
 
 UI work is not done until rendered at **390 px and 1280 px** and checked for
 overflow, clipped text, overlap and low contrast. The managed preview serves
 the `offline/` build on port 3000, which is the only UI that ships (the website
-is verified with `curl` per §6, the app in the preview or on a device). If the
+is verified with `fetch`/`curl` per §6, the app in the preview or on a device). If the
 preview is unavailable, say "Not visually verified" instead of burning time.
 
-### 10.2a Automation that runs without a human (added 2026-11-28)
+### 10.2a Automation that runs without a human
 
-Three things run on GitHub with no AI and no laptop in the loop:
+Four workflows run on GitHub Actions:
 
-- `.github/workflows/ci.yml` — every push and PR: `bun install --frozen-lockfile`,
-  `bunx tsc --noEmit`, `bun test src offline/__tests__`, and the offline build.
-  A red run on `master` means the pushed code does not pass its own checks.
-- `.github/workflows/uptime.yml` — daily 03:17 UTC and on demand: every live
-  page must answer 200, and the Supabase key served by `/api/config` must be
-  accepted by `/auth/v1/settings`. This is the check that catches the
-  "Invalid API key" outage; when it goes red, rotate the key (§7).
+- `.github/workflows/ci.yml` — every push and PR on Node 24: `npm ci`,
+  `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build:offline`, and
+  `npm run build`.
+- `.github/workflows/android.yml` — builds, syncs Capacitor, signs with the
+  permanent keystore secrets, verifies via `apksigner`, and attaches to releases.
+- `.github/workflows/windows.yml` — builds the NSIS `downloadBootstrapper`
+  installer and Portable ZIP on `windows-latest`, attaching to `windows-*`
+  releases.
+- `.github/workflows/uptime.yml` — daily 03:17 UTC and on demand: checks every
+  live route answers 200 and `/api/config` key works against Supabase `/auth/v1/settings`.
 - `.github/dependabot.yml` — weekly dev-toolchain PRs, monthly
   `android-shell/` and Actions updates. Merging them is a human decision.
-  `bun audit` findings are almost all in the dev/build toolchain (vite, eslint,
-  babel, postcss); triage by whether the package ships in the Worker bundle.
 
 No workflow holds a secret: the uptime job reads the publishable key from the
 live `/api/config`, never from repository secrets.
@@ -440,65 +440,43 @@ commit the same way.
 
 ### 10.4 Build and publish the Android APK
 
-Full pipeline (all commands verified 2026-11-26):
+Full pipeline (using Node 24 + Java 17 + Android SDK 34+):
 
 ```bash
-# 0. Android SDK (workspace /tmp is wiped on reset):
-sdkmanager "platforms;android-34" "build-tools;34.0.0"   # SDK at /tmp/android-sdk
-
-# 1. Build the offline pad:
-bun run build -- --config vite.offline.config.ts
-cp dist-offline/* android-shell/www/
+# 1. Build the offline pad and stage into android-shell/www:
+npm run build:offline
+rm -rf android-shell/www/* && cp -r dist-offline/* android-shell/www/
 
 # 2. Sync Capacitor (generates capacitor-cordova-android-plugins; gradle needs it):
-cd android-shell && bunx cap sync android
+cd android-shell && npx cap sync android
 
 # 3. Bump versionCode/versionName in android-shell/android/app/build.gradle
-#    (current: versionCode 21, versionName "3.0.1")
+#    (v4.0.0: versionCode 26, versionName "4.0.0")
 
-# 4. Sign and assemble (the set -a is required — plain `source` leaves
-#    RXPAD_KEYSTORE empty and gradle fails with "path may not be null"):
-set -a; source ~/keystore/keystore.env; set +a
-ANDROID_HOME=/tmp/android-sdk ./gradlew assembleRelease --no-daemon
-#    APK: android-shell/android/app/build/outputs/apk/release/app-release.apk
+# 4. Sign and assemble with permanent keystore env vars:
+./gradlew assembleRelease --no-daemon
 
-# 5. Verify the signature matches the permanent cert:
-/tmp/android-sdk/build-tools/34.0.0/apksigner verify --print-certs app-release.apk
-#    SHA-256 must start 69e2d61d…fe294e4
+# 5. Verify signature matches permanent cert (95d5da2a...32517b36):
+apksigner verify --print-certs android/app/build/outputs/apk/release/app-release.apk
 
-# 6. Copy to releases/rxpad-v<version>-release.apk, commit, create the GitHub release:
-gh release create v<version> releases/rxpad-v<version>-release.apk \
-  -R ayonroy09/rxpad --title "Rx Pad <version>" --notes "..."
+# 6. Upload directly to GitHub Releases (never commit .apk binaries to git):
+gh release create v4.0.0 rxpad-v4.0.0-release.apk --latest --title "Rx Pad v4.0.0" --notes "..."
 ```
 
-Keystore rules: absolute path via `RXPAD_KEYSTORE`, password via
-`RXPAD_KEYSTORE_PASSWORD` (in `~/keystore/keystore.env`, never in the repo).
-Sign **every** build with this permanent keystore so updates install over old
-versions. Gradle signing uses absolute paths — relative paths resolve from the
-`app/` module and fail.
+Keystore rules: absolute path via `RXPAD_KEYSTORE`, passwords/alias via
+`RXPAD_KEYSTORE_PASSWORD`, `RXPAD_KEY_ALIAS`, `RXPAD_KEY_PASSWORD` (stored outside
+the repo + in GitHub Secrets). Sign **every** build with this permanent keystore
+so `4.0.0+` updates install over each other seamlessly.
 
 ### 10.4a Build the Windows app (CI only)
 
 `.github/workflows/windows.yml` builds on `windows-latest`; never hand-build a
-release. A push to `master` touching `windows-shell/`, `offline/`, `src/lib/rx-pdf.ts`,
-`src/lib/print-rx.ts`, `src/components/PrescriptionPad/` or `tools/build-windows.ts`
-runs it, and so does **Actions → windows-build → Run workflow**. Download
-`rxpad-windows-<run number>`: `RxPad-Setup-<version>.exe` (the installer) and
-`RxPad-Portable-<version>.zip`. A published `windows-v3.x` release gets the same
-two files attached, and is the download the README buttons point at.
-Published: `v3.0.5` (2026-11-29 02:59 UTC) with `rxpad-v3.0.5-release.apk`
-(versionCode 25, 5,877,356 B, SHA-256 `f19c5929…43e2b61`, same signing certificate
-as 3.0.4) and it holds the "Latest" badge; its Windows counterpart
-`windows-v3.0.5` was published 03:05 UTC by run `46218285266` from the same commit
-`6208824` (`RxPad-Setup-3.0.5.exe` 301,438,044 B, `RxPad-Portable-3.0.5.zip`
-3,553,317 B, SHA-256 `2a89af14…2b33fd`). Before that: `v3.0.4` with
-`rxpad-v3.0.4-release.apk` (versionCode 24, SHA-256 `145e4e0c…7793d02`) and
-`windows-v3.0.4` from `cfd77e2`; `v3.0.3` with `rxpad-v3.0.3-release.apk`
-(versionCode 23, SHA-256 `275efae4…4d23b60`) and `windows-v3.0.3` from `aa6fbaa`;
-`v3.0.2` / `windows-v3.0.2`, whose Windows binaries were proven green on `01d1ea3`
-by run `46159321440`. A manual `windows-build` run publishes the release itself.
-3.0.1 stays published as an older version.
-Full detail: [WINDOWS.md](WINDOWS.md).
+release. A push to `master` touching `windows-shell/`, `offline/`, shared pad/PDF
+modules (`src/components/PrescriptionPad.tsx`, `src/lib/rx-types.ts`, etc.) or
+`tools/build-windows.ts` runs it, and **Actions → windows-build → Run workflow**
+publishes `windows-v<version>` directly (`RxPad-Setup-<version>.exe` using
+`downloadBootstrapper` and `RxPad-Portable-<version>.zip`), keeping `make_latest: false`
+so Android stays Latest. Full detail: [WINDOWS.md](WINDOWS.md).
 
 ### 10.5 Offline license keys
 
@@ -640,18 +618,15 @@ Full page: [TROUBLESHOOTING.md](TROUBLESHOOTING.md). The big ones:
 
 ---
 
-## 13. Known open items (as of 2026-11-26)
+## 13. Known open items (as of 2026-12-06)
 
-- `offline/index.html` in the working tree is a stale build artifact; run
-  `git checkout -- offline/index.html` so future offline rebuilds pick up the
-  darker contrast token from `offline/app.css`.
-- APK v2.2 predates the contrast fix (`cb1880f`) — rebuild if it should be on
-  the phone.
-- The doctor-directory crawl job was still running; re-check
-  `provider_directory` counts before quoting them.
+- Remember to switch the `ayonroy09/rxpad` GitHub repository visibility back to
+  **Private** once the showcase/giveaway window ends (project is proprietary).
+- Anyone upgrading Android from `3.0.x` -> `4.0.0` must back up/sync once and
+  uninstall `3.0.x` before installing `4.0.0` (one-time switch to the permanent
+  `95d5da2a…32517b36` keystore).
 - Documentation link checking (`markdown-link-check`, config in
-  `.markdown-link-check.json`) is not yet wired into CI; run it manually when
-  editing `docs/`.
+  `.markdown-link-check.json`) is optional / manual when editing `docs/`.
 
 ---
 

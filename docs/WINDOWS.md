@@ -17,38 +17,45 @@ The CI workflow `.github/workflows/windows.yml` produces two artifacts per build
 
 | Artifact | What it is | Where data lives |
 | --- | --- | --- |
-| `RxPad-Setup-<version>.exe` | NSIS installer, per-user (no admin rights), Start-menu shortcut, uninstaller | `%APPDATA%\RxPad` |
+| `RxPad-Setup-<version>.exe` | NSIS installer, per-user (no admin rights), Start-menu shortcut, uninstaller (`downloadBootstrapper` downloads Evergreen WebView2 on demand if missing) | `%APPDATA%\RxPad` |
 | `RxPad-Portable-<version>.zip` | Unzip anywhere, run `RxPad.exe`; the zip contains `portable.txt` | `RxPad-data\` beside the exe |
 
-Tauri names the raw NSIS output after the product name (`Rx Pad_3.0.2_x64-setup.exe`);
+Tauri names the raw NSIS output after the product name (`Rx Pad_4.0.0_x64-setup.exe`);
 the workflow copies it to the space-free `RxPad-Setup-<version>.exe`, so the
-download URL and the README links need no escaping. The setup file is ~300 MB
-because it carries the full WebView2 offline installer.
+download URL and the README links need no escaping. Since `4.0.0`,
+`tauri.conf.json` uses WebView2 `downloadBootstrapper` instead of bundling the
+~300 MB offline installer, keeping `RxPad-Setup-4.0.0.exe` compact for fast
+downloads (WebView2 is already pre-installed on Windows 11 and updated Windows 10
+PCs, and the bootstrapper fetches it automatically if absent).
 
 The published downloads live on
-[the releases page](https://github.com/ayonroy09/rxpad/releases). 3.0.5 is the
-current one, published in
-[`windows-v3.0.5`](https://github.com/ayonroy09/rxpad/releases/tag/windows-v3.0.5)
-as `RxPad-Setup-3.0.5.exe` and `RxPad-Portable-3.0.5.zip`, built from commit
-`6208824` by run `46218285266`. Each Windows release keeps the Android APK out of
-it: Android ships under the `v3.x` tags, and `v3.0.5` carries only the APK.
+[the releases page](https://github.com/ayonroy09/rxpad/releases). Android ships
+under `v4.x` tags, and Windows ships under `windows-v4.x` tags (each release
+keeps the other platform's binaries out of it; `.github/workflows/windows.yml`
+only attaches files to releases whose tag starts with `windows-`).
 
-3.0.5 carries the two fixes that first shipped on Android in the `v3.0.5` APK:
+4.0.0 features shared with the Android offline pad:
 
-- The printed sheet uses the preview's own geometry. `src/styles.css` sets the A4
-  padding once (8 mm top/sides, 6 mm bottom) with 13 px / 12 px type, and print
-  media no longer overrides it with a 2 mm inset and 14.5 px / 13 px, so paper
-  matches the pad on screen.
-- "Duplicate profile" writes " (copy)" to the profile label only, never to
-  `name_en`, which is the field the pad prints.
+- **5 selectable pad designs** (`classic`, `bilingual-badge`, `clean-split`,
+  `modern-banner`, `clinical-table`) rendered identically on screen, in print,
+  and in exported A4 PDFs.
+- **Personal chamber mode & bilingual descriptions**: `practice_mode`
+  (`clinic` | `personal`) with `doctor_description_en` and
+  `doctor_description_bn` for solo practitioners without third-party clinics.
+- **Generic & manufacturer toggle**: show or hide generic ingredient and
+  pharmaceutical manufacturer text per doctor/prescription
+  (`show_generic_manufacturer`).
+- **23 Bengali & 11 English offline WOFF2 fonts** (`bn_font`, `en_font`) with
+  live preview (`<FontPicker />`), vector SVG `<RxSymbol />` (`℞`), full-bleed
+  print/PDF margins (`classic` retains compact 3 mm box trim), and responsive
+  `<ScaledPadFrame />` preview.
 
-3.0.4 carried the licensing repair (one active master key covers every device;
-revoke, restore and delete are separate actions). 3.0.3 carried the menu repair
-(`menu.rs` sent `new-rx` / `print-rx` while the app answered `new` / `print`, so
-File › New prescription and Print… only showed "Open a prescription first";
-both sides now share `offline/menu-actions.ts`) and baked the public Supabase URL
-and publishable key at CI build time, read from `<site>/api/config`, so sign-in
-no longer waits for that round trip.
+Earlier Windows history (`3.0.5` in `windows-v3.0.5`):
+
+3.0.5 carried the print-geometry and profile-copy fixes; 3.0.4 carried master
+license keys (`revoke` / `restore` / `delete` separation); 3.0.3 aligned menu
+ids via `offline/menu-actions.ts` and baked public Supabase settings from
+`<site>/api/config`.
 
 The version lives in `windows-shell/src-tauri/tauri.conf.json` and `Cargo.toml`.
 A Linux workspace cannot produce a trustworthy `.exe`, so the files come from the
@@ -141,38 +148,41 @@ with boxes instead of Bangla. Instead the shim adds `printing-rx` to `<body>`
 
 ## 4. Building
 
-On Windows, with Rust + Node + Bun installed:
+On Windows, with Rust + Node.js 24 (`npm`) installed:
 
 ```powershell
-bun install
+npm ci
 $env:VITE_ONLINE_URL = "https://ayonroy09-rxpad.royayon01.workers.dev"
-bun tools/build-windows.ts --build      # dist-offline → windows-shell/web
+npm run build:windows                  # dist-offline -> windows-shell/web (also reads .env if present)
 cd windows-shell
 npm install --global @tauri-apps/cli@^2
-tauri build --bundles nsis              # NSIS installer + RxPad.exe
+tauri build --bundles nsis             # NSIS installer + RxPad.exe
 ```
 
 ### Build settings
 
-`--build` refuses to run without `VITE_ONLINE_URL` (the owner site's **root**
-address — `…/auth` is accepted and stripped, because `/api/config` and
-`/api/license` live on the root), and the assembler then greps the produced
-bundle to prove the address landed. Without it the app opens with
+`tools/build-windows.ts --build` refuses to run without `VITE_ONLINE_URL` (the
+owner site's **root** address — `…/auth` is accepted and stripped, because
+`/api/config` and `/api/license` live on the root), and checks the produced
+bundle to confirm the address landed. Without it the app opens with
 "Online sign-in is not configured in this build" and can never sign in, pull
 data, or receive a licence key.
 
-`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are optional: the app
-fetches both from `<site>/api/config` on the first request and caches them, so a
-rotated publishable key does not need a rebuild. CI sets only
-`VITE_ONLINE_URL`.
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are optional at build
+time when the site is online: the app fetches both from `<site>/api/config` on
+the first request and caches them, so a rotated publishable key does not need a
+rebuild. CI fetches them from `<site>/api/config` at build time and bakes them in
+too; local builds also read `.env` via Vite `loadEnv`.
 
 Output: `windows-shell/src-tauri/target/release/RxPad.exe` and the installer in
 `target/release/bundle/nsis/`.
 
 The normal path is CI: pushing to `master` with changes under `windows-shell/`,
-`offline/`, `src/lib/rx-pdf.ts`, `src/lib/print-rx.ts` or `tools/build-windows.ts`
-runs the workflow on `windows-latest`. Manual runs: **Actions → windows-build →
-Run workflow**. Publishing a GitHub Release attaches both artifacts to it.
+`offline/`, `src/lib/rx-pdf.ts`, `src/lib/print-rx.ts`, `src/lib/license.ts`,
+`src/lib/rx-types.ts`, `src/lib/clinic-apply.ts`, `src/components/PrescriptionPad.tsx`,
+`src/components/RxWatermark.tsx`, or `tools/build-windows.ts` runs the workflow
+on `windows-latest`. Manual runs: **Actions → windows-build → Run workflow**
+(which automatically creates/updates the `windows-v<version>` release).
 
 The workflow uploads `rxpad-windows-<run number>` as a downloadable artifact
 (30-day retention), so an APK-style release tag is not required to get a build.
@@ -182,10 +192,12 @@ The workflow uploads `rxpad-windows-<run number>` as a downloadable artifact
 - **Tauri 2, not Electron.** The app is pure web technology; WebView2 is already
   on Windows 10/11. Tauri ships a ~5–10 MB exe instead of ~150 MB of bundled
   Chromium, and gives a second native window for the owner site.
-- **WebView2 `offlineInstaller`.** Built into the setup exe (~130 MB), so the
-  installer works on a clinic PC that has never been online. Switching to
-  `downloadBootstrapper` in `tauri.conf.json` makes a ~10 MB installer that needs
-  internet once, if that trade is ever preferred.
+- **WebView2 `downloadBootstrapper`.** Since `4.0.0`, `tauri.conf.json` uses
+  `downloadBootstrapper` (silent mode) rather than embedding the ~300 MB offline
+  WebView2 runtime, keeping the standalone NSIS setup installer lightweight. On
+  older Windows builds that lack WebView2 Evergreen, the bootstrapper fetches it
+  once over the internet. (If offline-only installation without WebView2 is ever
+  needed again, change `webviewInstallMode.type` back to `offlineInstaller`.)
 - **Per-user NSIS install.** No admin rights, installs over old versions.
   Signing is not configured yet: Windows SmartScreen may warn on first run
   ("unknown publisher"). A self-signed certificate does not fix that; either an
@@ -232,12 +244,11 @@ website stops that PC on its next check.
 
 ## 9. Verified, and not yet verified
 
-Verified in the repository: `bun test src offline/__tests__` (70 pass),
-`bunx tsc --noEmit` (exit 0), `bun tools/build-windows.ts --build` assembles 8
-pages/4.4 MB with the bridge in every page, and the workflow/config/TOML/JSON
-files parse.
+Verified locally on `4.0.0`: `npm test` (Vitest, 9 files / 87 tests passing),
+`npx tsc --noEmit` (exit 0), `npm run lint` (ESLint, 0 errors), and
+`node tools/build-windows.ts --build` (assembles 8 pages / 4.7 MB in
+`windows-shell/web/` with `rx-native.js` injected in every page).
 
-Not verified here: the Rust compile and the actual `.exe`. This workspace is
-Linux with crates.io blocked, so the first real proof is the `windows-build`
-workflow run on `windows-latest`; a clinic-PC pass (Bangla print, PDF, backup,
-install-over-old-version) is still the owner's acceptance test.
+Compiled `.exe` and NSIS installer binaries come from `.github/workflows/windows.yml`
+running on GitHub's `windows-latest` runner; a clinic-PC pass (Bangla print,
+PDF, backup, install-over-old-version) remains the owner's acceptance check.

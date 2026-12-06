@@ -26,8 +26,7 @@ const BengaliProfileSchema = z.object({
 export type BengaliProfile = z.infer<typeof BengaliProfileSchema>;
 
 type TranslationResult =
-  | { translations: BengaliProfile; error: null }
-  | { translations: null; error: string };
+  { translations: BengaliProfile; error: null } | { translations: null; error: string };
 
 /**
  * Offline Bengali auto-fill: the curated dictionary + phonetic transliterator

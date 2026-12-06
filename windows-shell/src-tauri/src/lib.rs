@@ -290,8 +290,10 @@ async fn show_site(app: AppHandle, url: String) -> Result<(), String> {
         return Ok(());
     }
 
+    let paths = Paths::resolve();
     let window = WebviewWindowBuilder::new(&app, "site", WebviewUrl::External(parsed))
         .title("Rx Pad — owner site")
+        .data_directory(paths.webview.join("site"))
         .inner_size(1180.0, 820.0)
         .min_inner_size(820.0, 600.0)
         .build()

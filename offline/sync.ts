@@ -10,6 +10,7 @@
  * are visible, because every table has `auth.uid() = user_id` RLS.
  */
 import { planSync, pruneTombstones, type SyncRecord } from "@/lib/sync";
+import { mergeDoctorProfile } from "@/lib/profile-templates";
 import type { DoctorProfile, Prescription } from "@/lib/rx-types";
 import { db, getKv, setKv, type Patient } from "./db";
 import { ensureFreshSession, onlineConfigured, restCall, type OwnerSession } from "./online";
@@ -107,6 +108,7 @@ const RX_COLUMNS = [
   "medicines",
   "advice",
   "followup_days",
+  "branding_snapshot",
   "created_at",
   "updated_at",
   "deleted_at",
@@ -139,6 +141,7 @@ function rxToRemote(rx: Prescription, session: OwnerSession): Record<string, unk
     medicines: rx.medicines,
     advice: rx.advice,
     followup_days: rx.followup_days,
+    branding_snapshot: rx.branding_snapshot ?? null,
     created_at: rx.created_at,
     updated_at: rx.updated_at,
     deleted_at: null,
@@ -167,7 +170,11 @@ async function syncPrescriptions(session: OwnerSession): Promise<TableStats> {
 
   const plan = planSync<SyncRecord>(
     [...local.map(rxRecord), ...tombstonesAsRecords(tombstones)],
-    remote.map((r) => ({ client_id: r.client_id, updated_at: r.updated_at, deleted_at: r.deleted_at })),
+    remote.map((r) => ({
+      client_id: r.client_id,
+      updated_at: r.updated_at,
+      deleted_at: r.deleted_at,
+    })),
   );
 
   const localById = new Map(local.map((r) => [r.id, r]));
@@ -270,7 +277,11 @@ async function syncPatients(session: OwnerSession): Promise<TableStats> {
 
   const plan = planSync<SyncRecord>(
     [...local.map(patientRecord), ...tombstonesAsRecords(tombstones)],
-    remote.map((r) => ({ client_id: r.client_id, updated_at: r.updated_at, deleted_at: r.deleted_at })),
+    remote.map((r) => ({
+      client_id: r.client_id,
+      updated_at: r.updated_at,
+      deleted_at: r.deleted_at,
+    })),
   );
 
   const localById = new Map(local.map((p) => [p.id, p]));
@@ -331,7 +342,7 @@ async function syncProfile(session: OwnerSession): Promise<boolean> {
   const lastAt = await getKv<string>(KV_PROFILE_AT);
   if (lastAt && lastAt >= remote.updated_at) return false;
   const local = ((await getKv<Partial<DoctorProfile>>("doctor")) ?? {}) as DoctorProfile;
-  const merged: DoctorProfile = { ...local, ...remote, user_id: local.user_id ?? session.user_id };
+  const merged = mergeDoctorProfile(local, remote, session.user_id);
   await setKv("doctor", merged);
   await setKv(KV_PROFILE_AT, remote.updated_at);
   return true;

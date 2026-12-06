@@ -10,21 +10,78 @@
   if (!tauri || !tauri.core) return;
   var invoke = tauri.core.invoke;
 
-  function appVersionText() {
-    return window.__RX_DOCS_LABEL ? "Documents\\" + window.__RX_DOCS_LABEL : "Documents";
+  function dataLabel() {
+    return String(window.__RX_DOCS_LABEL || "Documents\\RxPad");
+  }
+
+  function waitReadyForPrint() {
+    var fontsReady =
+      document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    var imgs = Array.prototype.slice.call(document.querySelectorAll(".rx-print-portal img"));
+    var imgsReady = Promise.all(
+      imgs.map(function (img) {
+        if (img.complete) return Promise.resolve();
+        return new Promise(function (resolve) {
+          var t = setTimeout(resolve, 1500);
+          img.addEventListener(
+            "load",
+            function () {
+              clearTimeout(t);
+              resolve();
+            },
+            { once: true },
+          );
+          img.addEventListener(
+            "error",
+            function () {
+              clearTimeout(t);
+              resolve();
+            },
+            { once: true },
+          );
+        });
+      }),
+    );
+    return Promise.all([fontsReady, imgsReady]).then(function () {
+      return new Promise(function (resolve) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(resolve);
+        });
+      });
+    });
   }
 
   /* The app draws the prescription in `.rx-print-portal`; the print rules only
    * take effect while this class is on <body>, and they affect paper only. */
-  function withPrintLayout(work) {
+  function withPrintLayout(work, keepOpenForDialog) {
     document.body.classList.add("printing-rx");
-    return Promise.resolve()
+    var cleaned = false;
+    var safetyTimer = 0;
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      clearTimeout(safetyTimer);
+      window.removeEventListener("afterprint", cleanup);
+      window.removeEventListener("focus", onFocus);
+      document.body.classList.remove("printing-rx");
+    }
+    function onFocus() {
+      setTimeout(cleanup, 400);
+    }
+    if (keepOpenForDialog) {
+      window.addEventListener("afterprint", cleanup);
+      window.addEventListener("focus", onFocus);
+      safetyTimer = setTimeout(cleanup, 60000);
+    }
+    return waitReadyForPrint()
       .then(work)
-      .finally(function () {
-        // Give the print engine a moment to snapshot the page, then put the app back.
-        setTimeout(function () {
-          document.body.classList.remove("printing-rx");
-        }, 1500);
+      .then(function (result) {
+        if (!keepOpenForDialog) setTimeout(cleanup, 400);
+        return result;
+      })
+      .catch(function (err) {
+        cleanup();
+        throw err;
       });
   }
 
@@ -69,10 +126,11 @@
 
     /* Print… — Windows' print dialog, not a browser preview. */
     printHtml: function (html, name) {
-      var _ = html, __ = name;
+      var _ = html,
+        __ = name;
       return withPrintLayout(function () {
         return invoke("print_dialog");
-      })
+      }, true)
         .then(function () {
           return true;
         })
@@ -111,7 +169,7 @@
     },
 
     dataLabel: function () {
-      return appVersionText();
+      return dataLabel();
     },
 
     openDataFolder: function () {

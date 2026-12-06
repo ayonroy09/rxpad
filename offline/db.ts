@@ -56,6 +56,13 @@ export async function setKv(key: string, value: unknown) {
 
 export const emptyDoctor = (): DoctorProfile => ({
   user_id: "local",
+  practice_mode: "clinic",
+  pad_design: "classic",
+  doctor_description_en: "",
+  doctor_description_bn: "",
+  show_generic_manufacturer: true,
+  bn_font: "solaiman-lipi",
+  en_font: "georgia",
   name_en: "",
   name_bn: "",
   degrees_en: "",

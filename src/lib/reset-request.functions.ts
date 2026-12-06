@@ -7,16 +7,27 @@ import { createServerFn } from "@tanstack/react-start";
  */
 export const submitResetRequest = createServerFn({ method: "POST" })
   .inputValidator(
-    (d: { username: string; message?: string }) =>
-      d as { username: string; message?: string },
+    (d: { username: string; message?: string }) => d as { username: string; message?: string },
   )
   .handler(async ({ data }) => {
-    const { supabase } = await import("@/integrations/supabase/client");
-    const sb = supabase as unknown as { from: (t: string) => { insert: (row: unknown) => PromiseLike<{ error: { message: string } | null }> } };
-    const { error } = await sb.from("password_reset_requests").insert({
-      request_email: data.username.trim().toLowerCase(),
-      message: data.message?.trim() || null,
+    const { supabaseServerEnv } = await import("@/lib/server-env");
+    const { url, key, missing } = supabaseServerEnv();
+    if (missing.length) throw new Error("Password reset service is not configured.");
+    const response = await fetch(`${url}/rest/v1/rpc/submit_password_reset`, {
+      method: "POST",
+      headers: {
+        apikey: key,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        _username: String(data.username ?? ""),
+        _device_code: null,
+        _message: data.message?.trim() || null,
+      }),
     });
-    if (error) throw new Error(error.message);
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { message?: string };
+      throw new Error(body.message || "Could not submit reset request");
+    }
     return { ok: true };
   });

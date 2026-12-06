@@ -55,7 +55,7 @@ plus a 64-byte signature, grouped and rendered as a shareable key.
 - The signing seed (`LICENSE_SIGNING_SEED`) is hashed to a 32-byte Ed25519
   seed and used **only inside admin-gated server functions**
   (`src/lib/license.functions.ts`). Generate/rotate key pairs with
-  `bun tools/keygen.ts`; the derivation there matches the server exactly.
+  `node --experimental-strip-types tools/keygen.ts`; the derivation there matches the server exactly.
 - The app embeds only the public key (`offline/license-public-key.ts`) and
   verifies locally, so activation works fully offline.
 - Expiry is measured in days after 2026-01-01; a `FFFFFFFF` device code is the
@@ -70,8 +70,17 @@ plus a 64-byte signature, grouped and rendered as a shareable key.
   rendered in-page to PDF (`src/lib/rx-pdf.ts`, html2canvas-pro + jsPDF) and
   saved through `RxNative.savePdfBase64`.
 - Signing: release builds use the owner's keystore, provided as
-  `RXPAD_KEYSTORE` (absolute path) and `RXPAD_KEYSTORE_PASSWORD`. The same key
-  must sign every release so updates install over prior versions.
+  `RXPAD_KEYSTORE` (absolute path) and `RXPAD_KEYSTORE_PASSWORD` (plus optional
+  `RXPAD_KEY_ALIAS` and `RXPAD_KEY_PASSWORD`). The same key must sign every
+  release so updates install over prior versions.
+
+## Windows shell details (`windows-shell/`)
+
+- Tauri 2 wraps the same `dist-offline/` bundle via `node tools/build-windows.ts --build`
+  and `windows-shell/shell/rx-native.js`.
+- Ships both a lightweight NSIS installer (`RxPad-Setup-<version>.exe` using
+  WebView2 `downloadBootstrapper`) and a portable zip (`RxPad-Portable-<version>.zip`
+  with `portable.txt` storing data in `RxPad-data\`).
 
 ## Build configs
 

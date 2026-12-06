@@ -35,12 +35,17 @@ export async function checkStoredLicense(
   if (!key) return { info: null };
   const last = (await getKv<number>("last_seen")) ?? 0;
   const now = Date.now();
-  if (now + 36 * 3600_000 < last)
+  const baseCheck = verifyLicense(LICENSE_PUBLIC_KEY, device, key, now);
+  if (!baseCheck.ok) return { info: null, error: baseCheck.error };
+  // Enforce clock-rollback checks only when the key actually has an expiry date,
+  // so temporary device clock drift never locks out lifetime personal/clinic keys.
+  if (baseCheck.info.expiresOn && last && now + 36 * 3600_000 < last) {
     return {
       info: null,
-      error: "The phone's date looks wrong. Set the correct date and reopen the app.",
+      error: "The device date looks wrong. Set the correct date and reopen the app.",
     };
-  const effectiveNow = Math.max(now, last);
+  }
+  const effectiveNow = baseCheck.info.expiresOn ? Math.max(now, last) : now;
   const r = verifyLicense(LICENSE_PUBLIC_KEY, device, key, effectiveNow);
   if (!r.ok) return { info: null, error: r.error };
   await setKv("last_seen", effectiveNow);
@@ -50,9 +55,12 @@ export async function checkStoredLicense(
 export async function activate(device: string, key: string) {
   const last = (await getKv<number>("last_seen")) ?? 0;
   const now = Date.now();
-  if (now + 36 * 3600_000 < last)
-    throw new Error("The phone's date looks wrong. Set the correct date and reopen the app.");
-  const effectiveNow = Math.max(now, last);
+  const baseCheck = verifyLicense(LICENSE_PUBLIC_KEY, device, key, now);
+  if (!baseCheck.ok) throw new Error(baseCheck.error);
+  if (baseCheck.info.expiresOn && last && now + 36 * 3600_000 < last) {
+    throw new Error("The device date looks wrong. Set the correct date and reopen the app.");
+  }
+  const effectiveNow = baseCheck.info.expiresOn ? Math.max(now, last) : now;
   const r = verifyLicense(LICENSE_PUBLIC_KEY, device, key, effectiveNow);
   if (!r.ok) throw new Error(r.error);
   await setKv("license", key.trim());

@@ -3,11 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Prescription } from "@/lib/rx-types";
-import {
-  loadTemplates,
-  activateTemplate,
-  type ProfileTemplate,
-} from "@/lib/profile-templates";
+import { formatRxDate } from "@/components/PrescriptionPad";
+import { loadTemplates, activateTemplate, type ProfileTemplate } from "@/lib/profile-templates";
 import {
   FilePlus2,
   Search,
@@ -38,9 +35,10 @@ function Dashboard() {
       const { data } = await supabase
         .from("prescriptions")
         .select("*")
+        .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .limit(500);
-      setItems(((data as unknown as Prescription[]) ?? []).filter((r) => !r.deleted_at));
+      setItems((data as unknown as Prescription[]) ?? []);
     })();
     (async () => {
       try {
@@ -58,16 +56,9 @@ function Dashboard() {
   const switchProfile = async (t: ProfileTemplate) => {
     try {
       await activateTemplate(t);
-      // The snapshot carries server-managed columns from save time; writing them
-      // back would make PostgREST reject the update and the switch would die.
-      const { id: _id, user_id: _uid, created_at: _ca, updated_at: _ua, ...fields } =
-        t.data as Record<string, unknown>;
-      await supabase
-        .from("doctor_profiles")
-        .update(fields as never)
-        .eq("user_id", t.user_id);
       setActiveId(t.id);
       setTemplates((list) => list.map((x) => ({ ...x, is_active: x.id === t.id })));
+      toast.success(`Switched to “${t.display_name}”`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not switch profile");
     }
@@ -229,7 +220,7 @@ function Dashboard() {
                       {p.mobile}
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">
-                      {new Date(p.visit_date).toLocaleDateString("en-GB")}
+                      {formatRxDate(p.visit_date)}
                     </td>
                     <td className="px-4 py-2 text-right">
                       <div className="inline-flex items-center gap-3">
@@ -282,9 +273,7 @@ function Dashboard() {
                     {p.mobile}
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">{p.visit_count}</td>
-                  <td className="px-4 py-2 text-muted-foreground">
-                    {new Date(p.last_visit).toLocaleDateString("en-GB")}
-                  </td>
+                  <td className="px-4 py-2 text-muted-foreground">{formatRxDate(p.last_visit)}</td>
                   <td className="px-4 py-2 text-right">
                     <button
                       onClick={() =>

@@ -38,7 +38,9 @@ if (!device) {
 }
 const plan: LicensePlan = planArg === "admin" ? "admin" : "clinic";
 const expiresOn =
-  expiryArg === "never" || expiryArg === "-" ? null : new Date(expiryArg).toISOString().slice(0, 10);
+  expiryArg === "never" || expiryArg === "-"
+    ? null
+    : new Date(expiryArg).toISOString().slice(0, 10);
 if (expiresOn && Number.isNaN(Date.parse(expiryArg))) {
   console.error("Expiry must be YYYY-MM-DD or 'never'.");
   process.exit(1);

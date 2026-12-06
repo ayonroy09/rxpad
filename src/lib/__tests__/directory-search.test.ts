@@ -1,6 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { buildPhraseFilter, buildWordFilter } from "../directory-search";
-import { banglaFacilityName, clinicFieldsFromDirectory, matchesDirectoryRow } from "../clinic-apply";
+import {
+  banglaFacilityName,
+  clinicFieldsFromDirectory,
+  matchesDirectoryRow,
+} from "../clinic-apply";
 import type { DoctorProfile } from "../rx-types";
 
 describe("buildWordFilter", () => {

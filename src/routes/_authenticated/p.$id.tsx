@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { PrescriptionPad } from "@/components/PrescriptionPad";
+import { ScaledPadFrame } from "@/components/ScaledPadFrame";
 import type { DoctorProfile, Prescription } from "@/lib/rx-types";
 import { Printer, FileDown, ArrowLeft, Trash2, FilePlus2, Copy, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +24,9 @@ function ViewRx() {
   const [doctor, setDoctor] = useState<DoctorProfile | null>(null);
   const [rx, setRx] = useState<Prescription | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showMetaOverride, setShowMetaOverride] = useState<boolean | null>(null);
+  const [fitWidth, setFitWidth] = useState(true);
   const autoPrintStarted = useRef(false);
 
   useEffect(() => {
@@ -49,9 +53,6 @@ function ViewRx() {
   }, [id]);
 
   const remove = async () => {
-    if (!confirm("Delete this prescription?")) return;
-    // Soft delete: a tombstone reaches every signed-in device (docs/SYNC.md).
-    // If the database has not been migrated yet, fall back to a hard delete.
     let { error } = await supabase
       .from("prescriptions")
       .update({ deleted_at: new Date().toISOString() })
@@ -93,9 +94,11 @@ function ViewRx() {
     }
     document.body.classList.add("printing-rx");
     let cleaned = false;
+    let fallbackTimer = 0;
     const cleanup = () => {
       if (cleaned) return;
       cleaned = true;
+      window.clearTimeout(fallbackTimer);
       document.body.classList.remove("printing-rx");
       window.removeEventListener("afterprint", cleanup);
       if (autoPrint) {
@@ -103,9 +106,9 @@ function ViewRx() {
       }
     };
     window.addEventListener("afterprint", cleanup);
+    fallbackTimer = window.setTimeout(cleanup, 60_000);
     window.setTimeout(() => {
       window.print();
-      window.setTimeout(cleanup, 0);
     }, 50);
   }, [autoPrint, id, navigate, rx?.patient_name]);
 
@@ -127,9 +130,14 @@ function ViewRx() {
     };
   }, [autoPrint, doctor, handlePrint, mounted, rx]);
 
+  const showMedMeta = (showMetaOverride ?? doctor?.show_generic_manufacturer ?? true) !== false;
   const pad =
     doctor && rx ? (
-      <PrescriptionPad doctor={doctor} rx={{ ...rx, medicines: rx.medicines ?? [] }} />
+      <PrescriptionPad
+        doctor={doctor}
+        showGenericManufacturer={showMedMeta}
+        rx={{ ...rx, medicines: rx.medicines ?? [] }}
+      />
     ) : null;
 
   return (
@@ -161,10 +169,28 @@ function ViewRx() {
             <Copy className="h-4 w-4" /> Repeat with same meds
           </button>
           <button
-            onClick={remove}
+            type="button"
+            role="switch"
+            aria-checked={showMedMeta}
+            onClick={() => setShowMetaOverride(!showMedMeta)}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm transition ${
+              showMedMeta ? "bg-card text-foreground" : "bg-muted text-muted-foreground"
+            }`}
+          >
+            Generic &amp; Company: <strong>{showMedMeta ? "ON" : "OFF"}</strong>
+          </button>
+          <button
+            onClick={() => setConfirmDelete((v) => !v)}
             className="inline-flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm text-destructive hover:bg-destructive/10"
           >
             <Trash2 className="h-4 w-4" /> Delete
+          </button>
+          <button
+            type="button"
+            onClick={() => setFitWidth((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-2 text-sm hover:bg-accent"
+          >
+            {fitWidth ? "Zoom 100%" : "Fit page"}
           </button>
           <button
             onClick={handlePrint}
@@ -181,18 +207,37 @@ function ViewRx() {
           </button>
         </div>
       </div>
+      {confirmDelete ? (
+        <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm">
+          <span>Delete this prescription from all synced devices?</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="rounded-md border bg-card px-3 py-1.5 text-xs font-medium hover:bg-accent"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={remove}
+              className="rounded-md bg-destructive px-3 py-1.5 text-xs font-medium text-destructive-foreground hover:bg-destructive/90"
+            >
+              Confirm delete
+            </button>
+          </div>
+        </div>
+      ) : null}
       <p className="no-print mb-3 text-xs text-muted-foreground">
         For best results choose Margins: None and turn off Headers and footers in the print dialog.
       </p>
-      <div className="overflow-auto">
-        <div className="mx-auto" style={{ width: "210mm" }}>
-          {pad ?? (
-            <div className="rx-pad shadow-lg flex items-center justify-center text-muted-foreground">
-              Loading…
-            </div>
-          )}
-        </div>
-      </div>
+      <ScaledPadFrame fitWidth={fitWidth} className="rounded-lg border bg-muted/40 p-2">
+        {pad ?? (
+          <div className="rx-pad shadow-lg flex items-center justify-center text-muted-foreground">
+            Loading…
+          </div>
+        )}
+      </ScaledPadFrame>
       {mounted && pad
         ? createPortal(<div className="rx-print-portal">{pad}</div>, document.body)
         : null}

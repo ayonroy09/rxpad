@@ -159,14 +159,11 @@ public class MainActivity extends BridgeActivity {
             public void onPageFinished(WebView v, String url) {
                 if (started || failed || destroyed || v != printView) return;
                 started = true;
-                // Give images (logo/watermark) a moment to decode before snapshotting.
-                v.postDelayed(() -> {
+                Runnable doPrint = () -> {
                     if (failed || destroyed || v != printView) return;
                     try {
                         PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
                         if (pm == null) throw new IllegalStateException("Printing is not available on this phone");
-                        // Printing reads the WebView's laid-out content; measure again
-                        // now that the page has settled so nothing is cut off.
                         attachAndLayout(v);
                         PrintDocumentAdapter base = v.createPrintDocumentAdapter(name);
                         PrintDocumentAdapter adapter = new PrintDocumentAdapter() {
@@ -188,7 +185,6 @@ public class MainActivity extends BridgeActivity {
                             @Override
                             public void onFinish() {
                                 base.onFinish();
-                                // The print service has taken the pages; drop the offscreen page.
                                 runOnUiThread(MainActivity.this::destroyPrintView);
                             }
                         };
@@ -198,13 +194,22 @@ public class MainActivity extends BridgeActivity {
                                 .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                                 .build();
                         pm.print(name, adapter, attrs);
-                        // Tell the page the print screen opened, so it doesn't fall back to the PDF viewer.
                         notifyPrintEvent(true, "Print screen opened");
                     } catch (Exception e) {
                         notifyPrintEvent(false, e.getMessage());
                         Toast.makeText(MainActivity.this, "Could not open print: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     }
-                }, 600);
+                };
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    v.postVisualStateCallback(1L, new WebView.VisualStateCallback() {
+                        @Override
+                        public void onComplete(long requestId) {
+                            v.postDelayed(doPrint, 250);
+                        }
+                    });
+                } else {
+                    v.postDelayed(doPrint, 600);
+                }
             }
         });
         printView = view;

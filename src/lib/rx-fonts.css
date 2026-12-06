@@ -1,0 +1,168 @@
+/* Self-hosted Bengali & English font families (100% offline-safe for Web, Android APK & Windows) */
+
+/* --- Classic Bangladeshi Open-Source Press Fonts --- */
+@font-face {
+  font-family: "SolaimanLipi";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/solaimanlipi-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "SolaimanLipi";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/solaimanlipi-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Kalpurush";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/kalpurush-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Siyam Rupali";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/siyam-rupali-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "AdorshoLipi";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/adorsho-lipi-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Mukti";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/mukti-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Mukti";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/mukti-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bangla";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/bangla-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "AponaLohit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/apona-lohit-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Ekushey Lohit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/ekushey-lohit-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bensen";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/bensen-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bensen Handwriting";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/bensen-handwriting-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Charu Chandan";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/charu-chandan-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Charu Chandan Hard";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/charu-chandan-hard-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Charukola Ultra Light";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/charukola-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lohit Bengali";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/lohit-bengali-400.woff2") format("woff2");
+}
+
+/* --- Google Fonts Open-Source Bengali Families (Bengali subsets only) --- */
+@import "@fontsource/noto-sans-bengali/bengali-400.css";
+@import "@fontsource/noto-sans-bengali/bengali-600.css";
+@import "@fontsource/noto-sans-bengali/bengali-700.css";
+@import "@fontsource/noto-serif-bengali/bengali-400.css";
+@import "@fontsource/noto-serif-bengali/bengali-600.css";
+@import "@fontsource/noto-serif-bengali/bengali-700.css";
+@import "@fontsource/hind-siliguri/bengali-400.css";
+@import "@fontsource/hind-siliguri/bengali-600.css";
+@import "@fontsource/hind-siliguri/bengali-700.css";
+@import "@fontsource/tiro-bangla/bengali-400.css";
+@import "@fontsource/tiro-bangla/bengali-400-italic.css";
+@import "@fontsource/anek-bangla/bengali-400.css";
+@import "@fontsource/anek-bangla/bengali-600.css";
+@import "@fontsource/anek-bangla/bengali-700.css";
+@import "@fontsource/mina/bengali-400.css";
+@import "@fontsource/mina/bengali-700.css";
+@import "@fontsource/baloo-da-2/bengali-400.css";
+@import "@fontsource/baloo-da-2/bengali-600.css";
+@import "@fontsource/baloo-da-2/bengali-700.css";
+@import "@fontsource/atma/bengali-400.css";
+@import "@fontsource/atma/bengali-600.css";
+@import "@fontsource/atma/bengali-700.css";
+@import "@fontsource/galada/bengali-400.css";
+
+/* --- Google Fonts Open-Source English Print & Clinical Families (Latin subsets only) --- */
+@import "@fontsource/lora/latin-400.css";
+@import "@fontsource/lora/latin-600.css";
+@import "@fontsource/lora/latin-700.css";
+@import "@fontsource/lora/latin-400-italic.css";
+@import "@fontsource/source-serif-4/latin-400.css";
+@import "@fontsource/source-serif-4/latin-600.css";
+@import "@fontsource/source-serif-4/latin-700.css";
+@import "@fontsource/merriweather/latin-400.css";
+@import "@fontsource/merriweather/latin-700.css";
+@import "@fontsource/libre-baskerville/latin-400.css";
+@import "@fontsource/libre-baskerville/latin-700.css";
+@import "@fontsource/eb-garamond/latin-400.css";
+@import "@fontsource/eb-garamond/latin-600.css";
+@import "@fontsource/eb-garamond/latin-700.css";
+@import "@fontsource/pt-serif/latin-400.css";
+@import "@fontsource/pt-serif/latin-700.css";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-sans/latin-700.css";
+@import "@fontsource/plus-jakarta-sans/latin-400.css";
+@import "@fontsource/plus-jakarta-sans/latin-600.css";
+@import "@fontsource/plus-jakarta-sans/latin-700.css";
+@import "@fontsource/dm-sans/latin-400.css";
+@import "@fontsource/dm-sans/latin-500.css";
+@import "@fontsource/dm-sans/latin-700.css";

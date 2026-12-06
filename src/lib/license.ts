@@ -100,7 +100,7 @@ export function signLicense(
   return groupKey(b32encode(all));
 }
 
-/** Verify a key against this device. Returns license info or an error message. */export function verifyLicense(
+/** Verify a key against this device. Returns license info or an error message. */ export function verifyLicense(
   publicKeyB32: string,
   deviceHex: string,
   key: string,
@@ -161,21 +161,23 @@ export function pickLicenseRow<T extends LicenseRow>(
   today?: string,
 ): T | undefined {
   const own = new Set([formatDevice(deviceHex), deviceHex.toUpperCase(), deviceHex]);
-  const rank = (row: T) => (own.has(row.device_code ?? "") ? 0 : row.device_code === MASTER_LABEL ? 1 : 2);
+  const rank = (row: T) =>
+    own.has(row.device_code ?? "") ? 0 : row.device_code === MASTER_LABEL ? 1 : 2;
   return rows
     .filter((row) => Boolean(row.license_key) && licenseRowActive(row, today))
     .sort((a, b) => rank(a) - rank(b) || (b.issued_at ?? "").localeCompare(a.issued_at ?? ""))[0];
 }
 
 /**
- * Who may license what. Any signed-in account can license its own device on the
- * clinic plan (that is how app sign-in unlocks the pad); only an admin may ask
- * for the admin plan. Returns null when the request must be refused.
+ * Who may license what. Any signed-in doctor can license a device on the clinic
+ * plan; an admin account automatically gets the admin plan unless it explicitly
+ * issues a clinic key for someone else. Returns null when forbidden.
  */
 export function resolveLicensePlan(
   requested: string | undefined,
   isAdmin: boolean,
 ): LicensePlan | null {
   if (requested === "admin" && !isAdmin) return null;
-  return isAdmin && requested === "admin" ? "admin" : "clinic";
+  if (isAdmin && requested !== "clinic") return "admin";
+  return "clinic";
 }

@@ -1,7 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Database, Tables } from "@/integrations/supabase/types";
 
-async function assertAdmin(context: { supabase: any; userId: string }) {
+type Sb = SupabaseClient<Database>;
+
+async function assertAdmin(context: { supabase: Sb; userId: string }) {
   const { data, error } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "admin",
@@ -55,7 +59,7 @@ export const getAdminOverview = createServerFn({ method: "POST" })
       medicines: meds.count ?? 0,
       doctors: docs.count ?? 0,
       clinics: clinics.count ?? 0,
-      jobs: ((jobs.data ?? []) as any[]).map((job) => ({
+      jobs: ((jobs.data ?? []) as Tables<"import_jobs">[]).map((job) => ({
         kind: job.kind,
         cursor: job.cursor ?? null,
         processed: job.processed ?? 0,
@@ -66,12 +70,16 @@ export const getAdminOverview = createServerFn({ method: "POST" })
     };
   });
 
-async function loadJob(admin: any, kind: string) {
+async function loadJob(admin: Sb, kind: string) {
   const { data } = await admin.from("import_jobs").select("*").eq("kind", kind).maybeSingle();
   return data;
 }
 
-async function saveJob(admin: any, kind: string, patch: Record<string, unknown>) {
+async function saveJob(
+  admin: Sb,
+  kind: string,
+  patch: Database["public"]["Tables"]["import_jobs"]["Update"],
+) {
   await admin.from("import_jobs").update(patch).eq("kind", kind);
 }
 
@@ -82,7 +90,7 @@ export const runMedicineImportBatch = createServerFn({ method: "POST" })
     pages: Math.min(Math.max(Number(data?.pages ?? 4), 1), 8),
   }))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as any);
+    await assertAdmin(context);
     const { fetchMedexBrandPage } = await import("@/lib/scrape.server");
     const { upsertMedicines } = await import("@/lib/directory.server");
 
@@ -133,7 +141,7 @@ export const runDirectoryImportBatch = createServerFn({ method: "POST" })
     pages: Math.min(Math.max(Number(data?.pages ?? 3), 1), 6),
   }))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as any);
+    await assertAdmin(context);
     const scrape = await import("@/lib/scrape.server");
     const { upsertProviders } = await import("@/lib/directory.server");
 
@@ -210,7 +218,7 @@ export const resetImportJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { kind: string }) => ({ kind: String(data.kind) }))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as any);
+    await assertAdmin(context);
     await saveJob(context.supabase, data.kind, {
       cursor: data.kind === "provider_directory" ? "0|0|0" : "0",
       processed: 0,

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import nacl from "tweetnacl";
 import { b32encode } from "../license";
 import { canonicalJson, signDataPack, verifyDataPack, type DataPack } from "../datapack";

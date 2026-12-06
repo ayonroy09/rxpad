@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-type Sb = SupabaseClient<any>;
+type Sb = SupabaseClient<Database>;
 
 export type LoginRow = {
   user_id: string;
@@ -60,11 +61,12 @@ export const getCredentialsOverview = createServerFn({ method: "POST" })
 export const createLoginUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (d: { email: string; password: string; role: "admin" | "doctor" }) => d as {
-      email: string;
-      password: string;
-      role: "admin" | "doctor";
-    },
+    (d: { email: string; password: string; role: "admin" | "doctor" }) =>
+      d as {
+        email: string;
+        password: string;
+        role: "admin" | "doctor";
+      },
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
@@ -80,7 +82,9 @@ export const createLoginUser = createServerFn({ method: "POST" })
 
 export const setPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { email: string; password: string }) => d as { email: string; password: string })
+  .inputValidator(
+    (d: { email: string; password: string }) => d as { email: string; password: string },
+  )
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const sb = context.supabase as Sb;
@@ -150,7 +154,11 @@ export const resolveResetRequest = createServerFn({ method: "POST" })
     }
     const { error } = await sb
       .from("password_reset_requests")
-      .update({ status: data.action, handled_at: new Date().toISOString(), handled_by: context.userId })
+      .update({
+        status: data.action,
+        handled_at: new Date().toISOString(),
+        handled_by: context.userId,
+      })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };

@@ -1,0 +1,127 @@
+name: android-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - "android-shell/**"
+      - "offline/**"
+      - "src/assets/fonts/**"
+      - "src/lib/rx-pdf.ts"
+      - "src/lib/print-rx.ts"
+      - "src/lib/license.ts"
+      - "src/lib/rx-types.ts"
+      - "src/lib/rx-fonts*"
+      - "src/lib/rx-format.ts"
+      - "src/lib/branding-assets.ts"
+      - "src/lib/clinic-apply.ts"
+      - "src/components/PrescriptionPad.tsx"
+      - "src/components/RxSymbol.tsx"
+      - "src/components/ScaledPadFrame.tsx"
+      - "src/components/FontPicker.tsx"
+      - "src/components/RxWatermark.tsx"
+      - "src/styles.css"
+      - ".github/workflows/android.yml"
+  release:
+    types: [published]
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'windows-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          cd android-shell && npm ci
+
+      - name: Bake public Supabase and site config
+        shell: bash
+        run: |
+          cfg=$(curl -fsSL "https://ayonroy09-rxpad.royayon01.workers.dev/api/config")
+          url=$(printf '%s' "$cfg" | jq -r .url)
+          key=$(printf '%s' "$cfg" | jq -r .key)
+          test -n "$url" && test "$url" != "null"
+          test -n "$key" && test "$key" != "null"
+          echo "VITE_SUPABASE_URL=$url" >> "$GITHUB_ENV"
+          echo "VITE_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
+          echo "VITE_ONLINE_URL=https://ayonroy09-rxpad.royayon01.workers.dev" >> "$GITHUB_ENV"
+
+      - name: Build offline bundle and sync Capacitor
+        run: |
+          npm run build:offline
+          rm -rf android-shell/www/*
+          cp -r dist-offline/* android-shell/www/
+          cd android-shell && npx cap sync android
+
+      - name: Decode Android release keystore
+        id: keystore
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          HAS_KEYSTORE: ${{ secrets.RXPAD_KEYSTORE_BASE64 != '' }}
+          KEYSTORE_B64: ${{ secrets.RXPAD_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rxpad-release.jks"
+          echo "path=$RUNNER_TEMP/rxpad-release.jks" >> "$GITHUB_OUTPUT"
+
+      - name: Read app version
+        id: ver
+        shell: bash
+        run: |
+          ver=$(grep -oE 'versionName\s+"[^"]+"' android-shell/android/app/build.gradle | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed APK
+        if: steps.keystore.outputs.path != ''
+        working-directory: android-shell/android
+        env:
+          RXPAD_KEYSTORE: ${{ steps.keystore.outputs.path }}
+          RXPAD_KEYSTORE_PASSWORD: ${{ secrets.RXPAD_KEYSTORE_PASSWORD }}
+          RXPAD_KEY_ALIAS: ${{ secrets.RXPAD_KEY_ALIAS }}
+          RXPAD_KEY_PASSWORD: ${{ secrets.RXPAD_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "../../rxpad-v${{ steps.ver.outputs.version }}-release.apk"
+
+      - name: Verify APK signature
+        if: steps.keystore.outputs.path != ''
+        shell: bash
+        run: |
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs "rxpad-v${{ steps.ver.outputs.version }}-release.apk"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.keystore.outputs.path != ''
+        with:
+          name: rxpad-android-${{ github.run_number }}
+          path: rxpad-v*.apk
+          if-no-files-found: error
+
+      - name: Attach APK to GitHub release
+        if: github.event_name == 'release' && !startsWith(github.event.release.tag_name, 'windows-') && steps.keystore.outputs.path != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          files: rxpad-v*.apk
+          overwrite_files: true

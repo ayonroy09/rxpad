@@ -25,9 +25,9 @@ and the owner's AI assistants working in this repository.
 3. Run the checks locally:
 
    ```bash
-   bun run lint
-   bun test src
-   bun run build
+   npm run lint
+   npm test
+   npm run build
    ```
 
 4. Open a pull request describing what changed and why.
@@ -38,16 +38,16 @@ A change is finished only when all five surfaces below match the code. Skipping
 one is how "the site still shows the old thing" and "the docs name an old
 commit" happen; both have happened in this project.
 
-1. **Code and tests.** `bunx tsc --noEmit` and `bun test src offline/__tests__`.
-   That is the whole suite: the legacy `v2/` helpers were deleted on 2026-11-28,
-   so there is no second test target. UI work also needs a render at 390 px and
+1. **Code and tests.** `npx tsc --noEmit`, `npm run lint`, `npm test`, and
+   `npm run build:offline`. UI work also needs a render check at 390 px and
    1280 px.
-2. **GitHub.** Commit, push to `master`, and publish a release when the APK
-   changes (`.apk` in `releases/`, SHA-256 in the release notes). A push that
-   touches `windows-shell/`, `offline/`, `src/lib/rx-pdf.ts`, `src/lib/print-rx.ts`
-   or `tools/build-windows.ts` also runs `.github/workflows/windows.yml`; check
-   that run is green before calling the change done, and attach its two artifacts
-   to the release when the Windows app changes (see `docs/WINDOWS.md`).
+2. **GitHub.** Commit, push to `master`, and publish releases (never commit large
+   `.apk` binaries to `releases/` in git — attach APKs cleanly to GitHub Releases
+   via `.github/workflows/android.yml` or `gh release create`, with SHA-256 in
+   the release notes). Pushes touching `windows-shell/`, `offline/`,
+   `src/components/PrescriptionPad.tsx`, `src/lib/*` or `tools/build-windows.ts`
+   run `.github/workflows/windows.yml` to produce `RxPad-Setup-<version>.exe` and
+   `RxPad-Portable-<version>.zip` (`windows-v<version>`).
 3. **Cloudflare.** Rebuild with all five Supabase env vars and deploy; then
    load `/`, `/auth`, `/licenses`, `/credentials`, `/settings` and confirm 200,
    and confirm the new code is in the served bundle (fetch the hashed asset and

@@ -59,8 +59,7 @@ export async function encryptBackup(plaintext: string, passphrase: string): Prom
 export async function decryptBackup(text: string, passphrase: string): Promise<string> {
   if (!isEncryptedBackup(text)) return text;
   const [, saltB64, ivB64, ctB64] = text.trim().split("|");
-  if (!saltB64 || !ivB64 || !ctB64)
-    throw new Error("This backup file is damaged or incomplete.");
+  if (!saltB64 || !ivB64 || !ctB64) throw new Error("This backup file is damaged or incomplete.");
   if (!passphrase) throw new Error("This backup is encrypted. Enter its passphrase to restore.");
   const key = await deriveKey(passphrase, b64.decode(saltB64));
   let plain: ArrayBuffer;

@@ -1,5 +1,6 @@
 import { toEmail } from "@/lib/credentials";
 import { MASTER_LABEL, formatDevice, pickLicenseRow, type LicenseRow } from "@/lib/license";
+import { mergeDoctorProfile } from "@/lib/profile-templates";
 import type { DoctorProfile } from "@/lib/rx-types";
 import { getKv, setKv } from "./db";
 import { onlineBaseUrl } from "./online-url";
@@ -24,9 +25,7 @@ let SUPABASE_KEY = String(
 // `__rxpadTestEnv` from their own module after the imports have run, so a
 // load-time read saw an empty address and every site call silently gave up.
 function siteUrl(): string {
-  return onlineBaseUrl(
-    testEnv.__rxpadTestEnv?.VITE_ONLINE_URL ?? env.VITE_ONLINE_URL ?? "",
-  );
+  return onlineBaseUrl(testEnv.__rxpadTestEnv?.VITE_ONLINE_URL ?? env.VITE_ONLINE_URL ?? "");
 }
 const KV_SESSION = "owner-session";
 
@@ -118,7 +117,6 @@ async function dropCachedConfig(): Promise<void> {
   }
 }
 
-
 export type OwnerSession = {
   access_token: string;
   refresh_token: string;
@@ -203,33 +201,63 @@ export async function getOwnerSession(): Promise<OwnerSession | null> {
   return (await getKv<OwnerSession>(KV_SESSION)) ?? null;
 }
 
+let refreshInFlight: Promise<OwnerSession | null> | null = null;
+
 /** Returns a session whose token is not about to expire, refreshing if needed. */
 export async function ensureFreshSession(): Promise<OwnerSession | null> {
   const session = await getOwnerSession();
   if (!session) return null;
   const fresh = session.expires_at > Math.floor(Date.now() / 1000) + 60;
   if (fresh) return session;
-  let res: Response;
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      await ensureOnlineConfig();
+      if (!onlineConfigured()) return null;
+      let res: Response;
+      try {
+        res = await authPost("refresh_token", { refresh_token: session.refresh_token });
+      } catch {
+        // No network: keep the stored session so an offline clinic day does not log
+        // the owner out; the next launch with a connection refreshes it.
+        return null;
+      }
+      const data = (await res.json().catch(() => ({}))) as AuthResponse;
+      if (!res.ok || !data.access_token || !data.refresh_token) {
+        if (res.ok || res.status === 400 || res.status === 401) await setKv(KV_SESSION, null);
+        return null;
+      }
+      const next: OwnerSession = {
+        ...session,
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        expires_at: data.expires_at ?? Math.floor(Date.now() / 1000) + (data.expires_in ?? 3600),
+      };
+      await setKv(KV_SESSION, next);
+      return next;
+    })().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+/** True when the signed-in account has the database `admin` role. */
+export async function isClinicAdmin(): Promise<boolean> {
+  const session = await ensureFreshSession();
+  if (!session) return false;
+  await ensureOnlineConfig();
+  if (!onlineConfigured()) return false;
   try {
-    res = await authPost("refresh_token", { refresh_token: session.refresh_token });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/has_role`, {
+      method: "POST",
+      headers: { ...authHeaders(session), Accept: "application/json" },
+      body: JSON.stringify({ _user_id: session.user_id, _role: "admin" }),
+    });
+    if (!res.ok) return false;
+    return Boolean(await res.json());
   } catch {
-    // No network: keep the stored session so an offline clinic day does not log
-    // the owner out; the next launch with a connection refreshes it.
-    return null;
+    return false;
   }
-  const data = (await res.json().catch(() => ({}))) as AuthResponse;
-  if (!res.ok || !data.access_token || !data.refresh_token) {
-    if (res.ok || res.status === 400 || res.status === 401) await setKv(KV_SESSION, null);
-    return null;
-  }
-  const next: OwnerSession = {
-    ...session,
-    access_token: data.access_token,
-    refresh_token: data.refresh_token,
-    expires_at: data.expires_at ?? Math.floor(Date.now() / 1000) + (data.expires_in ?? 3600),
-  };
-  await setKv(KV_SESSION, next);
-  return next;
 }
 
 export async function ownerSignOut(): Promise<void> {
@@ -316,10 +344,9 @@ export async function licenseStatus(device: string): Promise<LicenseState | null
   const session = await ensureFreshSession();
   if (!session) return null;
   try {
-    const res = await fetch(
-      `${site}/api/license?device=${encodeURIComponent(device)}`,
-      { headers: authHeaders(session) },
-    );
+    const res = await fetch(`${site}/api/license?device=${encodeURIComponent(device)}`, {
+      headers: authHeaders(session),
+    });
     if (!res.ok) return null;
     return (await res.json()) as LicenseState;
   } catch {
@@ -329,20 +356,22 @@ export async function licenseStatus(device: string): Promise<LicenseState | null
 
 /** Files a password-reset request the admin sees on the website's Logins page. */
 export async function requestPasswordReset(username: string, message: string): Promise<void> {
-  // Validate first: an empty username must not put a request on the wire.
   const email = toEmail(username);
   if (!email) throw new Error("Type your username first");
   await ensureOnlineConfig();
   if (!onlineConfigured()) throw new Error("Online requests are not configured in this build");
   let res: Response;
   try {
-    res = await fetch(`${SUPABASE_URL}/rest/v1/password_reset_requests`, {
+    res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_password_reset`, {
       method: "POST",
-      headers: { ...authHeaders(), Prefer: "return=minimal" },
+      headers: { ...authHeaders(), Accept: "application/json" },
       body: JSON.stringify({
-        request_email: email,
-        message: String(message ?? "").slice(0, 1000),
-        device_code: null,
+        _username: email,
+        _device_code: null,
+        _message:
+          String(message ?? "")
+            .trim()
+            .slice(0, 500) || null,
       }),
     });
   } catch {
@@ -402,7 +431,9 @@ export async function pullOwnerData(
     try {
       await activate(device, key.license_key);
       activated = true;
-    } catch {}
+    } catch {
+      /* An expired or mismatched local key should not block the profile pull. */
+    }
   }
 
   const profiles = await restGet<Partial<DoctorProfile>>(
@@ -414,8 +445,7 @@ export async function pullOwnerData(
   let savedProfile = false;
   if (remote) {
     const local = ((await getKv<Partial<DoctorProfile>>("doctor")) ?? {}) as DoctorProfile;
-    // Server fields win; anything the server row leaves blank keeps its local value.
-    const merged: DoctorProfile = { ...local, ...remote, user_id: local.user_id ?? session.user_id };
+    const merged = mergeDoctorProfile(local, remote, session.user_id);
     await setKv("doctor", merged);
     savedProfile = true;
   }

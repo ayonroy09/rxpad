@@ -14,13 +14,8 @@ export function resolveSupabaseServerEnv(input: {
   builtKey?: string;
 }): { url: string; key: string; missing: string[] } {
   const url = String(input.runtime?.["SUPABASE_URL"] || input.builtUrl || "");
-  const key = String(
-    input.runtime?.["SUPABASE_PUBLISHABLE_KEY"] || input.builtKey || "",
-  );
-  const missing = [
-    ...(url ? [] : ["SUPABASE_URL"]),
-    ...(key ? [] : ["SUPABASE_PUBLISHABLE_KEY"]),
-  ];
+  const key = String(input.runtime?.["SUPABASE_PUBLISHABLE_KEY"] || input.builtKey || "");
+  const missing = [...(url ? [] : ["SUPABASE_URL"]), ...(key ? [] : ["SUPABASE_PUBLISHABLE_KEY"])];
   return { url, key, missing };
 }
 

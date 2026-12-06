@@ -18,7 +18,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://<worker-url>/
 
 ## Local dev: "[Supabase] Missing Supabase environment variables"
 
-`.env` does not exist or is empty. `bun run dev` needs
+`.env` does not exist or is empty. `npm run dev` needs
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`).
 Copy it, fill both values, restart the dev server — Vite only reads env at start.
 
@@ -61,7 +61,7 @@ To rotate the key, one command, no code change and no new APK:
 
 ```bash
 # 1. copy the new publishable key from Supabase › Settings › API Keys
-cd .output/server        # after `bun run build` if .output is missing
+cd .output/server        # after `npm run build` if .output is missing
 CLOUDFLARE_ACCOUNT_ID=ad3734549b3ea0f01c3bc2edd11dc22f \
   npx wrangler secret put SUPABASE_PUBLISHABLE_KEY   # paste the key
 # 2. same for SUPABASE_URL if the project changed
@@ -85,9 +85,11 @@ different signing certificate. Compare before installing:
 $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs app-release.apk | grep SHA-256
 ```
 
-The certificate must be `69e2d61d…fe294e4`. The release tagged `v4` on GitHub
-was signed with a different key (versionCode 4) — do not use it; install
-[v2.7](https://github.com/ayonroy09/rxpad/releases/tag/v2.7) instead.
+`$ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs app-release.apk | grep SHA-256`
+(or `36.0.0`). Current `4.0.0` releases are signed with the permanent keystore
+(`95d5da2a…32517b36`). Installing `4.0.0` over a legacy `3.0.x` build requires a
+one-time uninstall first (export an encrypted `.rxbak` backup or sync before
+uninstalling).
 
 ## "Invalid key" when activating
 
@@ -145,8 +147,9 @@ word against name + specialty + address (`matchesDirectoryRow` in
 `src/lib/clinic-apply.ts`); the earlier bug where "Niramoy Clinic Hospital"
 matched nothing was that "hospital" was not in the searched text. A facility
 whose full name fails to match means the row's name or address lacks that word. If a facility is missing entirely, it is not in
+If a facility is missing entirely, it is not in
 `offline/public/directory.json` — rebuild it with
-`bun tools/build-directory-bundle.ts`.
+`node --experimental-strip-types tools/build-directory-bundle.ts`.
 
 ## Printing a prescription produces nothing on Android
 

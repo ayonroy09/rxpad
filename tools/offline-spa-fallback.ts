@@ -20,7 +20,10 @@ export function writeSpaFallbackRoutes(outDir = "dist-offline") {
   for (const route of SPA_FALLBACK_ROUTES) {
     mkdirSync(`${outDir}/${route}`, { recursive: true });
     // Absolute base so ./assets/... resolves from the root on nested paths.
-    writeFileSync(`${outDir}/${route}/index.html`, html.replace("<head>", '<head>\n    <base href="/">'));
+    writeFileSync(
+      `${outDir}/${route}/index.html`,
+      html.replace("<head>", '<head>\n    <base href="/">'),
+    );
   }
   console.log(`${outDir}: SPA fallback routes written for`, SPA_FALLBACK_ROUTES.join(", "));
 }

@@ -1,8 +1,8 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import type { ScrapedMedicine, ScrapedProvider } from "@/lib/scrape.server";
 
-type AdminClient = {
-  from: (table: string) => any;
-};
+type AdminClient = SupabaseClient<Database>;
 
 const norm = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
 

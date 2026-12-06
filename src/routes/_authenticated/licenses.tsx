@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { KeyRound, Copy, Ban, RotateCcw, Trash2 } from "lucide-react";
+import { KeyRound, Copy, Download, Ban, RotateCcw, Trash2 } from "lucide-react";
 import {
   deleteLicense,
   getLicenseOverview,
@@ -127,6 +127,18 @@ function LicensesPage() {
 
   const copy = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success("Copied"));
 
+  const downloadKeyFile = (dev: string, licenseKey: string) => {
+    const safeDev = dev.replace(/[^A-Z0-9-]/gi, "_");
+    const blob = new Blob([licenseKey.trim() + "\n"], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `RxPad-${safeDev || "license"}.rxkey`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Downloaded .rxkey license file");
+  };
+
   if (q.isError)
     return (
       <div className="mx-auto max-w-lg space-y-3 p-8 text-center">
@@ -153,9 +165,9 @@ function LicensesPage() {
           the Device Code shown in the app, then send them the key.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Revoking locks the phone the next time it is online (app start, or “Pull my data”). A phone
-          that stays offline keeps working until its key expires — that is the limit of offline
-          licensing.
+          Revoking locks the phone the next time it is online (app start, or “Pull my data”). A
+          phone that stays offline keeps working until its key expires — that is the limit of
+          offline licensing.
         </p>
       </div>
       <div className="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-2">
@@ -222,12 +234,20 @@ function LicensesPage() {
           <div className="md:col-span-2 rounded-md border bg-muted p-3">
             <div className="mb-1 text-xs text-muted-foreground">Send this key to the clinic:</div>
             <div className="break-all font-mono text-sm">{key}</div>
-            <button
-              onClick={() => copy(key)}
-              className="mt-2 inline-flex items-center gap-1 text-sm text-primary"
-            >
-              <Copy className="h-4 w-4" /> Copy key
-            </button>
+            <div className="mt-2 flex flex-wrap gap-4">
+              <button
+                onClick={() => copy(key)}
+                className="inline-flex items-center gap-1 text-sm text-primary"
+              >
+                <Copy className="h-4 w-4" /> Copy key
+              </button>
+              <button
+                onClick={() => downloadKeyFile(device.trim() || "license", key)}
+                className="inline-flex items-center gap-1 text-sm text-primary"
+              >
+                <Download className="h-4 w-4" /> Save .rxkey file
+              </button>
+            </div>
           </div>
         ) : null}
       </div>
@@ -242,8 +262,8 @@ function LicensesPage() {
         <p className="border-b px-4 py-2 text-xs text-muted-foreground">
           <strong className="font-medium text-foreground">Revoke</strong> switches a key off and can
           be undone. <strong className="font-medium text-foreground">Delete</strong> removes it for
-          good. An active <span className="font-mono">*</span> key licenses every device, so revoking
-          one phone's old key never locks you out of your own.
+          good. An active <span className="font-mono">*</span> key licenses every device, so
+          revoking one phone's old key never locks you out of your own.
         </p>
         <div className="divide-y text-sm">
           {licenses.map((l) => (
@@ -259,7 +279,8 @@ function LicensesPage() {
                   </span>
                 </div>
                 <div className="text-muted-foreground">
-                  {l.owner_email ?? "issued by an admin"} · {new Date(l.issued_at).toLocaleDateString()}
+                  {l.owner_email ?? "issued by an admin"} ·{" "}
+                  {new Date(l.issued_at).toLocaleDateString()}
                   {l.note ? ` · ${l.note}` : ""}
                 </div>
                 {l.revoked_at ? (
@@ -272,6 +293,12 @@ function LicensesPage() {
               <div className="flex flex-wrap items-center gap-3 sm:justify-end">
                 <button onClick={() => copy(l.license_key)} className="text-primary">
                   Copy key
+                </button>
+                <button
+                  onClick={() => downloadKeyFile(l.device_code, l.license_key)}
+                  className="inline-flex items-center gap-1 text-primary"
+                >
+                  <Download className="h-4 w-4" /> .rxkey
                 </button>
                 {l.revoked_at ? (
                   <button
@@ -330,8 +357,8 @@ function LicensesPage() {
               {revoking?.id === l.id ? (
                 <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 sm:col-span-2">
                   <p className="text-sm">
-                    Revoke <span className="font-mono">{l.device_code}</span>? The phone locks at its
-                    next connection until you restore it.
+                    Revoke <span className="font-mono">{l.device_code}</span>? The phone locks at
+                    its next connection until you restore it.
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <input

@@ -1,11 +1,14 @@
 # Offline license keys
 
-The APK can be used in two ways:
+The app (Android & Windows) can be unlocked in two ways:
 
-1. **License key** — the clinic types the key shown on the activation screen.
-   No network, no account. This is what a customer gets.
-2. **Owner sign-in** — "Owner: sign in online" on the same screen opens the
-   website and uses your admin account. This is your master mode.
+1. **Account sign-in (recommended)** — sign in once with your website account
+   (admin or clinic login). The server issues and remembers a device license
+   automatically (admins default to `admin` plan access; clinic accounts receive
+   `clinic` plan) and pulls your doctor template + synced prescriptions.
+2. **Offline license key / `.rxkey` file** — under *Set up without internet*,
+   paste a key issued from `/licenses` or tap **Import .rxkey** to load a downloaded
+   `.rxkey` file directly with zero manual copy-paste.
 
 Keys are Ed25519 signatures over the device code. The app contains only the
 public key (`offline/license-public-key.ts`), so it can verify a key but cannot
@@ -19,7 +22,8 @@ Worker secret `LICENSE_SIGNING_SEED`.
 2. On the website, sign in as admin and open **License keys**.
 3. Paste the device code, pick a plan (`clinic` or `admin`), set an expiry date
    or tick *Lifetime*, and create the key.
-4. Type the key into the app. The app stores the license locally and opens the pad.
+4. Click **Copy key** or **Download .rxkey**, then paste or import it into the app.
+   The app verifies the signature locally and opens the pad.
 
 The key is also stored in the `licenses` table, admin-only by row-level
 security, so you can look it up later. A key issued through the app (a doctor

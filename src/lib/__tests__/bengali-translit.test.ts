@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { transliterate } from "../bengali-translit";
 import { bengaliFieldsForDoctor } from "../bengali-apply";
 import type { DoctorProfile, ProviderDirectoryItem } from "../rx-types";

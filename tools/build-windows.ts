@@ -2,14 +2,23 @@
  * Assembles the Windows shell's frontend: copies the built offline app
  * (`dist-offline/`) into `windows-shell/web/` and injects the native bridge.
  *
- *   bun tools/build-windows.ts          # reuse dist-offline as it is
- *   bun tools/build-windows.ts --build  # rebuild dist-offline first
+ *   node tools/build-windows.ts          # reuse dist-offline as it is
+ *   node tools/build-windows.ts --build  # rebuild dist-offline first
  *
  * Tauri bundles `windows-shell/web` (see src-tauri/tauri.conf.json → build.frontendDist),
  * so this must run before `tauri build`. The CI workflow does both on windows-latest.
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -24,19 +33,24 @@ const rebuild = process.argv.includes("--build");
 // The Supabase URL/key are optional — the app fetches them from
 // `<site>/api/config` on the first request and caches them.
 if (rebuild && !process.env.VITE_ONLINE_URL?.trim()) {
-  throw new Error(
-    "--build needs VITE_ONLINE_URL — see docs/WINDOWS.md §4 \"Build settings\".",
-  );
+  throw new Error('--build needs VITE_ONLINE_URL — see docs/WINDOWS.md §4 "Build settings".');
 }
 
 if (rebuild || !existsSync(join(dist, "index.html"))) {
   console.log("• building the offline app (vite.offline.config.ts)");
-  // `bun x` rather than `bunx`: bun.exe is a real executable on Windows, where the
-  // bunx shim is a .cmd that execFile cannot launch.
-  execFileSync("bun", ["x", "vite", "build", "--config", "vite.offline.config.ts"], {
-    cwd: root,
-    stdio: "inherit",
-  });
+  execFileSync(
+    process.execPath,
+    [
+      join(root, "node_modules", "vite", "bin", "vite.js"),
+      "build",
+      "--config",
+      "vite.offline.config.ts",
+    ],
+    {
+      cwd: root,
+      stdio: "inherit",
+    },
+  );
 }
 
 if (!existsSync(join(dist, "index.html"))) {

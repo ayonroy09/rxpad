@@ -5,15 +5,35 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "bun tools/require-build-env.ts && vite build",
-    "build:dev": "bun tools/require-build-env.ts && vite build --mode development",
+    "build": "node tools/require-build-env.ts && vite build",
+    "build:dev": "node tools/require-build-env.ts && vite build --mode development",
+    "build:offline": "vite build --config vite.offline.config.ts",
+    "build:windows": "node tools/build-windows.ts --build",
     "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@fontsource/anek-bangla": "^5.3.1",
+    "@fontsource/atma": "^5.3.1",
+    "@fontsource/baloo-da-2": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/galada": "^5.3.1",
+    "@fontsource/hind-siliguri": "^5.3.1",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/libre-baskerville": "^5.3.1",
+    "@fontsource/lora": "^5.3.1",
+    "@fontsource/merriweather": "^5.3.1",
+    "@fontsource/mina": "^5.3.1",
     "@fontsource/noto-sans-bengali": "^5.2.11",
     "@fontsource/noto-serif-bengali": "^5.2.10",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/pt-serif": "^5.3.1",
+    "@fontsource/source-serif-4": "^5.3.2",
+    "@fontsource/tiro-bangla": "^5.3.1",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
@@ -93,6 +113,7 @@
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "^8.0.16"
+    "vite": "^8.0.16",
+    "vitest": "^5.1.2"
   }
 }

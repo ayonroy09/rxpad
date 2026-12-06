@@ -1,4 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, test } from "vitest";
 import "./fake-idb-setup";
 
 // online.ts snapshots its config when it loads, so set the test env first.
@@ -15,10 +17,7 @@ const server = { prescriptions: [] as Row[], patients: [] as Row[], doctor_profi
 const globalFetch = globalThis.fetch;
 globalThis.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const url = new URL(String(input));
-  const table = url.pathname.split("/").pop() as
-    | "prescriptions"
-    | "patients"
-    | "doctor_profiles";
+  const table = url.pathname.split("/").pop() as "prescriptions" | "patients" | "doctor_profiles";
   const rows = server[table] ?? [];
   const prefer = String((init.headers as Record<string, string>)?.Prefer ?? "");
 
@@ -33,9 +32,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => 
   if (init.method === "POST" && prefer.includes("merge-duplicates")) {
     const body = JSON.parse(String(init.body)) as Row[];
     for (const row of body) {
-      const existing = rows.find(
-        (r) => r.user_id === row.user_id && r.client_id === row.client_id,
-      );
+      const existing = rows.find((r) => r.user_id === row.user_id && r.client_id === row.client_id);
       if (existing) Object.assign(existing, row);
       else rows.push({ id: `srv-${rows.length + 1}`, ...row });
     }
@@ -220,9 +217,8 @@ describe("offline sync", () => {
 
 describe("clinic artwork fallback", () => {
   test("a profile logo that has no URL uses the bundled clinic logo", async () => {
-    const { brandSrc, DEFAULT_CLINIC_LOGO, DEFAULT_CLINIC_WATERMARK } = await import(
-      "../../src/lib/branding-assets"
-    );
+    const { brandSrc, DEFAULT_CLINIC_LOGO, DEFAULT_CLINIC_WATERMARK } =
+      await import("../../src/lib/branding-assets");
     expect(brandSrc(null, false, DEFAULT_CLINIC_LOGO)).toBe(DEFAULT_CLINIC_LOGO);
     expect(brandSrc("", false, DEFAULT_CLINIC_LOGO)).toBe(DEFAULT_CLINIC_LOGO);
     expect(brandSrc(undefined, false, DEFAULT_CLINIC_WATERMARK)).toBe(DEFAULT_CLINIC_WATERMARK);
@@ -230,15 +226,15 @@ describe("clinic artwork fallback", () => {
 
   test("a server-hosted logo is used until it fails to load, then the bundled copy", async () => {
     const { brandSrc, DEFAULT_CLINIC_LOGO } = await import("../../src/lib/branding-assets");
-    const remote = "https://p.supabase.co/storage/v1/object/public/profile-assets/u/clinic-logo.png";
+    const remote =
+      "https://p.supabase.co/storage/v1/object/public/profile-assets/u/clinic-logo.png";
     expect(brandSrc(remote, false, DEFAULT_CLINIC_LOGO)).toBe(remote);
     expect(brandSrc(remote, true, DEFAULT_CLINIC_LOGO)).toBe(DEFAULT_CLINIC_LOGO);
   });
 
   test("the bundled artwork ships with the app", async () => {
-    const { DEFAULT_CLINIC_LOGO, DEFAULT_CLINIC_WATERMARK } = await import(
-      "../../src/lib/branding-assets"
-    );
+    const { DEFAULT_CLINIC_LOGO, DEFAULT_CLINIC_WATERMARK } =
+      await import("../../src/lib/branding-assets");
     expect(DEFAULT_CLINIC_LOGO.length).toBeGreaterThan(0);
     expect(DEFAULT_CLINIC_WATERMARK.length).toBeGreaterThan(0);
   });
@@ -246,9 +242,8 @@ describe("clinic artwork fallback", () => {
 
 describe("clinic artwork resolution", () => {
   test("a dead stored URL resolves to the server copy instead of a broken image", async () => {
-    const { clinicArtwork, SERVER_CLINIC_LOGO, SERVER_CLINIC_WATERMARK } = await import(
-      "../../src/lib/branding-assets"
-    );
+    const { clinicArtwork, SERVER_CLINIC_LOGO, SERVER_CLINIC_WATERMARK } =
+      await import("../../src/lib/branding-assets");
     // Nothing uploaded yet: the clinic mark comes from the website.
     expect(clinicArtwork(null, "logo")).toBe(SERVER_CLINIC_LOGO);
     expect(clinicArtwork("", "watermark")).toBe(SERVER_CLINIC_WATERMARK);
@@ -279,9 +274,10 @@ describe("clinic artwork resolution", () => {
 describe("Windows menu", () => {
   test("every id the Rust menu sends has an action in the app", async () => {
     const { MENU_ACTIONS } = await import("../menu-actions");
-    const source = await Bun.file(
-      new URL("../../windows-shell/src-tauri/src/menu.rs", import.meta.url),
-    ).text();
+    const source = readFileSync(
+      fileURLToPath(new URL("../../windows-shell/src-tauri/src/menu.rs", import.meta.url)),
+      "utf8",
+    );
     const ids = [...source.matchAll(/with_id\("([a-z0-9-]+)"/g)]
       .map((match) => match[1])
       .filter((id) => !id.startsWith("site-") && id !== "about" && id !== "data-folder");

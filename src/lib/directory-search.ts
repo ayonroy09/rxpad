@@ -15,9 +15,7 @@ export const PROVIDER_SEARCH_COLUMNS: Record<ProviderType, string[]> = {
  * "Niramoy Clinic" matches "Niramoy Clinic" but "Niramoy Clinic Hospital" does not.
  */
 export function buildPhraseFilter(term: string, type: ProviderType): string {
-  return PROVIDER_SEARCH_COLUMNS[type]
-    .map((column) => `${column}.ilike.%${term}%`)
-    .join(",");
+  return PROVIDER_SEARCH_COLUMNS[type].map((column) => `${column}.ilike.%${term}%`).join(",");
 }
 
 /**
@@ -31,8 +29,7 @@ export function buildWordFilter(term: string, type: ProviderType, maxWords = 6):
   if (!words.length) return buildPhraseFilter(term, type);
   const columns = PROVIDER_SEARCH_COLUMNS[type];
   const perWord = words.map(
-    (word) =>
-      `or(${columns.map((column) => `${column}.ilike.%${word}%`).join(",")})`,
+    (word) => `or(${columns.map((column) => `${column}.ilike.%${word}%`).join(",")})`,
   );
   return `and(${perWord.join(",")})`;
 }

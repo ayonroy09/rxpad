@@ -52,7 +52,7 @@ export function LogoUploader({
       return;
     }
 
-    const path = `${userId}/logo-${Date.now()}.${uploadFile.type === "image/png" ? "png" : MIME_EXTENSIONS[uploadFile.type] ?? "png"}`;
+    const path = `${userId}/logo-${Date.now()}.${uploadFile.type === "image/png" ? "png" : (MIME_EXTENSIONS[uploadFile.type] ?? "png")}`;
     const { error } = await supabase.storage.from("profile-assets").upload(path, uploadFile, {
       cacheControl: "31536000",
       contentType: uploadFile.type || "image/png",

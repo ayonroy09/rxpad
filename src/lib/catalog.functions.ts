@@ -121,26 +121,4 @@ export const searchProviders = createServerFn({ method: "POST" })
       return (word.data ?? []) as unknown as ProviderDirectoryItem[];
     }
     return localHits;
-
-    const { searchDoctorsLive } = await import("@/lib/scrape.server");
-    const scraped = await searchDoctorsLive(term);
-    if (!scraped.length) return localHits;
-
-    const { upsertProviders } = await import("@/lib/directory.server");
-    try {
-      await upsertProviders(supabase, scraped);
-    } catch {
-      // Caching is best-effort; keep local results.
-    }
-
-    const refreshed = await supabase
-      .from("provider_directory")
-      .select(columns)
-      .eq("entity_type", "doctor")
-      .eq("is_active", true)
-      .or(filters)
-      .limit(20);
-
-    const refreshedRows = (refreshed.data ?? []) as unknown as ProviderDirectoryItem[];
-    return refreshedRows.length ? refreshedRows : localHits;
   });

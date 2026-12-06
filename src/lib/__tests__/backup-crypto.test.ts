@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { decryptBackup, encryptBackup, isEncryptedBackup } from "../backup-crypto";
 
 describe("backup-crypto (.rxbak)", () => {
@@ -12,16 +12,16 @@ describe("backup-crypto (.rxbak)", () => {
 
   test("rejects a wrong passphrase", async () => {
     const enc = await encryptBackup("secret", "right");
-    expect(decryptBackup(enc, "wrong")).rejects.toThrow("Wrong passphrase");
+    await expect(decryptBackup(enc, "wrong")).rejects.toThrow("Wrong passphrase");
   });
 
   test("refuses to encrypt without a passphrase", async () => {
-    expect(encryptBackup("secret", "")).rejects.toThrow("passphrase");
+    await expect(encryptBackup("secret", "")).rejects.toThrow("passphrase");
   });
 
   test("asks for a passphrase on encrypted restore", async () => {
     const enc = await encryptBackup("secret", "p");
-    expect(decryptBackup(enc, "")).rejects.toThrow("Enter its passphrase");
+    await expect(decryptBackup(enc, "")).rejects.toThrow("Enter its passphrase");
   });
 
   test("passes plain (legacy) backups through untouched", async () => {

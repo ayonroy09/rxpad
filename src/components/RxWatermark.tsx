@@ -84,7 +84,7 @@ type Props = {
   className?: string;
 };
 
-export function RxWatermark({ variant, customUrl, size = 460, opacity = 0.28, className }: Props) {
+export function RxWatermark({ variant, customUrl, size = 380, opacity = 0.1, className }: Props) {
   if (!variant || variant === "none") return null;
   const src =
     variant === "custom"
@@ -100,14 +100,11 @@ export function RxWatermark({ variant, customUrl, size = 460, opacity = 0.28, cl
       className={`rx-watermark pointer-events-none ${className ?? ""}`}
       style={{
         position: "absolute",
-        top: 0,
-        right: 0,
-        bottom: 0,
-        left: isCustom ? "28%" : 0,
+        inset: 0,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: isCustom ? "18px" : "10px",
+        padding: isCustom ? "18px" : "12px",
         overflow: "hidden",
         zIndex: 0,
         WebkitPrintColorAdjust: "exact",
@@ -122,17 +119,20 @@ export function RxWatermark({ variant, customUrl, size = 460, opacity = 0.28, cl
         height={size}
         decoding="sync"
         className="rx-watermark-image"
-        style={{
-          width: isCustom ? "100%" : `min(${size}px, 100%)`,
-          height: isCustom ? "100%" : `min(${size}px, 100%)`,
-          maxWidth: isCustom ? `${size}px` : "100%",
-          maxHeight: isCustom ? `${size}px` : "100%",
-          objectFit: "contain",
-          objectPosition: "center",
-          opacity,
-          WebkitPrintColorAdjust: "exact",
-          printColorAdjust: "exact",
-        }}
+        style={
+          {
+            width: isCustom ? "100%" : `min(${size}px, 85%)`,
+            height: isCustom ? "100%" : `min(${size}px, 85%)`,
+            maxWidth: `${size}px`,
+            maxHeight: `${size}px`,
+            objectFit: "contain",
+            objectPosition: "center",
+            opacity,
+            "--rx-wm-opacity": String(opacity),
+            WebkitPrintColorAdjust: "exact",
+            printColorAdjust: "exact",
+          } as React.CSSProperties
+        }
       />
     </div>
   );

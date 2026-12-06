@@ -2,12 +2,15 @@ import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router"
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
-import { PrescriptionPad } from "@/components/PrescriptionPad";
+import { PrescriptionPad, formatRxDate } from "@/components/PrescriptionPad";
+import { ScaledPadFrame } from "@/components/ScaledPadFrame";
 import { PatientPicker } from "@/components/PatientPicker";
 import { MedicineSearch } from "@/components/MedicineSearch";
 import { AdvicePicker } from "@/components/AdvicePicker";
 import type { DoctorProfile, Medicine, Prescription } from "@/lib/rx-types";
 import type { Json } from "@/integrations/supabase/types";
+import { loadActiveTemplate } from "@/lib/profile-templates";
+import { uid } from "@/lib/uid";
 import { toast } from "sonner";
 import { Plus, Trash2, Save, Printer, Repeat } from "lucide-react";
 import { generatePatientId } from "@/lib/patient-id";
@@ -27,7 +30,10 @@ export const Route = createFileRoute("/_authenticated/new")({
 
 const localDate = () => format(new Date(), "yyyy-MM-dd");
 
-const emptyMed = (): Medicine => ({
+type MedRow = Medicine & { _uid?: string };
+
+const emptyMed = (): MedRow => ({
+  _uid: uid(),
   name: "",
   generic_name: "",
   manufacturer: "",
@@ -37,6 +43,9 @@ const emptyMed = (): Medicine => ({
   duration: "",
   instruction: "",
 });
+
+const stripMed = ({ _uid: _, ...med }: MedRow): Medicine => med;
+const withMedKey = (med: Medicine): MedRow => ({ ...med, _uid: uid() });
 
 const medicineKey = (medicine: Medicine) =>
   [
@@ -96,17 +105,25 @@ function NewRx() {
     advice: "",
     followup_days: "",
   });
-  const [meds, setMeds] = useState<Medicine[]>([emptyMed()]);
+  const [meds, setMeds] = useState<MedRow[]>([emptyMed()]);
   const [recentMedicines, setRecentMedicines] = useState<Medicine[]>([]);
   const [lastRxId, setLastRxId] = useState<string | null>(null);
   const [lastRxDate, setLastRxDate] = useState<string | null>(null);
   const [patientId, setPatientId] = useState<string | null>(null);
+  const [showMetaOverride, setShowMetaOverride] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (edit) return;
     (async () => {
       const { data } = await supabase.from("doctor_profiles").select("*").maybeSingle();
-      if (data) setDoctor(data as DoctorProfile);
+      if (data) {
+        setDoctor(data as DoctorProfile);
+        return;
+      }
+      const activeTpl = await loadActiveTemplate().catch(() => null);
+      if (activeTpl) {
+        setDoctor({ ...(activeTpl.data as DoctorProfile), user_id: activeTpl.user_id });
+      }
     })();
   }, [edit]);
 
@@ -118,6 +135,7 @@ function NewRx() {
       const { data, error } = await supabase
         .from("prescriptions")
         .select("medicines")
+        .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .limit(300);
       if (!error)
@@ -162,7 +180,7 @@ function NewRx() {
         advice: p.advice ?? "",
         followup_days: p.followup_days ?? "",
       });
-      if (Array.isArray(p.medicines) && p.medicines.length) setMeds(p.medicines);
+      if (Array.isArray(p.medicines) && p.medicines.length) setMeds(p.medicines.map(withMedKey));
       setPatientId(p.patient_id ?? generatePatientId());
       if (p.branding_snapshot) {
         setDoctor(p.branding_snapshot as DoctorProfile);
@@ -198,7 +216,7 @@ function NewRx() {
       setLastRxDate(p.visit_date ?? p.created_at ?? null);
       setPatientId(p.patient_id ?? generatePatientId());
       if (copyMeds && Array.isArray(p.medicines) && p.medicines.length) {
-        setMeds(p.medicines);
+        setMeds(p.medicines.map(withMedKey));
       }
       toast.success(`Loaded ${p.patient_name}${copyMeds ? " with previous medicines" : ""}`);
     })();
@@ -247,7 +265,7 @@ function NewRx() {
       toast.error("No medicines on the previous prescription");
       return;
     }
-    setMeds(prev);
+    setMeds(prev.map(withMedKey));
     toast.success(
       `Loaded ${prev.length} medicine${prev.length > 1 ? "s" : ""} from previous visit`,
     );
@@ -274,16 +292,28 @@ function NewRx() {
       toast.error("Not signed in");
       return;
     }
-    const cleanMeds = meds.filter((m) => m.name.trim());
+    const cleanMeds = meds.filter((m) => m.name.trim()).map(stripMed);
 
     const pid = patientId ?? generatePatientId();
     if (!patientId) setPatientId(pid);
+
+    const snapshotDoctor: DoctorProfile =
+      showMetaOverride === null
+        ? doctor
+        : { ...doctor, show_generic_manufacturer: showMetaOverride };
 
     let savedId: string | undefined;
     if (isEdit && edit) {
       const { data, error } = await supabase
         .from("prescriptions")
-        .update({ ...form, medicines: cleanMeds, patient_id: pid })
+        .update({
+          ...form,
+          medicines: cleanMeds,
+          patient_id: pid,
+          ...(showMetaOverride === null
+            ? {}
+            : { branding_snapshot: snapshotDoctor as unknown as Json }),
+        })
         .eq("id", edit)
         .select("id")
         .single();
@@ -301,7 +331,7 @@ function NewRx() {
           user_id,
           medicines: cleanMeds,
           patient_id: pid,
-          branding_snapshot: doctor as unknown as Json,
+          branding_snapshot: snapshotDoctor as unknown as Json,
         })
         .select("id")
         .single();
@@ -383,6 +413,7 @@ function NewRx() {
                   <option value="">—</option>
                   <option>M</option>
                   <option>F</option>
+                  <option value="O">Other</option>
                 </select>
               </Field>
               <Field label="Mobile">
@@ -484,11 +515,35 @@ function NewRx() {
           </Card>
 
           <Card title="Rx Medications">
+            <div className="mb-3 flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs">
+              <span className="font-medium text-foreground">Generic &amp; company on pad</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={
+                  (showMetaOverride ?? doctor?.show_generic_manufacturer ?? true) !== false
+                }
+                onClick={() =>
+                  setShowMetaOverride(
+                    (prev) => !((prev ?? doctor?.show_generic_manufacturer ?? true) !== false),
+                  )
+                }
+                className={`rounded-full px-3 py-1 font-semibold transition ${
+                  (showMetaOverride ?? doctor?.show_generic_manufacturer ?? true) !== false
+                    ? "bg-primary text-primary-foreground"
+                    : "border bg-background text-muted-foreground"
+                }`}
+              >
+                {(showMetaOverride ?? doctor?.show_generic_manufacturer ?? true) !== false
+                  ? "ON"
+                  : "OFF"}
+              </button>
+            </div>
             {lastRxId && (
               <div className="mb-3 flex items-center justify-between gap-2 rounded-md border border-dashed bg-muted/40 px-3 py-2">
                 <span className="text-xs text-muted-foreground">
                   Previous visit
-                  {lastRxDate ? ` · ${new Date(lastRxDate).toLocaleDateString("en-GB")}` : ""}
+                  {lastRxDate ? ` · ${formatRxDate(lastRxDate)}` : ""}
                 </span>
                 <button
                   type="button"
@@ -501,7 +556,7 @@ function NewRx() {
             )}
             <div className="space-y-3">
               {meds.map((m, i) => (
-                <div key={i} className="rounded-md border p-3 bg-background">
+                <div key={m._uid ?? `m-${i}`} className="rounded-md border p-3 bg-background">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-muted-foreground">
                       Medicine #{i + 1}
@@ -522,7 +577,9 @@ function NewRx() {
                         recentMedicines={recentMedicines}
                         onChange={(medicine) =>
                           setMeds((items) =>
-                            items.map((item, index) => (index === i ? medicine : item)),
+                            items.map((item, index) =>
+                              index === i ? { ...medicine, _uid: item._uid } : item,
+                            ),
                           )
                         }
                       />
@@ -652,27 +709,23 @@ function NewRx() {
         </div>
 
         {/* Preview */}
-        <div className="overflow-auto">
-          <div
-            className="mx-auto"
-            style={{ width: "210mm", transform: "scale(0.78)", transformOrigin: "top left" }}
-          >
-            {doctor ? (
-              <PrescriptionPad
-                doctor={doctor}
-                rx={{
-                  ...form,
-                  patient_id: patientId,
-                  medicines: meds.filter((m) => m.name.trim()),
-                }}
-              />
-            ) : (
-              <div className="rx-pad shadow-lg flex items-center justify-center text-muted-foreground">
-                Loading header…
-              </div>
-            )}
-          </div>
-        </div>
+        <ScaledPadFrame maxScale={0.82} className="rounded-lg border bg-muted/40 p-2">
+          {doctor ? (
+            <PrescriptionPad
+              doctor={doctor}
+              showGenericManufacturer={showMetaOverride ?? undefined}
+              rx={{
+                ...form,
+                patient_id: patientId,
+                medicines: meds.filter((m) => m.name.trim()).map(stripMed),
+              }}
+            />
+          ) : (
+            <div className="rx-pad shadow-lg flex items-center justify-center text-muted-foreground">
+              Loading header…
+            </div>
+          )}
+        </ScaledPadFrame>
       </div>
     </div>
   );
@@ -684,9 +737,7 @@ const inputCls =
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border bg-card p-4">
-      <h3 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-        {title}
-      </h3>
+      <h3 className="mb-3 text-sm font-semibold text-foreground">{title}</h3>
       {children}
     </div>
   );

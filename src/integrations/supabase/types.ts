@@ -102,6 +102,7 @@ export type Database = {
         Row: {
           appointment_phone: string;
           bmdc_no: string;
+          bn_font: string;
           brand_color: string;
           chamber_address_bn: string;
           chamber_mobile: string;
@@ -120,6 +121,9 @@ export type Database = {
           degrees_bn: string;
           degrees_en: string;
           directory_profile_id: string | null;
+          doctor_description_bn: string;
+          doctor_description_en: string;
+          en_font: string;
           followup_text_bn: string;
           footer_note_bn: string;
           hospital_bn: string;
@@ -128,10 +132,13 @@ export type Database = {
           name_bn: string;
           name_en: string;
           off_day_bn: string;
+          pad_design: string;
+          practice_mode: string;
           profile_source_name: string | null;
           profile_source_ref: string | null;
           profile_verified_at: string | null;
           show_doctor_in_footer: boolean;
+          show_generic_manufacturer: boolean;
           specialty_bn: string;
           specialty_en: string;
           updated_at: string;
@@ -143,6 +150,7 @@ export type Database = {
         Insert: {
           appointment_phone?: string;
           bmdc_no?: string;
+          bn_font?: string;
           brand_color?: string;
           chamber_address_bn?: string;
           chamber_mobile?: string;
@@ -161,6 +169,9 @@ export type Database = {
           degrees_bn?: string;
           degrees_en?: string;
           directory_profile_id?: string | null;
+          doctor_description_bn?: string;
+          doctor_description_en?: string;
+          en_font?: string;
           followup_text_bn?: string;
           footer_note_bn?: string;
           hospital_bn?: string;
@@ -169,10 +180,13 @@ export type Database = {
           name_bn?: string;
           name_en?: string;
           off_day_bn?: string;
+          pad_design?: string;
+          practice_mode?: string;
           profile_source_name?: string | null;
           profile_source_ref?: string | null;
           profile_verified_at?: string | null;
           show_doctor_in_footer?: boolean;
+          show_generic_manufacturer?: boolean;
           specialty_bn?: string;
           specialty_en?: string;
           updated_at?: string;
@@ -184,6 +198,7 @@ export type Database = {
         Update: {
           appointment_phone?: string;
           bmdc_no?: string;
+          bn_font?: string;
           brand_color?: string;
           chamber_address_bn?: string;
           chamber_mobile?: string;
@@ -202,6 +217,9 @@ export type Database = {
           degrees_bn?: string;
           degrees_en?: string;
           directory_profile_id?: string | null;
+          doctor_description_bn?: string;
+          doctor_description_en?: string;
+          en_font?: string;
           followup_text_bn?: string;
           footer_note_bn?: string;
           hospital_bn?: string;
@@ -210,10 +228,13 @@ export type Database = {
           name_bn?: string;
           name_en?: string;
           off_day_bn?: string;
+          pad_design?: string;
+          practice_mode?: string;
           profile_source_name?: string | null;
           profile_source_ref?: string | null;
           profile_verified_at?: string | null;
           show_doctor_in_footer?: boolean;
+          show_generic_manufacturer?: boolean;
           specialty_bn?: string;
           specialty_en?: string;
           updated_at?: string;
@@ -293,6 +314,7 @@ export type Database = {
           revoke_reason: string;
           revoked_at: string | null;
           revoked_by: string | null;
+          user_id: string | null;
         };
         Insert: {
           device_code: string;
@@ -306,6 +328,7 @@ export type Database = {
           revoke_reason?: string;
           revoked_at?: string | null;
           revoked_by?: string | null;
+          user_id?: string | null;
         };
         Update: {
           device_code?: string;
@@ -319,6 +342,7 @@ export type Database = {
           revoke_reason?: string;
           revoked_at?: string | null;
           revoked_by?: string | null;
+          user_id?: string | null;
         };
         Relationships: [];
       };
@@ -376,6 +400,39 @@ export type Database = {
           source_version?: string | null;
           strength?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      password_reset_requests: {
+        Row: {
+          created_at: string;
+          device_code: string | null;
+          handled_at: string | null;
+          handled_by: string | null;
+          id: string;
+          message: string | null;
+          request_email: string;
+          status: string;
+        };
+        Insert: {
+          created_at?: string;
+          device_code?: string | null;
+          handled_at?: string | null;
+          handled_by?: string | null;
+          id?: string;
+          message?: string | null;
+          request_email: string;
+          status?: string;
+        };
+        Update: {
+          created_at?: string;
+          device_code?: string | null;
+          handled_at?: string | null;
+          handled_by?: string | null;
+          id?: string;
+          message?: string | null;
+          request_email?: string;
+          status?: string;
         };
         Relationships: [];
       };
@@ -627,6 +684,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      activate_profile_template: {
+        Args: { _template_id: string };
+        Returns: Database["public"]["Tables"]["doctor_profile_templates"]["Row"];
+      };
+      submit_password_reset: {
+        Args: {
+          _username: string;
+          _device_code?: string | null;
+          _message?: string | null;
+        };
+        Returns: undefined;
+      };
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"];
@@ -659,6 +728,7 @@ export type Database = {
           created: boolean;
         }[];
       };
+      admin_delete_license: { Args: { _id: string }; Returns: undefined };
       admin_license_directory: {
         Args: never;
         Returns: {
@@ -728,12 +798,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -753,13 +823,12 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -778,13 +847,12 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -803,13 +871,12 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -820,13 +887,12 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }

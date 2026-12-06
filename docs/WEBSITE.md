@@ -10,7 +10,7 @@ Live instance: <https://ayonroy09-rxpad.royayon01.workers.dev>
 ## Run it locally
 
 ```bash
-bun install
+npm ci
 cp .env.example .env
 ```
 
@@ -24,7 +24,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 Then:
 
 ```bash
-bun run dev
+npm run dev
 ```
 
 Real output:
@@ -54,10 +54,10 @@ Only `admin` accounts see *Data Centre*, *License keys* and *Logins*.
 | `/new` | the pad: patient, medicines with autocomplete, advice, printing |
 | `/p/<id>` | one saved prescription, view, print, PDF |
 | `/admin` | *Data Centre*: counts and the importers for medicines and facilities |
-| `/licenses` | *License keys*: issue, revoke and restore offline activation keys |
+| `/licenses` | *License keys*: issue, copy, download `.rxkey` files, revoke and restore offline activation keys |
 | `/credentials` | *Logins*: create accounts, reset passwords, disable, change role, sign out, answer reset requests |
 | `/account` | *My account*: change your own password (proves the current one), sign out of every device |
-| `/settings` | doctor profile, degrees, chamber details, Bangla fields |
+| `/settings` | chamber type (`clinic` vs `personal`), 5 pad designs, doctor description (EN/BN), generic & manufacturer ON/OFF toggle, Bangla fields, profile templates |
 
 ### Accounts, passwords and revocation
 

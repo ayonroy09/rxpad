@@ -35,8 +35,7 @@ export const getLicenseOverview = createServerFn({ method: "POST" })
     await assertAdmin(context);
     const { b32encode } = await import("@/lib/license");
     const kp = await keyPair();
-    const sb = context.supabase as SupabaseClient<any>;
-    const { data, error } = await sb.rpc("admin_license_directory");
+    const { data, error } = await context.supabase.rpc("admin_license_directory");
     if (error) throw new Error(error.message);
     const licenses = (data ?? []) as LicenseRow[];
     return {
@@ -94,16 +93,17 @@ export const revokeLicense = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string; device: string; reason: string }) => d)
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const sb = context.supabase as SupabaseClient<any>;
-    const reason = String(data.reason ?? "").trim().slice(0, 200);
-    const { data: rows, error } = await sb
+    const reason = String(data.reason ?? "")
+      .trim()
+      .slice(0, 200);
+    const { data: rows, error } = await context.supabase
       .from("licenses")
       .update({
         revoked_at: new Date().toISOString(),
         revoked_by: context.userId,
         revoke_reason: reason,
       })
-      .eq("device_code", data.device.trim())
+      .eq("id", data.id)
       .is("revoked_at", null)
       .select("id");
     if (error) throw new Error(error.message);
@@ -117,8 +117,7 @@ export const restoreLicense = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const sb = context.supabase as SupabaseClient<any>;
-    const { error, data: rows } = await sb
+    const { error, data: rows } = await context.supabase
       .from("licenses")
       .update({ revoked_at: null, revoked_by: null, revoke_reason: "" })
       .eq("id", data.id)
@@ -138,8 +137,7 @@ export const deleteLicense = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const sb = context.supabase as SupabaseClient<any>;
-    const { error } = await sb.rpc("admin_delete_license", { _id: data.id });
+    const { error } = await context.supabase.rpc("admin_delete_license", { _id: data.id });
     if (error) throw new Error(error.message);
     return { deleted: true };
   });

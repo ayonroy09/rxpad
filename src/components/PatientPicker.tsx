@@ -41,6 +41,7 @@ export function PatientPicker({
       const { data } = await supabase
         .from("prescriptions")
         .select("id, patient_name, age, sex, mobile, weight, visit_date, created_at, patient_id")
+        .is("deleted_at", null)
         .or(`patient_name.ilike.%${term}%,mobile.ilike.%${term}%`)
         .order("created_at", { ascending: false })
         .limit(50);
@@ -91,6 +92,7 @@ export function PatientPicker({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             value={q}
+            aria-label="Search past patient by name or mobile"
             onChange={(e) => {
               setQ(e.target.value);
               setOpen(true);

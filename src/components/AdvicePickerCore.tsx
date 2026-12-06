@@ -73,6 +73,7 @@ export function AdvicePickerCore({
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
               value={query}
+              aria-label="Search Bangla advice"
               onChange={(event) => setQuery(event.target.value)}
               className="w-full rounded-md border bg-background py-1.5 pl-8 pr-8 text-sm font-bn focus:outline-none focus:ring-2 focus:ring-ring"
               placeholder="বাংলায় পরামর্শ খুঁজুন…"

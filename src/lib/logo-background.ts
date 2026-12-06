@@ -21,12 +21,12 @@ export function removeLogoBackground(file: File): Promise<string> {
       ctx.drawImage(img, 0, 0, w, h);
       const data = ctx.getImageData(0, 0, w, h);
 
-      // Sample the four corners; the background is the corner colour.
-      const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4].map((i) => [
-        data.data[i],
-        data.data[i + 1],
-        data.data[i + 2],
-      ]);
+      // Sample the four corners; if already transparent, keep original artwork untouched.
+      const cornerOffsets = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4];
+      if (cornerOffsets.some((i) => data.data[i + 3] < 200)) {
+        return reject(new Error("already-transparent"));
+      }
+      const corners = cornerOffsets.map((i) => [data.data[i], data.data[i + 1], data.data[i + 2]]);
       const bg = corners[0];
 
       // If the corners differ too much the background is a photo, not flat.
@@ -42,7 +42,9 @@ export function removeLogoBackground(file: File): Promise<string> {
       for (let i = 0; i < total; i++) {
         const j = i * 4;
         const dist =
-          Math.abs(data.data[j] - bg[0]) + Math.abs(data.data[j + 1] - bg[1]) + Math.abs(data.data[j + 2] - bg[2]);
+          Math.abs(data.data[j] - bg[0]) +
+          Math.abs(data.data[j + 1] - bg[1]) +
+          Math.abs(data.data[j + 2] - bg[2]);
         if (dist < 60) {
           data.data[j + 3] = 0;
           cleared++;

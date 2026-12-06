@@ -20,8 +20,53 @@ export type MedicineCatalogItem = {
   source_name: string;
 };
 
+export type PracticeMode = "clinic" | "personal";
+
+export type PadDesign =
+  "classic" | "bilingual-badge" | "clean-split" | "modern-banner" | "clinical-table";
+
+export const PAD_DESIGNS: {
+  id: PadDesign;
+  name: string;
+  tagline: string;
+}[] = [
+  {
+    id: "classic",
+    name: "Classic Original (Proprietary)",
+    tagline:
+      "Signature dual-language bordered letterhead, slate sidebar & boxed appointment footer.",
+  },
+  {
+    id: "bilingual-badge",
+    name: "Specialist + Center Badge",
+    tagline: "Clean dual-language header with a bordered specialty pill box in the center.",
+  },
+  {
+    id: "clean-split",
+    name: "Minimalist Split + Pill Footer",
+    tagline: "Tinted top header with crisp rules and two compact chamber & schedule pills.",
+  },
+  {
+    id: "modern-banner",
+    name: "Modern Specialist Ribbon",
+    tagline: "Accent top strip, full-width specialty ribbon & dotted leader lines in Rx.",
+  },
+  {
+    id: "clinical-table",
+    name: "Ruled Dose Grid",
+    tagline: "Structured table layout with Morning / Noon / Night columns for medicine doses.",
+  },
+];
+
 export type DoctorProfile = {
   user_id: string;
+  practice_mode?: PracticeMode;
+  pad_design?: PadDesign;
+  doctor_description_en?: string;
+  doctor_description_bn?: string;
+  show_generic_manufacturer?: boolean;
+  bn_font?: string;
+  en_font?: string;
   name_en: string;
   name_bn: string;
   degrees_en: string;

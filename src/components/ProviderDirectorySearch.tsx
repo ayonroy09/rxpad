@@ -122,7 +122,8 @@ export function ProviderDirectorySearch({
 
       {query.trim().length >= 2 ? (
         <div className="overflow-hidden rounded-md border">
-          {hits.length ? (            hits.map((hit) => (
+          {hits.length ? (
+            hits.map((hit) => (
               <button
                 type="button"
                 key={hit.id}

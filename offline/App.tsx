@@ -22,12 +22,26 @@ import {
   RefreshCw,
   CheckCircle2,
   ShieldCheck,
+  Check,
+  Repeat,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { AdvicePickerCore } from "@/components/AdvicePickerCore";
-import { PrescriptionPad } from "@/components/PrescriptionPad";
+import { FontPicker } from "@/components/FontPicker";
+import { PrescriptionPad, formatRxDate } from "@/components/PrescriptionPad";
+import { RxSymbol } from "@/components/RxSymbol";
+import { ScaledPadFrame } from "@/components/ScaledPadFrame";
 import { WATERMARK_OPTIONS } from "@/components/RxWatermark";
 import { generatePatientId } from "@/lib/patient-id";
-import type { DoctorProfile, Medicine, Prescription } from "@/lib/rx-types";
+import {
+  PAD_DESIGNS,
+  type DoctorProfile,
+  type Medicine,
+  type PadDesign,
+  type PracticeMode,
+  type Prescription,
+} from "@/lib/rx-types";
 import type { LicenseInfo } from "@/lib/license";
 import { uid } from "@/lib/uid";
 import {
@@ -59,12 +73,12 @@ import {
   onlineConfigured,
   licenseStatus,
   requestPasswordReset,
+  isClinicAdmin,
   LICENSE_REVOKED_MESSAGE,
   type OwnerSession,
 } from "./online";
 import { describeSync, markPrescriptionDeleted, syncAll } from "./sync";
 import { savePrescriptionPdf } from "@/lib/rx-pdf";
-import { AdminPage } from "./AdminPage";
 import { clinicFieldsFromDirectory } from "@/lib/clinic-apply";
 import { encryptBackup, decryptBackup } from "@/lib/backup-crypto";
 import { importDirectoryPack, loadBundledDirectory } from "./db";
@@ -73,7 +87,7 @@ import { MENU_ACTIONS } from "./menu-actions";
 
 type View =
   | { name: "list" }
-  | { name: "edit"; id?: string; from?: string }
+  | { name: "edit"; id?: string; from?: string; copyMeds?: boolean }
   | { name: "view"; id: string }
   | { name: "settings" }
   | { name: "admin" };
@@ -105,8 +119,8 @@ export function App() {
     resolve: (v: boolean) => void;
   } | null>(null);
   useEffect(() => {
-    registerConfirmHandler((message) =>
-      new Promise<boolean>((resolve) => setConfirmAsk({ message, resolve })),
+    registerConfirmHandler(
+      (message) => new Promise<boolean>((resolve) => setConfirmAsk({ message, resolve })),
     );
     return () => registerConfirmHandler(null);
   }, []);
@@ -115,18 +129,62 @@ export function App() {
       dirtyRef.current ? askConfirm("Discard unsaved changes?") : Promise.resolve(true),
     [],
   );
+  const [syncing, setSyncing] = useState(false);
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+
   const navigate = useCallback(
     async (next: View) => {
       if (!(await allowLeave())) return;
+      if (next.name === "admin") {
+        if (!ONLINE_URL) {
+          toast.error("Website address is not configured in this build.");
+          return;
+        }
+        openSite(`${ONLINE_URL}/licenses`);
+        return;
+      }
       setDirty(false);
       setView(next);
     },
     [allowLeave, setDirty],
   );
 
-  // Android hardware Back: go back to the patient list instead of closing the app.
+  useEffect(() => {
+    const refreshSession = () => {
+      void getOwnerSession().then((s) => setSignedInEmail(s?.email ?? null));
+    };
+    refreshSession();
+    window.addEventListener("rxpad:profile-updated", refreshSession);
+    return () => window.removeEventListener("rxpad:profile-updated", refreshSession);
+  }, [license]);
+
+  const runHeaderSync = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      const stats = await syncAll();
+      if (!stats) {
+        toast.info("Sign in via Settings to sync prescriptions across devices");
+        return;
+      }
+      toast.success(describeSync(stats));
+      if (stats.profilePulled) window.dispatchEvent(new Event("rxpad:profile-updated"));
+      window.dispatchEvent(new Event("rxpad:rx-synced"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Sync failed");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  // Android hardware Back: close any open confirm modal before navigating back.
   useEffect(() => {
     (window as unknown as { __rxBack?: () => boolean }).__rxBack = () => {
+      if (confirmAsk) {
+        confirmAsk.resolve(false);
+        setConfirmAsk(null);
+        return true;
+      }
       if (view.name === "list") return false;
       void navigate({ name: "list" });
       return true;
@@ -134,7 +192,7 @@ export function App() {
     return () => {
       delete (window as unknown as { __rxBack?: () => boolean }).__rxBack;
     };
-  }, [view, navigate]);
+  }, [confirmAsk, view, navigate]);
 
   // The Windows menu bar reaches the same actions the buttons do, so a keyboard
   // user never has to hunt for a control.
@@ -171,10 +229,15 @@ export function App() {
     let alive = true;
     void (async () => {
       try {
-        const db = await import("./db");
-        const profile = await db.loadDoctor();
+        const profile = await loadDoctor();
         if (!alive) return;
-        setWindowTitle(profile?.clinic_name_en ? `Rx Pad — ${profile.clinic_name_en}` : "Rx Pad");
+        setWindowTitle(
+          profile?.practice_mode !== "personal" && profile?.clinic_name_en
+            ? `Rx Pad — ${profile.clinic_name_en}`
+            : profile?.name_en
+              ? `Rx Pad — ${profile.name_en}`
+              : "Rx Pad",
+        );
       } catch {
         setWindowTitle("Rx Pad");
       }
@@ -227,7 +290,7 @@ export function App() {
             className="flex min-w-0 items-center gap-2 font-semibold"
           >
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              ℞
+              <RxSymbol size={20} />
             </span>
             <span className="truncate">Rx Pad</span>
             {license.plan === "admin" ? (
@@ -237,12 +300,25 @@ export function App() {
             ) : null}
           </button>
           <nav className="flex shrink-0 items-center gap-1 text-sm">
-            {license.plan === "admin" ? (
+            {signedInEmail ? (
               <button
                 type="button"
-                aria-label="Clinic admin"
+                aria-label="Sync now"
+                disabled={syncing}
                 className={btn}
-                onClick={() => navigate({ name: "admin" })}
+                onClick={runHeaderSync}
+                title={`Signed in as ${signedInEmail}`}
+              >
+                <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
+                <span className="hidden sm:inline">{syncing ? "Syncing…" : "Sync"}</span>
+              </button>
+            ) : null}
+            {license.plan === "admin" && ONLINE_URL ? (
+              <button
+                type="button"
+                aria-label="Admin portal"
+                className={btn}
+                onClick={() => void navigate({ name: "admin" })}
               >
                 <ShieldCheck className="h-4 w-4" /> <span className="hidden sm:inline">Admin</span>
               </button>
@@ -286,10 +362,11 @@ export function App() {
         ) : null}
         {view.name === "edit" ? (
           <RxEditor
-            key={`${view.id ?? "new"}:${view.from ?? ""}`}
+            key={`${view.id ?? "new"}:${view.from ?? ""}:${view.copyMeds ? "1" : "0"}`}
             setDirty={setDirty}
             id={view.id}
             from={view.from}
+            copyMeds={view.copyMeds}
             go={(next) => void navigate(next)}
             onSaved={(id) => void navigate({ name: "view", id })}
           />
@@ -305,16 +382,6 @@ export function App() {
             onLogout={async () => {
               await deactivate();
               setLicense(null);
-            }}
-          />
-        ) : null}
-        {view.name === "admin" ? (
-          <AdminPage
-            onBack={() => void navigate({ name: "list" })}
-            onOpenSite={() => {
-              void allowLeave().then((ok) => {
-                if (ok) openSite(ONLINE_SIGN_IN_URL);
-              });
             }}
           />
         ) : null}
@@ -387,6 +454,23 @@ function Activation({
       setForgotBusy(false);
     }
   };
+  const importKeyFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    try {
+      const content = (await file.text()).trim();
+      setKey(content);
+      const info = await activate(device, content);
+      toast.success(info.plan === "admin" ? "Unlocked with admin access" : "License activated");
+      onDone(info);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Invalid license file");
+    } finally {
+      setBusy(false);
+    }
+  };
   const submit = async () => {
     setBusy(true);
     try {
@@ -403,8 +487,8 @@ function Activation({
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background to-accent/40 px-4">
       <div className="w-full max-w-md space-y-5 rounded-xl border bg-card p-6 shadow-sm">
         <div className="text-center">
-          <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-2xl text-primary-foreground">
-            ℞
+          <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <RxSymbol size={28} />
           </div>
           <h1 className="text-xl font-semibold">Sign in to Rx Pad</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -423,7 +507,7 @@ function Activation({
             }}
           />
         )}
-        <div className="rounded-lg border bg-muted/40 p-3">
+        <div className="border-t pt-4">
           <button
             type="button"
             aria-expanded={showForgot}
@@ -500,14 +584,25 @@ function Activation({
                 className={`${input} mt-1 font-mono`}
               />
             </label>
-            <button
-              type="button"
-              disabled={busy || key.trim().length < 20}
-              onClick={submit}
-              className={`${primary} w-full`}
-            >
-              <KeyRound className="h-4 w-4" /> {busy ? "Checking…" : "Activate"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy || key.trim().length < 20}
+                onClick={submit}
+                className={`${primary} flex-1`}
+              >
+                <KeyRound className="h-4 w-4" /> {busy ? "Checking…" : "Activate"}
+              </button>
+              <label className={`${btn} cursor-pointer`}>
+                <Upload className="h-4 w-4" /> Import .rxkey
+                <input
+                  type="file"
+                  accept=".rxkey,.txt,text/plain"
+                  onChange={importKeyFile}
+                  className="hidden"
+                />
+              </label>
+            </div>
           </div>
         </details>
       </div>
@@ -533,9 +628,14 @@ export function OwnerSignIn({
   const [formError, setFormError] = useState<string>();
   const [session, setSession] = useState<OwnerSession | null>(null);
   const [pulled, setPulled] = useState<string>("");
+  const [adminUser, setAdminUser] = useState(false);
 
   useEffect(() => {
-    getOwnerSession().then(setSession);
+    getOwnerSession().then((s) => {
+      setSession(s);
+      if (s) void isClinicAdmin().then(setAdminUser);
+      else setAdminUser(false);
+    });
   }, []);
 
   const pull = async () => {
@@ -563,6 +663,7 @@ export function OwnerSignIn({
       if (l.info) onActivated?.(l.info);
     }
     if (r.profile) window.dispatchEvent(new Event("rxpad:profile-updated"));
+    void isClinicAdmin().then(setAdminUser);
   };
 
   // The Supabase pair arrives from the site's /api/config on the first request, so
@@ -620,8 +721,13 @@ export function OwnerSignIn({
           </button>
         </div>
         {ONLINE_URL ? (
-          <button type="button" className={`${ghost} w-full`} onClick={() => openSite(ONLINE_SIGN_IN_URL)}>
-            <Globe className="h-4 w-4" /> Open the admin website (in app)
+          <button
+            type="button"
+            className={`${ghost} w-full`}
+            onClick={() => openSite(adminUser ? `${ONLINE_URL}/licenses` : ONLINE_SIGN_IN_URL)}
+          >
+            <Globe className="h-4 w-4" />{" "}
+            {adminUser ? "Open Admin & Licensing Portal (in app)" : "Open Rx Pad Website (in app)"}
           </button>
         ) : null}
       </div>
@@ -696,7 +802,10 @@ function PatientList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: (
   const [rows, setRows] = useState<Prescription[]>([]);
   const [q, setQ] = useState("");
   useEffect(() => {
-    db.prescriptions.orderBy("created_at").reverse().toArray().then(setRows);
+    const load = () => db.prescriptions.orderBy("created_at").reverse().toArray().then(setRows);
+    load();
+    window.addEventListener("rxpad:rx-synced", load);
+    return () => window.removeEventListener("rxpad:rx-synced", load);
   }, []);
   const filtered = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -712,6 +821,7 @@ function PatientList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: (
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <input
             value={q}
+            aria-label="Search patient, mobile or ID"
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search patient, mobile or ID"
             className={`${input} pl-9`}
@@ -735,7 +845,9 @@ function PatientList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: (
                 {[r.age, r.sex, r.mobile, r.patient_id].filter(Boolean).join(" · ")}
               </div>
             </div>
-            <div className="shrink-0 text-xs text-muted-foreground">{r.visit_date}</div>
+            <div className="shrink-0 text-xs text-muted-foreground">
+              {formatRxDate(r.visit_date)}
+            </div>
           </button>
         ))}
         {!filtered.length ? (
@@ -763,9 +875,16 @@ const emptyMed = (): LocalMedicine => ({
   duration: "",
   instruction: "",
 });
-const DOSES = ["১+০+১", "১+১+১", "০+০+১", "১+০+০", "০+১+০", "১+১+১+১"];
-const INSTRUCTIONS = ["খাবারের আগে", "খাবারের পরে", "খালি পেটে"];
-const DURATIONS = ["৩ দিন", "৫ দিন", "৭ দিন", "১৪ দিন", "১ মাস", "চলবে"];
+const DOSES = ["১+০+১ টি", "১+১+১ টি", "০+০+১ টি", "০+১+০ টি", "১+০+০ টি", "১/২+০+১/২ টি"];
+const INSTRUCTIONS = [
+  "খাওয়ার পরে",
+  "খাওয়ার আগে",
+  "ঘুমানোর আগে",
+  "ঘুম না হলে খাবেন",
+  "সকালে খালি পেটে",
+  "প্রয়োজনে",
+];
+const DURATIONS = ["চলবে", "৭ দিন", "১৪ দিন", "১ মাস", "২ মাস", "৩ মাস"];
 
 function MedicinePicker({ onPick }: { onPick: (m: OfflineMedicine) => void }) {
   const [list, setList] = useState<OfflineMedicine[]>([]);
@@ -808,6 +927,7 @@ function MedicinePicker({ onPick }: { onPick: (m: OfflineMedicine) => void }) {
       }}
     >
       <input
+        aria-label="Search medicine catalogue"
         onFocus={() => setOpen(true)}
         value={term}
         onChange={(e) => {
@@ -852,20 +972,120 @@ function MedicinePicker({ onPick }: { onPick: (m: OfflineMedicine) => void }) {
   );
 }
 
+function OfflinePatientLookup({
+  onPick,
+}: {
+  onPick: (row: Prescription, copyMeds: boolean) => void;
+}) {
+  const [term, setTerm] = useState("");
+  const [hits, setHits] = useState<Prescription[]>([]);
+  useEffect(() => {
+    const q = term.trim().toLowerCase();
+    if (!q) {
+      setHits([]);
+      return;
+    }
+    let alive = true;
+    db.prescriptions
+      .orderBy("created_at")
+      .reverse()
+      .toArray()
+      .then((all) => {
+        if (!alive) return;
+        const matched: Prescription[] = [];
+        const seen = new Set<string>();
+        for (const r of all) {
+          if (
+            ![r.patient_name, r.mobile, r.patient_id].some((v) =>
+              (v ?? "").toLowerCase().includes(q),
+            )
+          )
+            continue;
+          const k = r.mobile?.trim() || r.patient_name.trim().toLowerCase();
+          if (seen.has(k)) continue;
+          seen.add(k);
+          matched.push(r);
+          if (matched.length >= 6) break;
+        }
+        setHits(matched);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [term]);
+
+  return (
+    <div className="col-span-2 sm:col-span-3 space-y-1.5">
+      <div className="relative">
+        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+        <input
+          value={term}
+          aria-label="Search past patient by name, mobile, or ID"
+          onChange={(e) => setTerm(e.target.value)}
+          placeholder="Search past patient by name, mobile, or ID…"
+          className={`${input} pl-9`}
+        />
+      </div>
+      {hits.length > 0 ? (
+        <div className="divide-y rounded-md border bg-background text-sm">
+          {hits.map((h) => (
+            <div key={h.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <div className="min-w-0">
+                <div className="truncate font-medium">{h.patient_name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {[h.age, h.sex, h.mobile, formatRxDate(h.visit_date)].filter(Boolean).join(" · ")}
+                </div>
+              </div>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  className="rounded border px-2 py-1 text-xs hover:bg-accent"
+                  onClick={() => {
+                    onPick(h, false);
+                    setTerm("");
+                  }}
+                >
+                  Fill patient
+                </button>
+                {h.medicines?.length ? (
+                  <button
+                    type="button"
+                    className="rounded border px-2 py-1 text-xs font-medium text-primary hover:bg-accent"
+                    onClick={() => {
+                      onPick(h, true);
+                      setTerm("");
+                    }}
+                  >
+                    + Same meds
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function RxEditor({
   id,
   from,
+  copyMeds,
   go,
   onSaved,
   setDirty,
 }: {
   id?: string;
   from?: string;
+  copyMeds?: boolean;
   go: (v: View) => void;
   onSaved: (id: string) => void;
   setDirty: (dirty: boolean) => void;
 }) {
   const [doctor, setDoctor] = useState<DoctorProfile | null>(null);
+  const [showMetaOverride, setShowMetaOverride] = useState<boolean | null>(null);
+  const [showMobilePreview, setShowMobilePreview] = useState(false);
   const [rx, setRx] = useState<LocalPrescription>(() => ({
     id: uid(),
     user_id: "local",
@@ -896,8 +1116,10 @@ function RxEditor({
     if (src)
       db.prescriptions.get(src).then((r) => {
         if (!r) return;
-        if (id) setRx({ ...r, medicines: localMedicines(r.medicines) });
-        else
+        if (id) {
+          setRx({ ...r, medicines: localMedicines(r.medicines) });
+          if (r.branding_snapshot) setDoctor(r.branding_snapshot as DoctorProfile);
+        } else {
           setRx((cur) => ({
             ...cur,
             patient_name: r.patient_name,
@@ -905,11 +1127,12 @@ function RxEditor({
             sex: r.sex,
             mobile: r.mobile,
             weight: r.weight,
-            patient_id: r.patient_id,
-            medicines: localMedicines(r.medicines),
+            patient_id: r.patient_id || generatePatientId(),
+            medicines: copyMeds ? localMedicines(r.medicines) : [],
           }));
+        }
       });
-  }, [id, from]);
+  }, [id, from, copyMeds]);
   const set = <K extends keyof LocalPrescription>(k: K, v: LocalPrescription[K]) => {
     setDirty(true);
     setRx((r) => ({ ...r, [k]: v }));
@@ -919,13 +1142,18 @@ function RxEditor({
       "medicines",
       rx.medicines.map((m, j) => (j === i ? { ...m, ...patch } : m)),
     );
+  const showMedMeta = (showMetaOverride ?? doctor?.show_generic_manufacturer ?? true) !== false;
   const save = async () => {
     if (!rx.patient_name.trim()) return toast.error("Enter the patient's name");
+    const snapshot =
+      doctor && showMetaOverride !== null
+        ? { ...doctor, show_generic_manufacturer: showMetaOverride }
+        : doctor;
     const row = {
       ...rx,
       medicines: rx.medicines.filter((m) => m.name.trim()).map(({ _uid, ...medicine }) => medicine),
       updated_at: new Date().toISOString(),
-      branding_snapshot: doctor,
+      branding_snapshot: snapshot,
     };
     await db.prescriptions.put(row);
     toast.success("Saved");
@@ -954,12 +1182,47 @@ function RxEditor({
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
       <div className="space-y-4">
-        <div className="no-print">
+        <div className="no-print flex items-center justify-between gap-2">
           <button type="button" className={btn} onClick={() => go({ name: "list" })}>
             <ArrowLeft className="h-4 w-4" /> Back
           </button>
+          {doctor ? (
+            <button
+              type="button"
+              className={`${btn} lg:hidden`}
+              onClick={() => setShowMobilePreview((v) => !v)}
+            >
+              {showMobilePreview ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {showMobilePreview ? "Hide preview" : "Live preview"}
+            </button>
+          ) : null}
         </div>
+        {showMobilePreview && doctor ? (
+          <div className="no-print overflow-hidden rounded-lg border bg-muted/40 p-1 lg:hidden">
+            <ScaledPadFrame maxScale={0.85}>
+              <PrescriptionPad doctor={doctor} showGenericManufacturer={showMedMeta} rx={rx} />
+            </ScaledPadFrame>
+          </div>
+        ) : null}
         <section className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 sm:grid-cols-3">
+          {!id ? (
+            <OfflinePatientLookup
+              onPick={(prev, repeatMeds) => {
+                setDirty(true);
+                setRx((cur) => ({
+                  ...cur,
+                  patient_name: prev.patient_name,
+                  age: prev.age ?? "",
+                  sex: prev.sex ?? "",
+                  mobile: prev.mobile ?? "",
+                  weight: prev.weight ?? "",
+                  patient_id: prev.patient_id || generatePatientId(),
+                  medicines: repeatMeds ? localMedicines(prev.medicines) : cur.medicines,
+                }));
+                toast.success(`Loaded ${prev.patient_name}`);
+              }}
+            />
+          ) : null}
           <div className="col-span-2 sm:col-span-3">{field("Patient name", "patient_name")}</div>
           {field("Age", "age")}
           <label className="block text-sm">
@@ -1004,7 +1267,25 @@ function RxEditor({
           </div>
         </section>
         <section className="space-y-3 rounded-lg border bg-card p-4">
-          <div className="font-medium">℞ Medicines</div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-medium">
+              <RxSymbol size={18} />
+              <span>Medicines</span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showMedMeta}
+              onClick={() => setShowMetaOverride(!showMedMeta)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                showMedMeta
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-background text-muted-foreground"
+              }`}
+            >
+              Generic &amp; Company: {showMedMeta ? "ON" : "OFF"}
+            </button>
+          </div>
           <MedicinePicker
             onPick={(m) =>
               set("medicines", [
@@ -1026,8 +1307,9 @@ function RxEditor({
                 <div>
                   <input
                     value={m.name}
+                    aria-label="Medicine name"
                     onChange={(e) => setMed(i, { name: e.target.value })}
-                    className="w-full bg-transparent font-medium focus:outline-none"
+                    className="w-full rounded bg-transparent px-1 font-medium focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                   <div className="text-xs text-muted-foreground">
                     {[m.strength, m.dosage_form, m.generic_name, m.manufacturer]
@@ -1051,18 +1333,21 @@ function RxEditor({
               <div className="grid gap-2 sm:grid-cols-3">
                 <input
                   value={m.dose}
+                  aria-label="Dose"
                   onChange={(e) => setMed(i, { dose: e.target.value })}
                   placeholder="Dose"
                   className={`${input} font-bn`}
                 />
                 <input
                   value={m.instruction}
+                  aria-label="Instruction"
                   onChange={(e) => setMed(i, { instruction: e.target.value })}
                   placeholder="Instruction"
                   className={`${input} font-bn`}
                 />
                 <input
                   value={m.duration}
+                  aria-label="Duration"
                   onChange={(e) => setMed(i, { duration: e.target.value })}
                   placeholder="Duration"
                   className={`${input} font-bn`}
@@ -1108,9 +1393,9 @@ function RxEditor({
       </div>
       <div className="hidden overflow-hidden lg:block" style={{ width: "105mm" }}>
         {doctor ? (
-          <div style={{ transform: "scale(0.5)", transformOrigin: "top left" }}>
-            <PrescriptionPad doctor={doctor} rx={rx} />
-          </div>
+          <ScaledPadFrame maxScale={0.52} className="rounded-lg border bg-muted/40 p-1">
+            <PrescriptionPad doctor={doctor} showGenericManufacturer={showMedMeta} rx={rx} />
+          </ScaledPadFrame>
         ) : null}
       </div>
     </div>
@@ -1142,6 +1427,8 @@ function RxView({ id, go }: { id: string; go: (v: View) => void }) {
   const [doctor, setDoctor] = useState<DoctorProfile | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [showMetaOverride, setShowMetaOverride] = useState<boolean | null>(null);
+  const [fitWidth, setFitWidth] = useState(true);
   const rxName = rx?.patient_name;
   const savePdf = useCallback(
     async (askWhere: boolean) => {
@@ -1217,7 +1504,8 @@ function RxView({ id, go }: { id: string; go: (v: View) => void }) {
         </button>
       </div>
     );
-  const pad = <PrescriptionPad doctor={doctor} rx={rx} />;
+  const showMedMeta = (showMetaOverride ?? doctor.show_generic_manufacturer ?? true) !== false;
+  const pad = <PrescriptionPad doctor={doctor} showGenericManufacturer={showMedMeta} rx={rx} />;
   return (
     <div className="space-y-3">
       <div className="no-print flex flex-wrap gap-2">
@@ -1227,8 +1515,28 @@ function RxView({ id, go }: { id: string; go: (v: View) => void }) {
         <button type="button" className={btn} onClick={() => go({ name: "edit", id })}>
           <Pencil className="h-4 w-4" /> Edit
         </button>
-        <button type="button" className={btn} onClick={() => go({ name: "edit", from: id })}>
+        <button
+          type="button"
+          className={btn}
+          onClick={() => go({ name: "edit", from: id, copyMeds: false })}
+        >
           <Plus className="h-4 w-4" /> New Rx for patient
+        </button>
+        <button
+          type="button"
+          className={btn}
+          onClick={() => go({ name: "edit", from: id, copyMeds: true })}
+        >
+          <Repeat className="h-4 w-4" /> Repeat meds
+        </button>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={showMedMeta}
+          className={btn}
+          onClick={() => setShowMetaOverride(!showMedMeta)}
+        >
+          Generic &amp; Company: <strong>{showMedMeta ? "ON" : "OFF"}</strong>
         </button>
         <button
           type="button"
@@ -1243,19 +1551,27 @@ function RxView({ id, go }: { id: string; go: (v: View) => void }) {
         >
           <Trash2 className="h-4 w-4" /> Delete
         </button>
+        <button type="button" className={btn} onClick={() => setFitWidth((v) => !v)}>
+          {fitWidth ? "Zoom 100%" : "Fit page"}
+        </button>
         <button type="button" className={primary} onClick={() => void printNow()}>
           <Printer className="h-4 w-4" /> Print
         </button>
-        <button type="button" className={primary} disabled={pdfBusy} onClick={() => void savePdf(false)}>
+        <button
+          type="button"
+          className={primary}
+          disabled={pdfBusy}
+          onClick={() => void savePdf(false)}
+        >
           <FileDown className="h-4 w-4" /> {pdfBusy ? "Making PDF…" : "Save as PDF"}
         </button>
         <button type="button" className={btn} disabled={pdfBusy} onClick={() => void savePdf(true)}>
           <Save className="h-4 w-4" /> Save as…
         </button>
       </div>
-      <div className="overflow-auto rounded-lg border bg-muted p-2">
-        <div style={{ width: "210mm" }}>{pad}</div>
-      </div>
+      <ScaledPadFrame fitWidth={fitWidth} className="rounded-lg border bg-muted p-2">
+        {pad}
+      </ScaledPadFrame>
       {createPortal(<div className="rx-print-portal">{pad}</div>, document.body)}
     </div>
   );
@@ -1325,7 +1641,9 @@ function DirectoryPicker({
             className={input}
           />
           {searching ? (
-            <span className="absolute right-3 top-2.5 text-xs text-muted-foreground">Searching…</span>
+            <span className="absolute right-3 top-2.5 text-xs text-muted-foreground">
+              Searching…
+            </span>
           ) : null}
           {open ? (
             <ul
@@ -1361,9 +1679,8 @@ function DirectoryPicker({
         </div>
       </label>
       <p className="mt-1 text-xs text-muted-foreground">
-        Picking one fills the English name, address and phone. Bangla is filled
-        too when the directory knows that name, otherwise your Bangla stays as
-        you typed it.
+        Picking one fills the English name, address and phone. Bangla is filled too when the
+        directory knows that name, otherwise your Bangla stays as you typed it.
       </p>
     </div>
   );
@@ -1434,26 +1751,55 @@ function SettingsPage({
       </label>
     );
   };
+  const compactImageDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const max = 512;
+        const scale = Math.min(max / img.width, max / img.height, 1);
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("canvas unavailable"));
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/png"));
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Could not read image"));
+        reader.readAsDataURL(file);
+      };
+      img.src = url;
+    });
+
   const pickImage =
-    (k: "logo_url" | "watermark_url") => (e: React.ChangeEvent<HTMLInputElement>) => {
+    (k: "logo_url" | "watermark_url") => async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
-      e.target.value = ""; // allow picking the same file again
+      e.target.value = "";
       if (!file) return;
-      if (file.size > 2 * 1024 * 1024) return toast.error("Image must be under 2 MB");
-      const reader = new FileReader();
-      reader.onload = () => {
+      if (file.size > 4 * 1024 * 1024) return toast.error("Image must be under 4 MB");
+      try {
+        const dataUrl = await compactImageDataUrl(file);
         setDirty(true);
         setDoc((d) =>
           d
             ? {
                 ...d,
-                [k]: String(reader.result),
+                [k]: dataUrl,
                 ...(k === "watermark_url" ? { watermark: "custom" } : {}),
               }
             : d,
         );
-      };
-      reader.readAsDataURL(file);
+      } catch {
+        toast.error("Could not load that image");
+      }
     };
   const save = async () => {
     await setKv("doctor", doc);
@@ -1479,7 +1825,11 @@ function SettingsPage({
     const file = e.target.files?.[0];
     e.target.value = ""; // allow picking the same file again
     if (!file) return;
-    if (!(await askConfirm("Restore backup? This may replace saved data and unsaved profile changes.")))
+    if (
+      !(await askConfirm(
+        "Restore backup? This may replace saved data and unsaved profile changes.",
+      ))
+    )
       return;
     try {
       const text = await file.text();
@@ -1510,19 +1860,116 @@ function SettingsPage({
           <ArrowLeft className="h-4 w-4" /> Back
         </button>
       </div>
-      {license.plan === "admin" ? (
-        <section className="rounded-lg border bg-card p-4">
-          <h2 className="font-semibold">Owner account</h2>
-          <OwnerSignIn
-            device={device}
-            onActivated={(l) => setLicense(l)}
-            onRevoked={async () => {
-              await deactivate();
-              setLicense(null);
-            }}
+      <section className="rounded-lg border bg-card p-4">
+        <h2 className="mb-2 font-semibold">Account &amp; cloud sync</h2>
+        <OwnerSignIn
+          device={device}
+          onActivated={(l) => setLicense(l)}
+          onRevoked={async () => {
+            await deactivate();
+            setLicense(null);
+          }}
+        />
+      </section>
+      <section className="space-y-4 rounded-lg border bg-card p-4">
+        <h2 className="font-semibold">Pad layout, chamber type &amp; medicine display</h2>
+        <div>
+          <div className="mb-1.5 text-xs font-medium text-muted-foreground">Chamber setup</div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                {
+                  id: "clinic" as PracticeMode,
+                  title: "Hospital / Clinic Chamber",
+                  desc: "Shows third-party hospital or clinic branding, logo & tagline.",
+                },
+                {
+                  id: "personal" as PracticeMode,
+                  title: "Personal Chamber (Independent)",
+                  desc: "No third-party clinic branding — focuses on doctor description & personal chamber.",
+                },
+              ] as const
+            ).map((mode) => {
+              const active = (doc.practice_mode ?? "clinic") === mode.id;
+              return (
+                <button
+                  type="button"
+                  key={mode.id}
+                  onClick={() => set("practice_mode", mode.id)}
+                  className={`rounded-md border p-3 text-left transition ${
+                    active
+                      ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                      : "hover:bg-muted/50"
+                  }`}
+                >
+                  <div className="text-sm font-semibold">{mode.title}</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">{mode.desc}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div>
+          <div className="mb-1.5 text-xs font-medium text-muted-foreground">
+            Prescription pad design
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {PAD_DESIGNS.map((design) => {
+              const active = (doc.pad_design ?? "classic") === design.id;
+              return (
+                <button
+                  type="button"
+                  key={design.id}
+                  onClick={() => set("pad_design", design.id as PadDesign)}
+                  className={`rounded-md border p-2.5 text-left transition ${
+                    active
+                      ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                      : "hover:bg-muted/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">{design.name}</span>
+                    {active ? <Check className="h-3.5 w-3.5 text-primary" /> : null}
+                  </div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">{design.tagline}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2.5">
+          <div>
+            <div className="text-sm font-medium">Show generic &amp; manufacturer names</div>
+            <div className="text-xs text-muted-foreground">
+              Prints generic compound and pharmaceutical company below each brand name on
+              prescriptions.
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={doc.show_generic_manufacturer !== false}
+            onClick={() =>
+              set("show_generic_manufacturer", doc.show_generic_manufacturer === false)
+            }
+            className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+              doc.show_generic_manufacturer !== false
+                ? "bg-primary text-primary-foreground"
+                : "border bg-background text-muted-foreground"
+            }`}
+          >
+            {doc.show_generic_manufacturer !== false ? "ON" : "OFF"}
+          </button>
+        </div>
+        <div className="border-t pt-3">
+          <FontPicker
+            bnFont={doc.bn_font}
+            enFont={doc.en_font}
+            onChangeBn={(id) => set("bn_font", id)}
+            onChangeEn={(id) => set("en_font", id)}
           />
-        </section>
-      ) : null}
+        </div>
+      </section>
       <section className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2">
         <h2 className="font-semibold sm:col-span-2">Doctor</h2>
         {f("Name — English", "name_en")}
@@ -1533,41 +1980,62 @@ function SettingsPage({
         {f("Specialty — Bangla", "specialty_bn", { bn: true })}
         {f("Hospital — English", "hospital_en")}
         {f("Hospital — Bangla", "hospital_bn", { bn: true })}
+        {f("Personal description / bio — English (optional)", "doctor_description_en", {
+          area: true,
+        })}
+        {f("Personal description / bio — Bangla (optional)", "doctor_description_bn", {
+          area: true,
+          bn: true,
+        })}
         {f("BMDC number", "bmdc_no")}
         {f("Follow-up text (Bangla)", "followup_text_bn", { bn: true })}
       </section>
       <section className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2">
-        <h2 className="font-semibold sm:col-span-2">Clinic & footer</h2>
-        <DirectoryPicker
-          count={directoryCount}
-          onPick={(row) => {
-            setDirty(true);
-            let banglaName = false;
-            setDoc((d) => {
-              if (!d) return d;
-              const applied = clinicFieldsFromDirectory(d, row);
-              banglaName = applied.banglaName;
-              return { ...d, ...applied.fields };
-            });
-            toast.success(`${row.name} applied`, {
-              description: banglaName
-                ? "English and Bangla filled."
-                : "No Bangla in the directory for this name, so the Bangla field was left as it was.",
-            });
-          }}
-        />
-        {f("Clinic name — Bangla", "chamber_name_bn", { bn: true })}
-        {f("Clinic name — English", "clinic_name_en")}
-        {f("Tagline — Bangla", "clinic_tagline_bn", { bn: true })}
-        {f("Tagline — English", "clinic_tagline_en")}
-        {f("Address — Bangla", "chamber_address_bn", { area: true, bn: true })}
-        {f("Address — English", "clinic_address_en", { area: true })}
+        <h2 className="font-semibold sm:col-span-2">
+          {doc.practice_mode === "personal" ? "Personal chamber & footer" : "Clinic & footer"}
+        </h2>
+        {doc.practice_mode !== "personal" ? (
+          <DirectoryPicker
+            count={directoryCount}
+            onPick={(row) => {
+              setDirty(true);
+              let banglaName = false;
+              setDoc((d) => {
+                if (!d) return d;
+                const applied = clinicFieldsFromDirectory(d, row);
+                banglaName = applied.banglaName;
+                return { ...d, ...applied.fields };
+              });
+              toast.success(`${row.name} applied`, {
+                description: banglaName
+                  ? "English and Bangla filled."
+                  : "No Bangla in the directory for this name, so the Bangla field was left as it was.",
+              });
+            }}
+          />
+        ) : null}
+        {f(
+          doc.practice_mode === "personal"
+            ? 'Chamber label — Bangla (optional — prints "চেম্বারঃ" if blank)'
+            : "Clinic name — Bangla",
+          "chamber_name_bn",
+          { bn: true },
+        )}
+        {doc.practice_mode !== "personal" ? f("Clinic name — English", "clinic_name_en") : null}
+        {doc.practice_mode !== "personal"
+          ? f("Tagline — Bangla", "clinic_tagline_bn", { bn: true })
+          : null}
+        {doc.practice_mode !== "personal" ? f("Tagline — English", "clinic_tagline_en") : null}
+        {f("Chamber address — Bangla", "chamber_address_bn", { area: true, bn: true })}
+        {doc.practice_mode !== "personal"
+          ? f("Address — English", "clinic_address_en", { area: true })
+          : null}
         {f("Appointment phone", "appointment_phone")}
         {f("Chamber mobile", "chamber_mobile")}
         {f("Visiting hours (Bangla)", "visit_time_bn", { bn: true })}
         {f("Off day (Bangla)", "off_day_bn", { bn: true })}
-        {f("Email", "clinic_email")}
-        {f("Website", "clinic_website")}
+        {doc.practice_mode !== "personal" ? f("Email", "clinic_email") : null}
+        {doc.practice_mode !== "personal" ? f("Website", "clinic_website") : null}
         {f("Second chamber name — Bangla", "chamber2_name_bn", { bn: true })}
         {f("Second chamber mobile", "chamber2_mobile")}
         {f("Second chamber address — Bangla", "chamber2_address_bn", { area: true, bn: true })}
@@ -1580,7 +2048,9 @@ function SettingsPage({
           />{" "}
           Show doctor’s name in footer
         </label>
-        {f("Footer note (Bangla)", "footer_note_bn", { bn: true })}
+        {f("Rx bottom instruction note (Bangla — prints inside Rx)", "footer_note_bn", {
+          bn: true,
+        })}
         <label className="block text-sm">
           Brand colour
           <input
@@ -1671,7 +2141,9 @@ function SettingsPage({
         <h2 className="font-semibold">Data packs</h2>
         <p className="text-sm text-muted-foreground" data-testid="directory-status">
           Clinic directory:{" "}
-          {directoryCount === null ? "loading…" : `${directoryCount.toLocaleString()} hospitals & clinics`}{" "}
+          {directoryCount === null
+            ? "loading…"
+            : `${directoryCount.toLocaleString()} hospitals & clinics`}{" "}
           — ships with the app, no import needed.
         </p>
         <p className="text-sm text-muted-foreground">
@@ -1679,7 +2151,12 @@ function SettingsPage({
         </p>
         <label className={`${btn} cursor-pointer`}>
           <Upload className="h-4 w-4" /> Import data pack
-          <input type="file" accept="application/json,.json" onChange={importPack} className="hidden" />
+          <input
+            type="file"
+            accept="application/json,.json"
+            onChange={importPack}
+            className="hidden"
+          />
         </label>
       </section>
       <section className="space-y-2 rounded-lg border bg-card p-4 text-sm">

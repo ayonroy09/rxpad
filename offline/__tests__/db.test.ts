@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { openSite } from "../native";
 import { readFileSync } from "node:fs";
 import "./fake-idb-setup";
@@ -41,7 +41,9 @@ describe("openSite (owner website viewer)", () => {
     const calls: string[] = [];
     w.window = {
       RxNative: { showSite: (url: string) => void calls.push(`bridge:${url}`) },
-      open: () => { throw new Error("window.open used despite the bridge being present"); },
+      open: () => {
+        throw new Error("window.open used despite the bridge being present");
+      },
     };
     try {
       openSite("https://example.com/auth");
@@ -54,7 +56,10 @@ describe("openSite (owner website viewer)", () => {
   test("falls back to window.open outside Android", () => {
     const calls: string[] = [];
     w.window = {
-      open: (url: string) => { calls.push(url); return {}; },
+      open: (url: string) => {
+        calls.push(url);
+        return {};
+      },
     };
     try {
       openSite("https://example.com/auth");
@@ -97,7 +102,9 @@ describe("owner sign-in and data pull (offline/online.ts)", () => {
       }
       if (url.includes("/rest/v1/")) {
         const table = url.split("/rest/v1/")[1].split("?")[0];
-        return new Response(JSON.stringify((payload as Record<string, unknown>)[table] ?? []), { status: 200 });
+        return new Response(JSON.stringify((payload as Record<string, unknown>)[table] ?? []), {
+          status: 200,
+        });
       }
       return new Response("{}", { status: 404 });
     }) as typeof fetch;
@@ -186,7 +193,9 @@ describe("owner sign-in and data pull (offline/online.ts)", () => {
       const url = String(input);
       if (url.includes("/rest/v1/licenses")) {
         licensesUrl = url;
-        return new Response(JSON.stringify([{ license_key: "RXBN-MASTER-KEY", plan: "admin" }]), { status: 200 });
+        return new Response(JSON.stringify([{ license_key: "RXBN-MASTER-KEY", plan: "admin" }]), {
+          status: 200,
+        });
       }
       if (url.includes("/rest/v1/doctor_profiles")) {
         return new Response(JSON.stringify([]), { status: 200 });

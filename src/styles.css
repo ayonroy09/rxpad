@@ -1,10 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
-@import "@fontsource/noto-sans-bengali/400.css";
-@import "@fontsource/noto-sans-bengali/600.css";
-@import "@fontsource/noto-sans-bengali/700.css";
-@import "@fontsource/noto-serif-bengali/700.css";
+@import "./lib/rx-fonts.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -33,8 +30,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-pad-band: var(--pad-band);
-  --font-bn: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
-  --font-bn-serif: "Noto Serif Bengali", "Noto Sans Bengali", serif;
+  --font-bn: "SolaimanLipi", "Kalpurush", "Hind Siliguri", system-ui, sans-serif;
+  --font-bn-serif: "SolaimanLipi", "Tiro Bangla", "Noto Serif Bengali", serif;
 }
 
 :root {
@@ -50,7 +47,7 @@
   --secondary: oklch(0.95 0.01 250);
   --secondary-foreground: oklch(0.2 0.02 250);
   --muted: oklch(0.96 0.005 250);
-  --muted-foreground: oklch(0.34 0.02 250); 
+  --muted-foreground: oklch(0.34 0.02 250);
   --accent: oklch(0.94 0.02 240);
   --accent-foreground: oklch(0.2 0.02 250);
   --destructive: oklch(0.6 0.22 25);
@@ -108,7 +105,7 @@
   color: #111;
   font-family: ui-sans-serif, system-ui, sans-serif;
   box-sizing: border-box;
-  padding: 8mm 8mm 6mm 8mm;
+  padding: 0;
   display: flex;
   flex-direction: column;
 }
@@ -125,8 +122,8 @@
   width: 210mm !important;
   height: auto !important;
   min-height: 296mm !important;
-  /* Same inset as the on-screen pad, so the PDF matches the preview. */
-  padding: 8mm 8mm 6mm 8mm !important;
+  /* Zero outer padding so full-bleed designs print cleanly without white margins. */
+  padding: 0 !important;
   overflow: visible !important;
 }
 .rx-pad--export .rx-watermark {
@@ -134,11 +131,8 @@
   opacity: 1 !important;
 }
 .rx-pad--export .rx-watermark-image {
-  opacity: 0.3 !important;
+  opacity: var(--rx-wm-opacity, 0.1) !important;
   visibility: visible !important;
-}
-.rx-pad--export .rx-sidebar {
-  background-color: transparent !important;
 }
 
 @media print {
@@ -185,12 +179,8 @@
     opacity: 1 !important;
   }
   .rx-watermark-image {
-    opacity: 0.3 !important;
+    opacity: var(--rx-wm-opacity, 0.1) !important;
     visibility: visible !important;
-  }
-  /* Make sidebar tint transparent in print so the watermark shows through */
-  .rx-pad .rx-sidebar {
-    background-color: transparent !important;
   }
   body.printing-rx .rx-pad {
     box-shadow: none !important;
@@ -199,8 +189,8 @@
     /* Fill one A4 page, but let very long prescriptions continue onto page 2 instead of being cut off. */
     height: auto !important;
     min-height: 296mm !important;
-    /* Same inset as the on-screen pad: the printed page must look like the preview. */
-    padding: 8mm 8mm 6mm 8mm !important;
+    /* Same edge-to-edge full bleed as on-screen preview & PDF export. */
+    padding: 0 !important;
     overflow: visible !important;
   }
 }

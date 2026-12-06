@@ -80,7 +80,8 @@ async function authenticate(request: Request) {
 function stateOf(row: LicenseState | undefined) {
   if (!row) return "none" as const;
   if (row.revoked_at) return "revoked" as const;
-  if (row.expires_on && Date.parse(row.expires_on) < Date.now() - 86_400_000) return "expired" as const;
+  if (row.expires_on && Date.parse(row.expires_on) < Date.now() - 86_400_000)
+    return "expired" as const;
   return "active" as const;
 }
 
@@ -182,7 +183,14 @@ export const Route = createFileRoute("/api/license")({
         if (claimError) {
           return json({ error: `Could not record license: ${claimError.message}` }, 500);
         }
-        const saved = ((claimed ?? []) as { license_key: string; plan: string; expires_on: string | null; created: boolean }[])[0];
+        const saved = (
+          (claimed ?? []) as {
+            license_key: string;
+            plan: string;
+            expires_on: string | null;
+            created: boolean;
+          }[]
+        )[0];
         if (!saved) return json({ error: "Could not record license." }, 500);
 
         return json(

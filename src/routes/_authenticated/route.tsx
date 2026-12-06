@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect, Link } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, Link, useRouteContext } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Stethoscope,
@@ -16,12 +16,17 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async () => {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/auth" });
-    return { user: data.user };
+    const { data: adminFlag } = await supabase.rpc("has_role", {
+      _user_id: data.user.id,
+      _role: "admin",
+    });
+    return { user: data.user, isAdmin: Boolean(adminFlag) };
   },
   component: AuthedLayout,
 });
 
 function AuthedLayout() {
+  const { isAdmin } = useRouteContext({ from: "/_authenticated" });
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card sticky top-0 z-20">
@@ -55,27 +60,32 @@ function AuthedLayout() {
             >
               <Settings className="h-4 w-4" /> <span className="hidden sm:inline">Settings</span>
             </Link>
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 hover:bg-accent"
-              activeProps={{ className: "bg-accent" }}
-            >
-              <Database className="h-4 w-4" /> <span className="hidden sm:inline">Data</span>
-            </Link>
-            <Link
-              to="/licenses"
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 hover:bg-accent"
-              activeProps={{ className: "bg-accent" }}
-            >
-              <KeyRound className="h-4 w-4" /> <span className="hidden sm:inline">Licenses</span>
-            </Link>
-            <Link
-              to="/credentials"
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 hover:bg-accent"
-              activeProps={{ className: "bg-accent" }}
-            >
-              <UserPlus className="h-4 w-4" /> <span className="hidden sm:inline">Logins</span>
-            </Link>
+            {isAdmin ? (
+              <>
+                <Link
+                  to="/admin"
+                  className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 hover:bg-accent"
+                  activeProps={{ className: "bg-accent" }}
+                >
+                  <Database className="h-4 w-4" /> <span className="hidden sm:inline">Data</span>
+                </Link>
+                <Link
+                  to="/licenses"
+                  className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 hover:bg-accent"
+                  activeProps={{ className: "bg-accent" }}
+                >
+                  <KeyRound className="h-4 w-4" />{" "}
+                  <span className="hidden sm:inline">Licenses</span>
+                </Link>
+                <Link
+                  to="/credentials"
+                  className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 hover:bg-accent"
+                  activeProps={{ className: "bg-accent" }}
+                >
+                  <UserPlus className="h-4 w-4" /> <span className="hidden sm:inline">Logins</span>
+                </Link>
+              </>
+            ) : null}
             <Link
               to="/account"
               className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 hover:bg-accent"

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { decide, planSync, pruneTombstones, type SyncRecord } from "../sync";
 
 const rec = (client_id: string, updated_at: string, deleted_at?: string): SyncRecord => ({

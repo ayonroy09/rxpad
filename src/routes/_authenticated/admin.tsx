@@ -73,20 +73,28 @@ function AdminPage() {
           addLog("Paused.");
           break;
         }
-        const result: any =
-          kind === "medicines"
-            ? await medsFn({ data: { pages: 4 } })
-            : await dirFn({ data: { pages: 3 } });
-        addLog(
-          kind === "medicines"
-            ? `Page ${result.page} · ${result.inserted} new medicines · ${result.processed} seen`
-            : `${result.city} · ${result.imported} doctors this round · ${result.processed} seen`,
-        );
-        queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
-        if (result.done) {
-          addLog("Finished — everything imported.");
-          toast.success("Import complete");
-          break;
+        if (kind === "medicines") {
+          const result = await medsFn({ data: { pages: 4 } });
+          addLog(
+            `Page ${result.page} · ${result.inserted} new medicines · ${result.processed} seen`,
+          );
+          queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
+          if (result.done) {
+            addLog("Finished — everything imported.");
+            toast.success("Import complete");
+            break;
+          }
+        } else {
+          const result = await dirFn({ data: { pages: 3 } });
+          addLog(
+            `${result.city} · ${result.imported} doctors this round · ${result.processed} seen`,
+          );
+          queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
+          if (result.done) {
+            addLog("Finished — everything imported.");
+            toast.success("Import complete");
+            break;
+          }
         }
       }
     } catch (error) {
@@ -155,9 +163,7 @@ function AdminPage() {
           <Card key={stat.label}>
             <CardContent className="p-4">
               <div className="text-2xl font-semibold">{stat.value.toLocaleString()}</div>
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                {stat.label}
-              </div>
+              <div className="text-xs font-medium text-muted-foreground">{stat.label}</div>
             </CardContent>
           </Card>
         ))}

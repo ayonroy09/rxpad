@@ -1,4 +1,4 @@
-import { test, expect } from "bun:test";
+import { test, expect } from "vitest";
 import nacl from "tweetnacl";
 import { signLicense, verifyLicense, b32encode, MASTER_DEVICE } from "../license";
 
@@ -65,7 +65,10 @@ test("server supabase env falls back to the values baked in at build time", asyn
   expect(noRuntime.missing).toEqual([]);
 
   const withRuntime = resolveSupabaseServerEnv({
-    runtime: { SUPABASE_URL: "https://runtime.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_rt" },
+    runtime: {
+      SUPABASE_URL: "https://runtime.supabase.co",
+      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_rt",
+    },
     ...built,
   });
   expect(withRuntime.url).toBe("https://runtime.supabase.co");
@@ -75,21 +78,32 @@ test("server supabase env falls back to the values baked in at build time", asyn
   expect(empty.missing).toEqual(["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]);
 });
 
-test("a signed-in clinic account licenses its own device, never the admin plan", async () => {
+test("a signed-in clinic account licenses its own device, and admins default to admin unless issuing clinic", async () => {
   const { resolveLicensePlan } = await import("../license");
   expect(resolveLicensePlan(undefined, false)).toBe("clinic");
   expect(resolveLicensePlan("clinic", false)).toBe("clinic");
   expect(resolveLicensePlan("admin", false)).toBeNull();
   expect(resolveLicensePlan("admin", true)).toBe("admin");
-  expect(resolveLicensePlan(undefined, true)).toBe("clinic");
+  expect(resolveLicensePlan(undefined, true)).toBe("admin");
+  expect(resolveLicensePlan("clinic", true)).toBe("clinic");
 });
 
 test("an active master key licenses a device whose own key was revoked", async () => {
   const { pickLicenseRow, formatDevice } = await import("../license");
   const device = "1A2B3C4D";
   const rows = [
-    { device_code: formatDevice(device), license_key: "OLD", revoked_at: "2026-11-27T10:00:00Z", issued_at: "2026-11-27T10:00:00Z" },
-    { device_code: "MASTER (any device)", license_key: "MASTER", revoked_at: null, issued_at: "2026-11-28T08:00:00Z" },
+    {
+      device_code: formatDevice(device),
+      license_key: "OLD",
+      revoked_at: "2026-11-27T10:00:00Z",
+      issued_at: "2026-11-27T10:00:00Z",
+    },
+    {
+      device_code: "MASTER (any device)",
+      license_key: "MASTER",
+      revoked_at: null,
+      issued_at: "2026-11-28T08:00:00Z",
+    },
   ];
   expect(pickLicenseRow(rows, device)?.license_key).toBe("MASTER");
 });
@@ -100,7 +114,13 @@ test("revoked and expired rows never license a phone", async () => {
   const today = "2026-11-28";
   expect(
     pickLicenseRow(
-      [{ device_code: formatDevice(device), license_key: "OLD", revoked_at: "2026-11-27T10:00:00Z" }],
+      [
+        {
+          device_code: formatDevice(device),
+          license_key: "OLD",
+          revoked_at: "2026-11-27T10:00:00Z",
+        },
+      ],
       device,
       today,
     ),
@@ -125,7 +145,11 @@ test("the device's own active key wins over the master key, legacy hex labels st
   const { pickLicenseRow } = await import("../license");
   const device = "1A2B3C4D";
   const rows = [
-    { device_code: "MASTER (any device)", license_key: "MASTER", issued_at: "2026-11-28T08:00:00Z" },
+    {
+      device_code: "MASTER (any device)",
+      license_key: "MASTER",
+      issued_at: "2026-11-28T08:00:00Z",
+    },
     { device_code: "1A2B3C4D", license_key: "OWN", issued_at: "2026-11-20T08:00:00Z" },
   ];
   expect(pickLicenseRow(rows, device)?.license_key).toBe("OWN");

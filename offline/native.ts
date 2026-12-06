@@ -61,7 +61,8 @@ export function setWindowTitle(title: string): void {
   }
 }
 
-export function hardwareSeed(): string {  try {
+export function hardwareSeed(): string {
+  try {
     return bridge()?.deviceSeed?.() ?? "";
   } catch {
     return "";

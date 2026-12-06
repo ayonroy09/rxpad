@@ -16,18 +16,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
         with:
-          bun-version: 1.4.4
+          node-version: 24
+          cache: npm
 
       - name: Install
-        run: bun install --frozen-lockfile
+        run: npm ci
 
       - name: Types
-        run: bunx tsc --noEmit
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
 
       - name: Tests
-        run: bun test src offline/__tests__
+        run: npm test
 
       - name: Offline build
-        run: bunx vite build --config vite.offline.config.ts
+        env:
+          VITE_ONLINE_URL: https://ayonroy09-rxpad.royayon01.workers.dev
+        run: npm run build:offline
+
+      - name: Web build check
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
+          VITE_SUPABASE_PROJECT_ID: example
+        run: npm run build

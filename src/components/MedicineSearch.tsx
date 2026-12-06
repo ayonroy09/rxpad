@@ -176,6 +176,7 @@ export function MedicineSearch({ value, recentMedicines, onChange }: Props) {
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <input
           value={value.name}
+          aria-label="Medicine name search"
           onChange={(event) => updateName(event.target.value)}
           onFocus={() => setOpen(true)}
           onBlur={() => window.setTimeout(() => setOpen(false), 120)}

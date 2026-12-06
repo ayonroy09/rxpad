@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import "./fake-idb-setup";
 import { onlineBaseUrl, onlineSignInUrl } from "../online-url";
 
@@ -12,8 +12,14 @@ testEnv.__rxpadTestEnv = {
 };
 
 const { setKv, getKv } = await import("../db");
-const { licenseStatus, requestPasswordReset, LICENSE_REVOKED_MESSAGE, ownerSignIn, ensureFreshSession } =
-  await import("../online");
+const {
+  licenseStatus,
+  requestPasswordReset,
+  LICENSE_REVOKED_MESSAGE,
+  ownerSignIn,
+  ensureFreshSession,
+  isClinicAdmin,
+} = await import("../online");
 
 type Call = { url: string; init?: RequestInit; body?: unknown };
 let calls: Call[] = [];
@@ -61,7 +67,7 @@ describe("licenseStatus", () => {
     const state = await licenseStatus("RXBN-1A2B-3C4D");
     expect(state?.status).toBe("revoked");
     expect(state?.reason).toBe("subscription ended");
-    expect(calls[0].url).toEndWith("/api/license?device=RXBN-1A2B-3C4D");
+    expect(calls[0].url.endsWith("/api/license?device=RXBN-1A2B-3C4D")).toBe(true);
     const headers = calls[0].init?.headers as Record<string, string>;
     expect(headers.Authorization).toBe("Bearer access-token");
   });
@@ -81,17 +87,15 @@ describe("licenseStatus", () => {
 });
 
 describe("requestPasswordReset", () => {
-  test("files a request with anon rights and the rx.local email", async () => {
-    respond = () => new Response(null, { status: 201 });
+  test("files a request through submit_password_reset RPC with the rx.local email", async () => {
+    respond = () => new Response(null, { status: 204 });
     await requestPasswordReset("  Dr.Karim ", "Karim's phone");
-    // The reset posts to password_reset_requests; the app may first read the
-    // website's /api/config, so the request is found by its address, not by rank.
-    const call = calls.find((c) => c.url.endsWith("/rest/v1/password_reset_requests"));
+    const call = calls.find((c) => c.url.endsWith("/rest/v1/rpc/submit_password_reset"));
     expect(call).toBeDefined();
     expect(call?.body).toEqual({
-      request_email: "dr.karim@rx.local",
-      message: "Karim's phone",
-      device_code: null,
+      _username: "dr.karim@rx.local",
+      _message: "Karim's phone",
+      _device_code: null,
     });
     const headers = call?.init?.headers as Record<string, string>;
     expect(headers.apikey).toBeTruthy();
@@ -133,102 +137,18 @@ describe("the owner site address", () => {
   });
 });
 
-const admin = await import("../admin-api");
+describe("clinic admin detection", () => {
+  test("a doctor login is told apart from an admin cleanly", async () => {
+    respond = (call) =>
+      call.url.endsWith("/rest/v1/rpc/has_role") ? Response.json(false) : Response.json({});
+    expect(await isClinicAdmin()).toBe(false);
+    const rpcCall = calls.find((c) => c.url.endsWith("/rest/v1/rpc/has_role"));
+    expect(rpcCall).toBeDefined();
+    expect(rpcCall?.body).toEqual({ _user_id: "user-1", _role: "admin" });
 
-describe("clinic admin in the app", () => {
-  test("a doctor login is told apart from an admin before any admin call", async () => {
-    respond = () => Response.json(false);
-    expect(await admin.isClinicAdmin()).toBe(false);
-    expect(calls[0].url).toEndWith("/rest/v1/rpc/has_role");
-    expect(calls[0].body).toEqual({ _user_id: "user-1", _role: "admin" });
-
-    respond = () => Response.json(true);
-    expect(await admin.isClinicAdmin()).toBe(true);
-  });
-
-  test("revoking takes the key away only if it is still active", async () => {
-    respond = () => Response.json([{ id: "lic-1", revoked_at: "2026-11-28T10:00:00Z" }]);
-    await admin.revokeKey(
-      {
-        id: "lic-1",
-        device_code: "RXBN-1A2B-3C4D",
-        plan: "clinic",
-        expires_on: null,
-        note: null,
-        license_key: null,
-        issued_at: "2026-11-01T00:00:00Z",
-        revoked_at: null,
-        revoke_reason: null,
-        owner_email: null,
-      },
-      "subscription ended",
-    );
-    expect(calls[0].url).toEndWith("/rest/v1/licenses?id=eq.lic-1&revoked_at=is.null");
-    expect(calls[0].init?.method).toBe("PATCH");
-    expect(calls[0].body).toMatchObject({
-      revoked_by: "user-1",
-      revoke_reason: "subscription ended",
-    });
-  });
-
-  test("a revoke that changed nothing is reported, not shown as success", async () => {
-    respond = () => Response.json([]);
-    await expect(
-      admin.revokeKey(
-        {
-          id: "lic-1",
-          device_code: "RXBN-1A2B-3C4D",
-          plan: "clinic",
-          expires_on: null,
-          note: null,
-          license_key: null,
-          issued_at: "2026-11-01T00:00:00Z",
-          revoked_at: null,
-          revoke_reason: null,
-          owner_email: null,
-        },
-        "",
-      ),
-    ).rejects.toThrow(/already changed/);
-  });
-
-  test("issuing a key goes through the website that holds the signing seed", async () => {
-    respond = () =>
-      Response.json({
-        key: "RXBN-AAAA-BBBB-CCCC-DDDD",
-        device: "RXBN-1A2B-3C4D",
-        plan: "clinic",
-      });
-    const result = await admin.issueKey("rxbn 1a2b 3c4d", "clinic", "second chair");
-    expect(result.key).toBe("RXBN-AAAA-BBBB-CCCC-DDDD");
-    const post = calls.find((c) => c.url.endsWith("/api/license"));
-    expect(post).toBeDefined();
-    expect(post?.body).toMatchObject({ device: "RXBN-1A2B-3C4D", plan: "clinic" });
-    const headers = post?.init?.headers as Record<string, string>;
-    expect(headers.Authorization).toBe("Bearer access-token");
-  });
-
-  test("a malformed device code is rejected before the request leaves the phone", async () => {
-    await expect(admin.issueKey("nonsense", "clinic", "")).rejects.toThrow(/RXBN-1A2B-3C4D/);
-    expect(calls).toHaveLength(0);
-  });
-
-  test("answering a password request needs a fresh owner session", async () => {
-    await setKv("owner-session", null);
-    await expect(
-      admin.resolveRequest(
-        {
-          id: "req-1",
-          request_email: "abid@rx.local",
-          device_code: null,
-          message: null,
-          status: "pending",
-          created_at: "2026-11-28T09:00:00Z",
-        },
-        "done",
-      ),
-    ).rejects.toThrow(/clinic owner/);
-    expect(calls).toHaveLength(0);
+    respond = (call) =>
+      call.url.endsWith("/rest/v1/rpc/has_role") ? Response.json(true) : Response.json({});
+    expect(await isClinicAdmin()).toBe(true);
   });
 });
 

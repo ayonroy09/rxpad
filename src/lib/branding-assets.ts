@@ -38,6 +38,8 @@ function currentSupabaseHost(): string {
  * only holds `profile-assets/<user id>/<file>`.
  */
 function usableArtwork(url: string): boolean {
+  // Offline Android/Windows profile images are stored as compact base64 image data URLs.
+  if (/^data:image\/(?:png|jpeg|jpg|webp|svg\+xml|gif);base64,/i.test(url)) return true;
   let parsed: URL;
   try {
     parsed = new URL(url);

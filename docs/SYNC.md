@@ -25,7 +25,7 @@ it; they only read, call `planSync`, and write.
 | File | Job |
 | --- | --- |
 | `src/lib/sync.ts` | The rule. Pure functions, no network, no storage. `decide`, `planSync`, `pruneTombstones`. |
-| `src/lib/__tests__/sync.test.ts` | Tests for every case of the rule. Run: `bun test src/lib/__tests__/sync.test.ts`. |
+| `src/lib/__tests__/sync.test.ts` | Tests for every case of the rule. Run: `npx vitest run src/lib/__tests__/sync.test.ts`. |
 | `supabase/migrations/20261127120000_device_sync.sql` | `prescriptions.client_id/deleted_at/client_payload`, `patients` table, indexes, trigger, RLS. |
 | `offline/sync.ts` | Android app client: read IndexedDB + REST, `planSync`, upsert up, put/delete down. |
 | `offline/online.ts` | `restCall(session, table, query, init)` — the REST helper `sync.ts` uses with the owner's token. |
@@ -127,15 +127,14 @@ Sync failures never block sign-in; they appear as `data sync failed: <reason>`.
 
 | Check | Command | Covers |
 | --- | --- | --- |
-| Rule | `bun test src/lib/__tests__/sync.test.ts` | push/pull/newer/tie/delete-wins/tombstone pruning |
-| Types | `bunx tsc --noEmit` | clients and rule against the shared types |
+| Rule | `npx vitest run src/lib/__tests__/sync.test.ts` | push/pull/newer/tie/delete-wins/tombstone pruning |
+| Types | `npx tsc --noEmit` | clients and rule against the shared types |
 | Migration | `psql … -f supabase/migrations/20261127120000_device_sync.sql` | valid SQL; upsert on `(user_id, client_id)` updates instead of duplicating; website insert gets `client_id = id`; tombstone update; `patients` unique key and RLS |
 
-Migration check, run against a local Postgres 18 replica:
+Migration check, run against a test PostgreSQL instance:
 
 ```bash
-mlai-service start postgres
-psql -h localhost -U ubuntu -d app -f supabase/migrations/20261127120000_device_sync.sql
+psql "$DATABASE_URL" -f supabase/migrations/20261127120000_device_sync.sql
 ```
 
 ## Not in this phase
